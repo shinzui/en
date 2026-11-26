@@ -1,0 +1,1491 @@
+<meta charset="utf-8">
+<title>en (縁) Field Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Schibsted+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600&text=%E7%B8%81&display=swap">
+<style>
+/* Layout: a technical field guide. Sticky contents rail on wide screens, one reading column,
+   diagrams break to the full column width. Light theme only, by request.
+   Colour logic: indigo ink is structure, the red thread (akai ito) is a resolved access path,
+   green / amber / brick are the three decision outcomes. */
+:root {
+  color-scheme: light;
+  --paper: #F4F6F8;
+  --surface: #FFFFFF;
+  --ink: #172033;
+  --ink-2: #4A5468;
+  --ink-3: #8A93A6;
+  --rule: #DCE1E8;
+  --rule-strong: #B9C1CE;
+  --indigo: #2B4C8C;
+  --indigo-tint: #E7EDF8;
+  --thread: #C23B2E;
+  --thread-tint: #FBEAE7;
+  --allow: #22745A;
+  --allow-tint: #E3F1EB;
+  --cond: #A3680F;
+  --cond-tint: #FAF0DB;
+  --deny: #9B2C2C;
+  --deny-tint: #F7E6E6;
+  --store: #EDF0F4;
+
+  --f-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-sans: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --f-jp: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: 1.1875rem;
+  --step-2: 1.5rem;
+  --step-3: 2.125rem;
+  --step-4: 3.25rem;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+a { color: var(--indigo); text-underline-offset: 2px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; border-radius: 3px; }
+code, pre, .mono { font-family: var(--f-mono); }
+code { font-size: 0.875em; background: var(--store); padding: 0.08em 0.35em; border-radius: 4px; color: var(--ink); }
+pre {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .c { color: var(--ink-3); }
+pre .k { color: var(--indigo); font-weight: 500; }
+pre .r { color: var(--thread); }
+pre .g { color: var(--allow); }
+pre .a { color: var(--cond); }
+
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem;
+}
+@media (min-width: 1100px) {
+  .wrap { grid-template-columns: 210px minmax(0, 1fr); }
+}
+
+/* Hero */
+.hero {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-block: 3.5rem 2.5rem;
+  display: grid;
+  gap: 2rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 2.5rem;
+}
+.eyebrow {
+  font-family: var(--f-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0;
+}
+.hero-head { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+.kanji {
+  font-family: var(--f-jp);
+  font-weight: 600;
+  font-size: 5.5rem;
+  line-height: 1;
+  color: var(--thread);
+  width: 7.5rem;
+  height: 7.5rem;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--thread);
+  border-radius: 10px;
+  background: var(--surface);
+}
+h1 {
+  font-family: var(--f-display);
+  font-size: var(--step-4);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 span { color: var(--ink-2); font-weight: 500; }
+.lede { font-size: var(--step-1); line-height: 1.55; max-width: 62ch; margin: 0; color: var(--ink); }
+.lede em { font-style: normal; color: var(--thread); }
+
+.questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.questions div { background: var(--surface); padding: 1rem 1.1rem; display: grid; gap: 0.35rem; align-content: start; }
+.questions b { font-family: var(--f-mono); font-weight: 500; font-size: 0.875rem; color: var(--indigo); }
+.questions p { margin: 0; font-size: 0.9375rem; color: var(--ink); }
+.questions small { color: var(--ink-2); font-size: var(--step--1); }
+
+/* Contents rail */
+.toc { display: none; }
+@media (min-width: 1100px) {
+  .toc {
+    display: block;
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) + 1.5rem);
+    align-self: start;
+    font-size: 0.875rem;
+  }
+}
+.toc p { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 0.75rem; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; counter-reset: toc; }
+.toc li { counter-increment: toc; }
+.toc a {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr;
+  color: var(--ink-2);
+  text-decoration: none;
+  padding: 0.25rem 0.4rem;
+  border-radius: 5px;
+}
+.toc a::before { content: counter(toc, decimal-leading-zero); font-family: var(--f-mono); font-size: 0.75rem; color: var(--ink-3); padding-top: 0.1rem; }
+.toc a:hover { background: var(--surface); color: var(--ink); }
+
+/* Sections */
+main { min-width: 0; display: grid; gap: 4.5rem; }
+section { display: grid; gap: 1.25rem; min-width: 0; scroll-margin-top: 1.5rem; }
+.sec-num { font-family: var(--f-mono); font-size: var(--step--1); color: var(--thread); letter-spacing: 0.06em; margin: 0; }
+h2 {
+  font-family: var(--f-display);
+  font-size: var(--step-3);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  margin: 0;
+  text-wrap: balance;
+}
+h3 {
+  font-family: var(--f-display);
+  font-size: var(--step-1);
+  line-height: 1.3;
+  margin: 0;
+  text-wrap: balance;
+}
+section > p, .prose p, .prose li, section > ul, section > ol { max-width: 70ch; }
+p { margin: 0; }
+section > ul, section > ol, .prose ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+.head { display: grid; gap: 0.5rem; }
+.muted { color: var(--ink-2); }
+
+/* Figures */
+figure {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 1.25rem 1.25rem 1rem;
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+.svg-scroll { overflow-x: auto; }
+svg.dg { display: block; width: 100%; height: auto; min-width: 640px; font-family: var(--f-sans); }
+figcaption { font-size: 0.875rem; color: var(--ink-2); max-width: 80ch; line-height: 1.55; }
+figcaption b { color: var(--ink); font-weight: 600; }
+
+.dg .node { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 1.2; }
+.dg .node.accent { fill: var(--indigo-tint); stroke: var(--indigo); }
+.dg .node.store { fill: var(--store); stroke: var(--rule-strong); }
+.dg .node.soft { fill: var(--paper); stroke: var(--rule); }
+.dg .node.thread { fill: var(--thread-tint); stroke: var(--thread); }
+.dg .node.deny { fill: var(--deny-tint); stroke: var(--deny); }
+.dg .node.allow { fill: var(--allow-tint); stroke: var(--allow); }
+.dg .chip { fill: var(--paper); stroke: var(--rule); stroke-width: 1; }
+.dg .chip.fx { fill: var(--indigo-tint); stroke: var(--indigo); }
+.dg .panel { fill: none; stroke: var(--rule); stroke-width: 1; }
+.dg .band { fill: var(--store); }
+.dg .t { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.dg .s { font-size: 11px; fill: var(--ink-2); }
+.dg .m { font-family: var(--f-mono); font-size: 11px; fill: var(--ink-2); }
+.dg .mt { font-family: var(--f-mono); font-size: 11px; fill: var(--ink); }
+.dg .ty { font-family: var(--f-mono); font-size: 10px; fill: var(--ink-3); letter-spacing: 0.04em; }
+.dg .lbl { font-family: var(--f-mono); font-size: 11px; fill: var(--ink-2); }
+.dg .q { font-size: 11.5px; font-style: italic; fill: var(--thread); }
+.dg .h { font-family: var(--f-display); font-size: 14px; font-weight: 600; fill: var(--ink); }
+.dg .lbl.thread, .dg .t.thread { fill: var(--thread); }
+.dg .lbl.indigo { fill: var(--indigo); }
+.dg .allowc { fill: var(--allow); }
+.dg .denyc { fill: var(--deny); }
+.dg .condc { fill: var(--cond); }
+.dg .edge { stroke: var(--ink-3); stroke-width: 1.4; fill: none; }
+.dg .edge.dash { stroke-dasharray: 5 4; }
+.dg .edge.thread { stroke: var(--thread); stroke-width: 2.4; }
+.dg .edge.indigo { stroke: var(--indigo); stroke-width: 2; }
+.dg .edge.faint { stroke: var(--rule); stroke-width: 1; }
+.dg .edge.guide { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+.dg .axis { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+.dg .dot-t { fill: var(--thread); }
+.dg .dot-i { fill: var(--indigo); }
+.dg .dot-g { fill: var(--allow); }
+.dg .dot-a { fill: var(--cond); }
+.dg .dot-k { fill: var(--ink); }
+.dg .dot-n { fill: var(--ink-3); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: 0.8125rem; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.legend i.line { width: 22px; height: 3px; border-radius: 2px; }
+
+/* Tables */
+.table-scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.85rem; border-bottom: 1px solid var(--rule); }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--f-mono); font-weight: 500; font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); background: var(--paper); white-space: nowrap; }
+td code { white-space: nowrap; }
+td.wrap-code code { white-space: normal; }
+
+/* Tuple anatomy */
+.anatomy {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 1.5rem 1.25rem 1.25rem;
+  display: grid;
+  gap: 1.25rem;
+  overflow-x: auto;
+}
+.tuple { display: flex; align-items: flex-start; font-family: var(--f-mono); font-size: clamp(1rem, 2.6vw, 1.5rem); white-space: nowrap; }
+.tuple .seg { display: grid; gap: 0.35rem; justify-items: center; }
+.tuple .seg > span { padding: 0.1em 0.3em; border-bottom: 2px solid currentColor; }
+.tuple .seg small { font-family: var(--f-sans); font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
+.tuple .p { color: var(--ink-3); padding: 0.1em 0.05em; }
+.tuple .o { color: var(--indigo); }
+.tuple .rl { color: var(--thread); }
+.tuple .sb { color: var(--allow); }
+.tuple .cv { color: var(--cond); }
+.subject-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
+.subject-kinds div { border: 1px solid var(--rule); border-radius: 8px; padding: 0.75rem 0.9rem; display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.subject-kinds b { font-size: 0.875rem; }
+.subject-kinds code { font-size: 0.8125rem; justify-self: start; overflow-wrap: anywhere; }
+.subject-kinds p { font-size: 0.8125rem; color: var(--ink-2); }
+
+/* Two-up and cards */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.two > * { min-width: 0; }
+.prose { align-content: start; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.decisions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
+.decision { border-radius: 10px; padding: 1rem 1.1rem; display: grid; gap: 0.4rem; align-content: start; border: 1px solid; }
+.decision h3 { font-family: var(--f-mono); font-size: 1rem; font-weight: 500; }
+.decision p { font-size: 0.875rem; }
+.decision.allow { background: var(--allow-tint); border-color: var(--allow); }
+.decision.allow h3 { color: var(--allow); }
+.decision.deny { background: var(--deny-tint); border-color: var(--deny); }
+.decision.deny h3 { color: var(--deny); }
+.decision.cond { background: var(--cond-tint); border-color: var(--cond); }
+.decision.cond h3 { color: var(--cond); }
+
+.callout {
+  border-left: 3px solid var(--thread);
+  background: var(--surface);
+  padding: 0.9rem 1.1rem;
+  border-radius: 0 8px 8px 0;
+  max-width: 78ch;
+  font-size: 0.9375rem;
+}
+.callout b { color: var(--thread); }
+
+/* Use cases */
+.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.filters button {
+  font: inherit;
+  font-size: 0.8125rem;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.filters button:hover { border-color: var(--indigo); color: var(--indigo); }
+.filters button[aria-pressed="true"] { background: var(--indigo); border-color: var(--indigo); color: var(--surface); }
+.filters button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 1rem; }
+.case {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem 1.2rem;
+  display: grid;
+  gap: 0.7rem;
+  align-content: start;
+  min-width: 0;
+}
+.case header { display: grid; gap: 0.35rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.tag { font-family: var(--f-mono); font-size: 0.6875rem; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.1rem 0.45rem; border-radius: 4px; background: var(--store); color: var(--ink-2); }
+.tag.model { background: var(--indigo-tint); color: var(--indigo); }
+.tag.query { background: var(--allow-tint); color: var(--allow); }
+.tag.integration { background: var(--thread-tint); color: var(--thread); }
+.tag.ops { background: var(--cond-tint); color: var(--cond); }
+.case p { font-size: 0.9375rem; }
+.case pre { font-size: 0.75rem; }
+.case .note { font-size: 0.8125rem; color: var(--ink-2); }
+
+.ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.ops div { border-top: 2px solid var(--ink); padding-top: 0.75rem; display: grid; gap: 0.4rem; align-content: start; }
+.ops p { font-size: 0.9rem; color: var(--ink-2); }
+
+.rules { counter-reset: rule; list-style: none; padding: 0; margin: 0; display: grid; gap: 0.9rem; max-width: 78ch; }
+.rules li { counter-increment: rule; display: grid; grid-template-columns: 2.2rem 1fr; gap: 0.5rem; }
+.rules li::before { content: counter(rule); font-family: var(--f-mono); color: var(--thread); font-size: 0.875rem; padding-top: 0.15rem; }
+
+footer { border-top: 1px solid var(--rule); padding-top: 1.5rem; font-size: 0.8125rem; color: var(--ink-2); display: grid; gap: 0.5rem; }
+footer ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
+
+@media (max-width: 560px) {
+  h1 { font-size: 2.4rem; }
+  h2 { font-size: 1.65rem; }
+  .kanji { width: 5.5rem; height: 5.5rem; font-size: 3.8rem; }
+  figure { padding: 1rem 0.75rem 0.9rem; }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8A93A6"></path>
+    </marker>
+    <marker id="ah-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#C23B2E"></path>
+    </marker>
+    <marker id="ah-i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2B4C8C"></path>
+    </marker>
+    <marker id="ah-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#172033"></path>
+    </marker>
+  </defs>
+</svg>
+
+<header class="hero">
+  <p class="eyebrow">Relationship-based authorization · Haskell · Zanzibar model, PostgreSQL scale</p>
+  <div class="hero-head">
+    <div class="kanji" aria-hidden="true">縁</div>
+    <h1>en <span>field guide</span></h1>
+  </div>
+  <p class="lede">en answers authorization as a query over a graph of relationships. Each application supplies its own <b>schema</b>; en stores the relationships as <b>tuples</b> in PostgreSQL and resolves every question against a named <b>snapshot</b>. The name means <em>the ties that bind</em>: Shomei (証明) proves who you are, en decides what you may do.</p>
+  <div class="questions" role="list">
+    <div role="listitem"><b>check</b><p>May alice view document:roadmap?</p><small>The gate. Allowed, Denied or Conditional.</small></div>
+    <div role="listitem"><b>lookup</b><p>Which spaces can alice view?</p><small>The read filter for list endpoints.</small></div>
+    <div role="listitem"><b>lookup-subjects</b><p>Who can edit page:proposal?</p><small>Share sheets, audits, notification fan-out.</small></div>
+    <div role="listitem"><b>expand</b><p>Why can bob see page:child?</p><small>The tree of paths that grant access.</small></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <p>Contents</p>
+    <ol>
+      <li><a href="#position">Where en sits</a></li>
+      <li><a href="#model">The domain model</a></li>
+      <li><a href="#resolve">Resolving a check</a></li>
+      <li><a href="#decisions">Decisions and caveats</a></li>
+      <li><a href="#surface">Query and write surface</a></li>
+      <li><a href="#packages">Package architecture</a></li>
+      <li><a href="#request">Inside a request</a></li>
+      <li><a href="#consistency">Consistency</a></li>
+      <li><a href="#read-filter">The performance boundary</a></li>
+      <li><a href="#deployment">Deployment shapes</a></li>
+      <li><a href="#use-cases">Use cases</a></li>
+      <li><a href="#operations">Operating en</a></li>
+      <li><a href="#rules">Design rules</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <!-- 01 -->
+    <section id="position">
+      <div class="head">
+        <p class="sec-num">01 · Context</p>
+        <h2>Three jobs, three tokens</h2>
+      </div>
+      <p>en is the object-level layer that coarse authentication deliberately leaves out. Shomei answers <i>who is calling</i> and issues the identity token. en answers <i>may this subject do this to this object</i>; it returns a decision, not a token. The optional <code>en-biscuit</code> layer turns one Allowed decision into a short-lived signed proof that downstream services can verify without calling en again.</p>
+      <figure>
+        <div class="svg-scroll">
+          <svg class="dg" viewBox="0 0 1000 252" role="img" aria-label="A client sends its Shomei JWT to a gateway. The gateway verifies identity with Shomei, asks en for a check, and receives Allowed plus a Biscuit. It forwards both tokens downstream, where they are verified locally; downstream calls en only for a new decision.">
+            <rect class="node" x="210" y="14" width="170" height="48" rx="8"></rect>
+            <text class="t" x="295" y="34" text-anchor="middle">Shomei</text>
+            <text class="s" x="295" y="51" text-anchor="middle">identity · JWKS</text>
+            <text class="q" x="392" y="42">who is calling?</text>
+
+            <rect class="node" x="20" y="110" width="130" height="56" rx="8"></rect>
+            <text class="t" x="85" y="133" text-anchor="middle">Client</text>
+            <text class="s" x="85" y="151" text-anchor="middle">browser · agent</text>
+
+            <rect class="node accent" x="210" y="110" width="170" height="56" rx="8"></rect>
+            <text class="t" x="295" y="133" text-anchor="middle">Gateway / BFF</text>
+            <text class="s" x="295" y="151" text-anchor="middle">enforcement point</text>
+
+            <rect class="node thread" x="520" y="110" width="170" height="56" rx="8"></rect>
+            <text class="t" x="605" y="133" text-anchor="middle">en</text>
+            <text class="s" x="605" y="151" text-anchor="middle">server or embedded</text>
+            <text class="q" x="605" y="100" text-anchor="middle">may alice view roadmap?</text>
+
+            <rect class="node" x="790" y="110" width="190" height="56" rx="8"></rect>
+            <text class="t" x="885" y="133" text-anchor="middle">Downstream service</text>
+            <text class="s" x="885" y="151" text-anchor="middle">verifies both tokens locally</text>
+            <text class="q" x="885" y="100" text-anchor="middle">proof of one decision</text>
+
+            <line class="edge" x1="150" y1="138" x2="206" y2="138" marker-end="url(#ah)"></line>
+            <text class="lbl" x="178" y="130" text-anchor="middle">JWT</text>
+
+            <line class="edge" x1="295" y1="108" x2="295" y2="66" marker-end="url(#ah)"></line>
+            <text class="lbl" x="303" y="91">verify · sub</text>
+
+            <line class="edge" x1="380" y1="128" x2="516" y2="128" marker-end="url(#ah)"></line>
+            <text class="lbl" x="450" y="120" text-anchor="middle">check · mint</text>
+            <line class="edge" x1="520" y1="150" x2="384" y2="150" marker-end="url(#ah)"></line>
+            <text class="lbl" x="452" y="166" text-anchor="middle">Allowed · biscuit</text>
+
+            <path class="edge" d="M295,166 V232 H885 V170" marker-end="url(#ah)"></path>
+            <text class="lbl" x="590" y="224" text-anchor="middle">Authorization: Bearer JWT  +  X-En-Biscuit: …</text>
+
+            <line class="edge dash" x1="790" y1="140" x2="694" y2="140" marker-end="url(#ah)"></line>
+            <text class="lbl" x="742" y="118" text-anchor="middle">only for a</text>
+            <text class="lbl" x="742" y="131" text-anchor="middle">new decision</text>
+          </svg>
+        </div>
+        <figcaption><b>The gateway decides once, and the proof travels with the request.</b> The gateway maps the verified Shomei <code>sub</code> to an en subject (<code>user:alice</code>), runs the check, and mints a Biscuit only when the answer is Allowed. Downstream services verify the JWT from a cached JWKS and the Biscuit from the issuer's public keyset. They return to en only when they own a different protected resource or need fresher graph state.</figcaption>
+      </figure>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Layer</th><th>Question it answers</th><th>Artifact</th><th>Owner</th></tr></thead>
+          <tbody>
+            <tr><td>Shomei</td><td>Who is calling? Identity, session, coarse roles and scopes.</td><td>JWT or session cookie</td><td><code>mori://shinzui/shomei</code></td></tr>
+            <tr><td>en</td><td>May this subject do this to this object, given how they are related?</td><td>A decision, plus a <code>checkedAt</code> consistency token</td><td><code>en-core</code></td></tr>
+            <tr><td>en-biscuit</td><td>Here is a signed, short-lived proof of a recent en decision.</td><td>Biscuit (default TTL 300 s)</td><td><code>en-biscuit</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section id="model">
+      <div class="head">
+        <p class="sec-num">02 · Domain</p>
+        <h2>Tuples, schemas and rewrites</h2>
+      </div>
+      <p>en ships no authorization model of its own. A consuming project supplies a <b>schema</b> (object types, relations, permissions, caveats) and en becomes a generic engine over it. Everything en stores is a <b>relation tuple</b>: one fact that a subject holds a relation on an object.</p>
+
+      <div class="anatomy" aria-label="Anatomy of a tuple">
+        <div class="tuple">
+          <span class="seg o"><span>page:proposal</span><small>object (type:id)</small></span>
+          <span class="p">#</span>
+          <span class="seg rl"><span>viewer</span><small>relation</small></span>
+          <span class="p">@</span>
+          <span class="seg sb"><span>user:bob</span><small>subject</small></span>
+          <span class="p">&nbsp;</span>
+          <span class="seg cv"><span>[caveat?]</span><small>optional gate</small></span>
+        </div>
+        <div class="subject-kinds">
+          <div><b>Concrete subject</b><code>group:eng#member@user:alice</code><p><code>SubjectId</code>. One principal, identified by an opaque id from the owning service, such as the Shomei <code>sub</code>.</p></div>
+          <div><b>Userset subject</b><code>space:project-x#member@group:eng#member</code><p><code>SubjectSet</code>. Everyone who holds <code>member</code> on <code>group:eng</code>. This is how groups of groups and guest orgs are expressed.</p></div>
+          <div><b>Wildcard subject</b><code>post:hello#reader@user:*</code><p><code>SubjectWildcard</code>. Every subject of a type; used for public objects.</p></div>
+          <div><b>Caveated tuple</b><code>intention:launch#delegate@user:agent-7 [within_autonomy {autonomy: act, until: …}]</code><p>The caveat is an attribute of the grant, not part of its identity. Rewriting the tuple with a new payload replaces it.</p></div>
+        </div>
+      </div>
+
+      <p>A schema maps each object type to its relations. A <b>relation</b> holds stored tuples. A <b>permission</b> is computed by a rewrite that composes other relations. Schemas are authored with the checked builder DSL <code>En.Schema.Builder</code>, the compile-time quasi-quoter <code>[schema| … |]</code>, or a text file that <code>en-server</code> loads from <code>EN_SCHEMA_PATH</code>. All three share one validator, so a broken model fails the build or the startup with the same error.</p>
+
+      <div class="two">
+        <pre><code><span class="c"># collaboration.en, the text schema language</span>
+<span class="k">object</span> user {}
+
+<span class="k">object</span> group {
+  <span class="k">relation</span> owner: user
+  <span class="k">relation</span> member: user
+  <span class="k">permission</span> manage = owner
+}
+
+<span class="k">object</span> space {
+  <span class="k">relation</span> owner: user
+  <span class="k">relation</span> member: user, group#member
+  <span class="k">permission</span> view  = owner | member
+  <span class="k">permission</span> edit  = owner | member
+  <span class="k">permission</span> admin = owner
+}</code></pre>
+        <pre><code><span class="k">object</span> page {
+  <span class="k">relation</span> owner:  user
+  <span class="k">relation</span> space:  space
+  <span class="k">relation</span> parent: page
+  <span class="k">relation</span> viewer: user
+  <span class="k">relation</span> editor: user
+  <span class="k">permission</span> view  = owner | viewer | editor
+               | <span class="r">space-&gt;view</span> | <span class="r">parent-&gt;view</span>
+  <span class="k">permission</span> edit  = owner | editor
+               | <span class="r">space-&gt;edit</span> | <span class="r">parent-&gt;edit</span>
+  <span class="k">permission</span> share = owner | <span class="r">space-&gt;admin</span>
+               | <span class="r">parent-&gt;share</span>
+}
+
+<span class="k">object</span> document {
+  <span class="k">relation</span> page: page
+  <span class="k">permission</span> view = <span class="r">page-&gt;view</span>
+  <span class="k">permission</span> edit = <span class="r">page-&gt;edit</span>
+}</code></pre>
+      </div>
+
+      <h3>The seven rewrites, and what each costs lookup</h3>
+      <p>The schema is compiled once into a <b>reachability graph</b> (<code>En.Reachability.compile</code>) that indexes which subject shapes can reach which relations, and carries an insertion-order-independent schema hash. Each entrypoint is marked direct or conditional. Direct entrypoints stream straight into lookup results. Conditional ones need a confirming check, which is why the docs ask for union-shaped schemas.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Rewrite</th><th>Text syntax</th><th>Builder</th><th>Meaning</th><th>Lookup</th></tr></thead>
+          <tbody>
+            <tr><td>This</td><td><code>relation member: user, group#member</code></td><td><code>this</code></td><td>Directly stored tuples on this relation</td><td><span class="tag query">streams</span></td></tr>
+            <tr><td>Computed userset</td><td><code>view = owner</code></td><td><code>computed</code></td><td>Members of another relation on the same object</td><td><span class="tag query">streams</span></td></tr>
+            <tr><td>Tuple to userset (arrow)</td><td><code>space-&gt;view</code></td><td><code>arrow</code></td><td>Follow a tuple to another object, then take its relation</td><td><span class="tag query">streams</span></td></tr>
+            <tr><td>Union</td><td><code>owner | member</code></td><td><code>anyOf</code></td><td>Any branch grants</td><td><span class="tag query">streams</span></td></tr>
+            <tr><td>Intersection</td><td><code>owner &amp; member</code></td><td><code>allOf</code></td><td>Every branch must grant</td><td><span class="tag ops">reach, then check</span></td></tr>
+            <tr><td>Exclusion</td><td><code>member but not blocked</code></td><td><code>minus</code></td><td>Base minus subtrahend</td><td><span class="tag ops">reach, then check</span></td></tr>
+            <tr><td>Caveated</td><td><code>delegate with within_autonomy</code></td><td><code>caveated</code></td><td>Branch holds only if the caveat passes on request context</td><td><span class="tag ops">conditional</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section id="resolve">
+      <div class="head">
+        <p class="sec-num">03 · Mechanism</p>
+        <h2>Resolving a check over the graph</h2>
+      </div>
+      <p>Below are nine stored tuples from the collaboration schema. Alice reaches <code>document:appendix</code> through her group's space membership. Bob was invited to a single page subtree. Neither grant was copied onto the document: both are derived at query time by following arrows.</p>
+      <figure>
+        <div class="svg-scroll">
+          <svg class="dg" viewBox="0 0 1100 384" role="img" aria-label="Instance graph. Alice is a member of group eng, which is a member of space project-x. page:root sits in that space; page:proposal's parent is root; page:child's parent is proposal; document:appendix is on page:child. Alice's path is drawn in red through every hop. Bob is a direct viewer of page:proposal, so he can view proposal, child and appendix, but not root, the space, or the sibling page roadmap.">
+            <!-- edges -->
+            <line class="edge thread" x1="180" y1="66" x2="244" y2="66" marker-end="url(#ah-t)"></line>
+            <text class="lbl thread" x="213" y="57" text-anchor="middle">member</text>
+            <line class="edge thread" x1="410" y1="66" x2="474" y2="66" marker-end="url(#ah-t)"></line>
+            <text class="lbl thread" x="443" y="57" text-anchor="middle">member</text>
+            <line class="edge thread" x1="640" y1="66" x2="734" y2="66" marker-end="url(#ah-t)"></line>
+            <text class="lbl thread" x="688" y="57" text-anchor="middle">space</text>
+            <line class="edge thread" x1="820" y1="92" x2="820" y2="169" marker-end="url(#ah-t)"></line>
+            <text class="lbl thread" x="830" y="135">parent</text>
+            <line class="edge thread" x1="820" y1="227" x2="820" y2="304" marker-end="url(#ah-t)"></line>
+            <text class="lbl thread" x="830" y="270">parent</text>
+            <line class="edge thread" x1="740" y1="336" x2="646" y2="336" marker-end="url(#ah-t)"></line>
+            <text class="lbl thread" x="693" y="327" text-anchor="middle">page</text>
+            <path class="edge" d="M900,66 H1000 V169" marker-end="url(#ah)"></path>
+            <text class="lbl" x="950" y="57" text-anchor="middle">parent</text>
+            <line class="edge indigo" x1="180" y1="201" x2="734" y2="201" marker-end="url(#ah-i)"></line>
+            <text class="lbl indigo" x="458" y="192" text-anchor="middle">viewer  (accepted invitation)</text>
+
+            <!-- nodes -->
+            <rect class="node" x="20" y="40" width="160" height="52" rx="8"></rect>
+            <text class="ty" x="32" y="60">USER</text>
+            <text class="t" x="32" y="79">alice</text>
+
+            <rect class="node" x="250" y="40" width="160" height="52" rx="8"></rect>
+            <text class="ty" x="262" y="60">GROUP</text>
+            <text class="t" x="262" y="79">eng</text>
+
+            <rect class="node" x="480" y="40" width="160" height="52" rx="8"></rect>
+            <text class="ty" x="492" y="60">SPACE</text>
+            <text class="t" x="492" y="79">project-x</text>
+            <circle class="dot-t" cx="618" cy="56" r="5"></circle>
+
+            <rect class="node" x="740" y="40" width="160" height="52" rx="8"></rect>
+            <text class="ty" x="752" y="60">PAGE</text>
+            <text class="t" x="752" y="79">root</text>
+            <circle class="dot-t" cx="878" cy="56" r="5"></circle>
+
+            <rect class="node" x="920" y="175" width="160" height="52" rx="8"></rect>
+            <text class="ty" x="932" y="195">PAGE</text>
+            <text class="t" x="932" y="214">roadmap (sibling)</text>
+            <circle class="dot-t" cx="1058" cy="191" r="5"></circle>
+
+            <rect class="node" x="20" y="175" width="160" height="52" rx="8"></rect>
+            <text class="ty" x="32" y="195">USER</text>
+            <text class="t" x="32" y="214">bob</text>
+
+            <rect class="node accent" x="740" y="175" width="160" height="52" rx="8"></rect>
+            <text class="ty" x="752" y="195">PAGE</text>
+            <text class="t" x="752" y="214">proposal</text>
+            <circle class="dot-t" cx="864" cy="191" r="5"></circle>
+            <circle class="dot-i" cx="880" cy="191" r="5"></circle>
+
+            <rect class="node accent" x="740" y="310" width="160" height="52" rx="8"></rect>
+            <text class="ty" x="752" y="330">PAGE</text>
+            <text class="t" x="752" y="349">child</text>
+            <circle class="dot-t" cx="864" cy="326" r="5"></circle>
+            <circle class="dot-i" cx="880" cy="326" r="5"></circle>
+
+            <rect class="node accent" x="480" y="310" width="160" height="52" rx="8"></rect>
+            <text class="ty" x="492" y="330">DOCUMENT</text>
+            <text class="t" x="492" y="349">appendix</text>
+            <circle class="dot-t" cx="604" cy="326" r="5"></circle>
+            <circle class="dot-i" cx="620" cy="326" r="5"></circle>
+
+            <text class="s" x="20" y="300">Each arrow is one stored tuple.</text>
+            <text class="s" x="20" y="316">Access flows in the arrow's direction.</text>
+          </svg>
+        </div>
+        <div class="legend">
+          <span><i class="line" style="background:var(--thread)"></i>check(user:alice, view, document:appendix)</span>
+          <span><i style="background:var(--thread)"></i>alice can view</span>
+          <span><i style="background:var(--indigo)"></i>bob can view</span>
+          <span><i style="background:var(--indigo-tint);border:1px solid var(--indigo);border-radius:3px"></i>inside bob's invited subtree</span>
+        </div>
+        <figcaption><b>Revocation means deleting one arrow.</b> Remove <code>space:project-x#member@group:eng#member</code> and alice loses every page and document in the space at once; nothing downstream needs cleaning up. Bob's single <code>viewer</code> tuple reaches descendants because <code>page#view</code> includes <code>parent-&gt;view</code>, and it never reaches upward to <code>page:root</code>, the space, or the sibling page.</figcaption>
+      </figure>
+
+      <div class="two">
+        <pre><code><span class="c"># the stored tuples</span>
+group:eng#member@user:alice
+space:project-x#member@group:eng#member
+page:root#space@space:project-x
+page:roadmap#parent@page:root
+page:proposal#parent@page:root
+page:child#parent@page:proposal
+document:appendix#page@page:child
+page:proposal#viewer@user:bob
+page:root#owner@user:carol</code></pre>
+        <pre><code><span class="c"># how check walks it (one store hop per level)</span>
+document:appendix<span class="k">#view</span>
+  = <span class="r">page-&gt;view</span>           → page:child<span class="k">#view</span>
+page:child<span class="k">#view</span>
+  ∋ <span class="r">parent-&gt;view</span>         → page:proposal<span class="k">#view</span>
+page:proposal<span class="k">#view</span>
+  ∋ <span class="r">parent-&gt;view</span>         → page:root<span class="k">#view</span>
+page:root<span class="k">#view</span>
+  ∋ <span class="r">space-&gt;view</span>          → space:project-x<span class="k">#view</span>
+space:project-x<span class="k">#view</span>
+  ∋ member ∋ group:eng<span class="k">#member</span>
+group:eng<span class="k">#member</span> ∋ user:alice  <span class="g">⇒ Allowed</span>
+
+<span class="c"># depth is bounded by maxDepth (default 25)</span></code></pre>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section id="decisions">
+      <div class="head">
+        <p class="sec-num">04 · Outcomes</p>
+        <h2>Decisions have three values</h2>
+      </div>
+      <p>Caveats add bounded attribute checks, such as time limits and autonomy levels, without becoming a policy language. Because a caveat may need request context the caller did not send, <code>check</code> cannot always say yes or no. It returns one of three outcomes, and every shipped guard treats the third as a refusal.</p>
+      <div class="decisions">
+        <div class="decision allow"><h3>Allowed</h3><p>The permission holds at the snapshot reported in <code>checkedAt</code>. The only outcome that opens a gate or mints a Biscuit.</p></div>
+        <div class="decision deny"><h3>Denied</h3><p>No path grants it. <code>requirePermission</code> answers 403.</p></div>
+        <div class="decision cond"><h3>Conditional [obligations]</h3><p>A path exists, but only through a caveat whose context is missing. The obligations name the keys required. Fail closed, or retry with complete context.</p></div>
+      </div>
+      <div class="stack">
+        <div class="prose" style="display:grid;gap:.75rem">
+          <h3>How outcomes combine</h3>
+          <ul>
+            <li><b>Union.</b> Any Allowed branch gives Allowed. With none, the result is Conditional if any obligations remain, otherwise Denied.</li>
+            <li><b>Intersection.</b> Any Denied branch gives Denied. All Allowed gives Allowed. Anything else stays Conditional.</li>
+            <li><b>Exclusion.</b> An Allowed subtrahend denies; a Denied one allows; a Conditional one keeps its obligations.</li>
+            <li>A residual algebra (<code>RUnion</code>, <code>RIntersection</code>, <code>RExclusion</code>, <code>RCaveat</code>) carries undecided caveats so that lookup can report them per object.</li>
+          </ul>
+        </div>
+        <pre><code><span class="c">-- the kikan delegation caveat</span>
+Schema.caveatWith <span class="a">"within_autonomy"</span>
+  [ parameter "requested_autonomy" (ParameterEnum ["read","act"])
+  , parameter "autonomy"     (ParameterEnum ["read","act","admin"])
+  , parameter "current_time" ParameterTimestamp
+  , parameter "until"        ParameterTimestamp ]
+  (predAnd
+    [ cmpLe (ctxParam "requested_autonomy") (payloadParam "autonomy")
+    , cmpLe (ctxParam "current_time")       (payloadParam "until") ])
+
+<span class="c">-- payload rides on the tuple; context rides on the request</span>
+intention:launch#delegate@user:agent-7
+  [within_autonomy {autonomy: <span class="a">act</span>, until: <span class="a">2026-12-01T00:00Z</span>}]
+
+<span class="c">-- context {requested_autonomy: act, current_time: now} ⇒</span> <span class="g">Allowed</span>
+<span class="c">-- context {requested_autonomy: act}                    ⇒</span> <span class="a">Conditional [current_time]</span>
+<span class="c">-- context {requested_autonomy: admin, …}               ⇒</span> <span class="r">Denied</span></code></pre>
+      </div>
+      <p class="muted">The predicate language has comparison, <code>and</code>, <code>or</code>, <code>not</code> and set membership over typed values (text, bool, integer, timestamp, enum). It is total and not Turing-complete. A general policy engine would make it impossible to enumerate everything a subject can see, so lookup would be lost.</p>
+    </section>
+
+    <!-- 05 -->
+    <section id="surface">
+      <div class="head">
+        <p class="sec-num">05 · API</p>
+        <h2>The query and write surface</h2>
+      </div>
+      <p>The same operations exist as Haskell functions in <code>en-core</code> and as a typed Servant API under <code>/v1</code>, with a generated OpenAPI document (<code>docs/api/openapi.json</code>). Every read takes a consistency mode and returns the token of the snapshot it read. Every write returns the token of the snapshot it created.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Route</th><th>Function</th><th>What it answers</th><th>Typical caller</th></tr></thead>
+          <tbody>
+            <tr><td><code>POST /v1/check</code></td><td><code>En.Check.check</code></td><td>One decision for (subject, permission, object), with optional <code>grantGeneration</code> metadata</td><td>Route guards, resolvers</td></tr>
+            <tr><td><code>POST /v1/batch-check</code></td><td><code>batchCheck</code></td><td>One decision per pair, in order (up to <code>EN_MAX_BATCH_SIZE</code>, default 1000)</td><td>GraphQL field capability maps, candidate filtering</td></tr>
+            <tr><td><code>POST /v1/lookup</code></td><td><code>En.Lookup.lookup</code></td><td>Paged, cursor-resumable objects a subject can reach; reports exhausted, limited or deadline</td><td>List endpoints, feed read filters</td></tr>
+            <tr><td><code>POST /v1/lookup-subjects</code></td><td><code>En.LookupSubjects</code></td><td>Paged subjects that hold a permission on an object</td><td>Share sheets, audits, notifications</td></tr>
+            <tr><td><code>POST /v1/expand</code></td><td><code>En.Expand</code></td><td>The tree of relations and usersets that grant a permission</td><td>Admin review screens explaining access</td></tr>
+            <tr><td><code>POST /v1/relationships</code></td><td><code>applyTupleWrites</code></td><td>Atomic preconditions, deletes and writes in one transaction, one token</td><td>The service that owns the domain event</td></tr>
+            <tr><td><code>POST /v1/relationships/delete</code><br><code>…/delete-by-filter</code></td><td></td><td>Delete by identity, or every tuple matching a filter</td><td>Offboarding, object deletion</td></tr>
+            <tr><td><code>POST /v1/relationships/query</code></td><td></td><td>Read stored tuples by filter, with Relay keyset pagination</td><td>Reconciliation jobs, admin tools</td></tr>
+            <tr><td><code>POST /v1/watch</code></td><td><code>En.Watch</code></td><td>Tuple changes in a revision window, plus a resume cursor</td><td>Cache invalidation, index sync</td></tr>
+            <tr><td><code>POST /v1/grants</code></td><td><code>En.Biscuit.Mint</code></td><td>Check, then mint a Biscuit if Allowed (off unless an issuer key is set)</td><td>Gateways forwarding to microservices</td></tr>
+            <tr><td><code>GET /v1/schema</code></td><td></td><td>The schema text and hash the server is actually running</td><td>Operators, preflight tooling</td></tr>
+            <tr><td><code>GET /health/live</code>, <code>/health/ready</code></td><td></td><td>Liveness and readiness probes</td><td>Kubernetes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Writes have <b>touch</b> semantics. A tuple's identity is (object, relation, subject). Rewriting it with a different caveat replaces it in the same transaction, a byte-identical rewrite is a no-op, and writes must fit the active schema (ADR 12). A <b>must-exist</b> precondition locks the matched row <code>FOR UPDATE</code>, so when two admins race to change the same grant, one wins and the other gets <code>WritePreconditionFailed</code> having written nothing. This is Zanzibar's lock tuple.</p>
+    </section>
+
+    <!-- 06 -->
+    <section id="packages">
+      <div class="head">
+        <p class="sec-num">06 · Architecture</p>
+        <h2>Seven packages around one engine</h2>
+      </div>
+      <p>The engine in <code>en-core</code> has no transport or database dependencies. Storage enters through two effect interfaces, <code>TupleStore</code> and <code>ConsistencyStore</code> (effectful). <code>en-postgres</code> implements both for production, and an in-memory store implements them for tests and demos (ADR 3). Each host decides how the pieces are wired.</p>
+      <figure>
+        <div class="svg-scroll">
+          <svg class="dg" viewBox="0 0 1000 585" role="img" aria-label="Package layers. Hosts on top: an embedded Haskell service, en-server, and en-client. en-servant and en-biscuit sit beneath en-server. en-core in the middle holds the schema, reachability compiler, check, lookup, expand, watch and the effect interfaces. en-postgres implements those effects against PostgreSQL; en-migrations owns the database schema.">
+            <rect class="node" x="20" y="20" width="280" height="62" rx="8"></rect>
+            <text class="t" x="160" y="46" text-anchor="middle">Your Haskell service</text>
+            <text class="s" x="160" y="66" text-anchor="middle">embeds en-core + en-postgres</text>
+
+            <rect class="node accent" x="360" y="20" width="280" height="62" rx="8"></rect>
+            <text class="t" x="500" y="46" text-anchor="middle">en-server</text>
+            <text class="s" x="500" y="66" text-anchor="middle">config · tenants · auth · maintenance · metrics</text>
+
+            <rect class="node" x="720" y="20" width="260" height="62" rx="8"></rect>
+            <text class="t" x="850" y="46" text-anchor="middle">en-client</text>
+            <text class="s" x="850" y="66" text-anchor="middle">servant-client over the /v1 types</text>
+            <line class="edge dash" x1="720" y1="51" x2="644" y2="51" marker-end="url(#ah)"></line>
+            <text class="lbl" x="682" y="43" text-anchor="middle">HTTP</text>
+
+            <rect class="node" x="360" y="140" width="280" height="56" rx="8"></rect>
+            <text class="t" x="500" y="163" text-anchor="middle">en-servant</text>
+            <text class="s" x="500" y="182" text-anchor="middle">/v1 API · requirePermission · OpenAPI · errors</text>
+
+            <rect class="node" x="720" y="140" width="260" height="56" rx="8"></rect>
+            <text class="t" x="850" y="163" text-anchor="middle">en-biscuit</text>
+            <text class="s" x="850" y="182" text-anchor="middle">grant vocabulary · mint · verify · attenuate</text>
+
+            <line class="edge" x1="500" y1="82" x2="500" y2="136" marker-end="url(#ah)"></line>
+            <text class="lbl" x="508" y="114">mounts</text>
+            <path class="edge" d="M610,82 V110 H850 V136" marker-end="url(#ah)"></path>
+            <text class="lbl" x="735" y="104" text-anchor="middle">mints grants</text>
+
+            <rect class="node" x="20" y="250" width="960" height="120" rx="10"></rect>
+            <text class="t" x="40" y="276">en-core</text>
+            <text class="s" x="104" y="276">the engine · generic over any validated schema · no transport or database dependencies</text>
+            <g>
+              <rect class="chip" x="40" y="290" width="124" height="28" rx="5"></rect><text class="mt" x="102" y="308" text-anchor="middle">Schema · Builder</text>
+              <rect class="chip" x="174" y="290" width="124" height="28" rx="5"></rect><text class="mt" x="236" y="308" text-anchor="middle">Parse · TH quoter</text>
+              <rect class="chip" x="308" y="290" width="124" height="28" rx="5"></rect><text class="mt" x="370" y="308" text-anchor="middle">Reachability</text>
+              <rect class="chip" x="442" y="290" width="124" height="28" rx="5"></rect><text class="mt" x="504" y="308" text-anchor="middle">Check</text>
+              <rect class="chip" x="576" y="290" width="124" height="28" rx="5"></rect><text class="mt" x="638" y="308" text-anchor="middle">Lookup</text>
+              <rect class="chip" x="710" y="290" width="124" height="28" rx="5"></rect><text class="mt" x="772" y="308" text-anchor="middle">LookupSubjects</text>
+              <rect class="chip" x="844" y="290" width="124" height="28" rx="5"></rect><text class="mt" x="906" y="308" text-anchor="middle">Expand · Watch</text>
+
+              <rect class="chip" x="40" y="328" width="124" height="28" rx="5"></rect><text class="mt" x="102" y="346" text-anchor="middle">Decision · Caveat</text>
+              <rect class="chip" x="174" y="328" width="124" height="28" rx="5"></rect><text class="mt" x="236" y="346" text-anchor="middle">Revision · Token</text>
+              <rect class="chip" x="308" y="328" width="124" height="28" rx="5"></rect><text class="mt" x="370" y="346" text-anchor="middle">Budget · Cache</text>
+              <rect class="chip fx" x="442" y="328" width="124" height="28" rx="5"></rect><text class="mt" x="504" y="346" text-anchor="middle">TupleStore</text>
+              <rect class="chip fx" x="576" y="328" width="124" height="28" rx="5"></rect><text class="mt" x="638" y="346" text-anchor="middle">ConsistencyStore</text>
+              <rect class="chip" x="710" y="328" width="124" height="28" rx="5"></rect><text class="mt" x="772" y="346" text-anchor="middle">CachedTupleStore</text>
+              <rect class="chip" x="844" y="328" width="124" height="28" rx="5"></rect><text class="mt" x="906" y="346" text-anchor="middle">Store.InMemory</text>
+            </g>
+
+            <line class="edge" x1="160" y1="82" x2="160" y2="246" marker-end="url(#ah)"></line>
+            <text class="lbl" x="168" y="170">in-process calls</text>
+            <line class="edge" x1="500" y1="196" x2="500" y2="246" marker-end="url(#ah)"></line>
+            <text class="lbl" x="508" y="226">calls engine</text>
+            <line class="edge" x1="850" y1="196" x2="850" y2="246" marker-end="url(#ah)"></line>
+            <text class="lbl" x="858" y="226">reads decisions</text>
+
+            <rect class="node" x="360" y="420" width="280" height="56" rx="8"></rect>
+            <text class="t" x="500" y="443" text-anchor="middle">en-postgres</text>
+            <text class="s" x="500" y="462" text-anchor="middle">hasql store · pg_snapshot revisions · watch</text>
+            <line class="edge indigo" x1="540" y1="418" x2="540" y2="374" marker-end="url(#ah-i)"></line>
+            <text class="lbl indigo" x="548" y="400">implements effects</text>
+
+            <rect class="node" x="720" y="420" width="260" height="56" rx="8"></rect>
+            <text class="t" x="850" y="443" text-anchor="middle">en-migrations</text>
+            <text class="s" x="850" y="462" text-anchor="middle">append-only pg-migrate SQL (ADR 1)</text>
+
+            <rect class="node store" x="360" y="520" width="620" height="50" rx="8"></rect>
+            <text class="t" x="670" y="541" text-anchor="middle">PostgreSQL</text>
+            <text class="m" x="670" y="559" text-anchor="middle">relation_tuple · en_transaction · en_datastore_metadata · en_gc_horizon · en_grant_generation</text>
+            <line class="edge" x1="500" y1="476" x2="500" y2="516" marker-end="url(#ah)"></line>
+            <text class="lbl" x="508" y="500">SQL</text>
+            <line class="edge" x1="850" y1="476" x2="850" y2="516" marker-end="url(#ah)"></line>
+            <text class="lbl" x="858" y="500">en-migrate up</text>
+
+            <text class="s" x="20" y="440">The effect boundary (blue) is what lets</text>
+            <text class="s" x="20" y="456">the same engine run embedded, behind HTTP,</text>
+            <text class="s" x="20" y="472">or over the in-memory store in tests.</text>
+          </svg>
+        </div>
+        <figcaption><b>Hosts choose the wiring; the engine stays the same.</b> An embedded service calls <code>en-core</code> directly and supplies an <code>en-postgres</code> store. <code>en-server</code> wraps the same engine in <code>en-servant</code> and adds operations concerns. <code>en-client</code> is generated from the same Servant API type, so client and server cannot drift apart.</figcaption>
+      </figure>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Package</th><th>Holds</th><th>Depends on</th></tr></thead>
+          <tbody>
+            <tr><td><code>en-core</code></td><td>Schema model and builder, text parser, TH quasi-quoter, renderers (Markdown, Mermaid), reachability compiler, check, lookup, lookup-subjects, expand, watch, decision algebra, caveat evaluator, revision and token types, evaluation budget, caches, effect interfaces, in-memory store, kikan conformance fixtures</td><td>no transport or DB</td></tr>
+            <tr><td><code>en-migrations</code></td><td><code>0001-en-bootstrap.sql</code>, <code>0002-grant-generations.sql</code> embedded at compile time from an ordered manifest; the <code>en-migrate</code> CLI with checksums and advisory-lock safety</td><td>pg-migrate</td></tr>
+            <tr><td><code>en-postgres</code></td><td>hasql <code>TupleStore</code> and <code>ConsistencyStore</code>, snapshot token minting, datastore identity, grant generations, watch over PostgreSQL</td><td>en-core</td></tr>
+            <tr><td><code>en-servant</code></td><td>Servant routes, wire types, problem-JSON errors, OpenAPI, health probes, <code>requirePermission</code></td><td>en-core</td></tr>
+            <tr><td><code>en-server</code></td><td>Executable: validated config, per-tenant stacks, API-key auth, rate limiting, TLS, logging, OpenTelemetry, Prometheus, maintenance, SIGHUP schema reload, <code>check-schema</code>, import/export</td><td>all of the above</td></tr>
+            <tr><td><code>en-client</code></td><td>Typed Haskell client mirroring <code>/v1</code>, with a helper to chain a read on a previous token</td><td>en-servant</td></tr>
+            <tr><td><code>en-biscuit</code></td><td>Grant vocabulary, minting from an Allowed decision, local verification, attenuation, key ids and keyset rotation</td><td>en-core, biscuit-haskell</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 07 -->
+    <section id="request">
+      <div class="head">
+        <p class="sec-num">07 · Runtime</p>
+        <h2>Inside one request</h2>
+      </div>
+      <p>This is what <code>en-server</code> does with a single <code>POST /v1/check</code>. Tenancy is settled at step two: the matched API key chooses the tenant's application. No header, path segment or body field can choose a tenant.</p>
+      <figure>
+        <div class="svg-scroll">
+          <svg class="dg" viewBox="0 0 1000 330" role="img" aria-label="Request pipeline in eight steps: caller, authenticate (key selects tenant), tenant middleware, servant handler, resolve consistency, evaluate over the reachability graph, cached tuple store, tenant PostgreSQL. The response carries the decision and the checkedAt token.">
+            <rect class="node" x="20" y="24" width="200" height="74" rx="8"></rect>
+            <text class="t" x="34" y="48">1 · Caller</text>
+            <text class="m" x="34" y="68">POST /v1/check</text>
+            <text class="m" x="34" y="84">Bearer &lt;api key&gt;</text>
+
+            <rect class="node" x="270" y="24" width="200" height="74" rx="8"></rect>
+            <text class="t" x="284" y="48">2 · Authenticate</text>
+            <text class="s" x="284" y="68">key selects the tenant app</text>
+            <text class="s" x="284" y="84">read-only or read-write key</text>
+
+            <rect class="node" x="520" y="24" width="200" height="74" rx="8"></rect>
+            <text class="t" x="534" y="48">3 · Tenant middleware</text>
+            <text class="s" x="534" y="68">rate limit · request id</text>
+            <text class="s" x="534" y="84">JSON log · metrics · trace</text>
+
+            <rect class="node" x="770" y="24" width="200" height="74" rx="8"></rect>
+            <text class="t" x="784" y="48">4 · Servant handler</text>
+            <text class="s" x="784" y="68">decode wire types</text>
+            <text class="s" x="784" y="84">snapshot the active schema</text>
+
+            <rect class="node accent" x="770" y="196" width="200" height="74" rx="8"></rect>
+            <text class="t" x="784" y="220">5 · Resolve consistency</text>
+            <text class="s" x="784" y="240">token → pg_snapshot revision</text>
+            <text class="s" x="784" y="256">datastore, schema, GC checks</text>
+
+            <rect class="node thread" x="520" y="196" width="200" height="74" rx="8"></rect>
+            <text class="t" x="534" y="220">6 · Evaluate</text>
+            <text class="s" x="534" y="240">walk the ReachabilityGraph</text>
+            <text class="s" x="534" y="256">depth ≤ 25 · caveats · probes</text>
+
+            <rect class="node" x="270" y="196" width="200" height="74" rx="8"></rect>
+            <text class="t" x="284" y="220">7 · Cached tuple store</text>
+            <text class="s" x="284" y="240">decision · subproblem · read</text>
+            <text class="s" x="284" y="256">every key carries the revision</text>
+
+            <rect class="node store" x="20" y="196" width="200" height="74" rx="8"></rect>
+            <text class="t" x="34" y="220">8 · Tenant PostgreSQL</text>
+            <text class="m" x="34" y="240">pg_visible_in_snapshot</text>
+            <text class="s" x="34" y="256">one database per tenant</text>
+
+            <line class="edge" x1="220" y1="61" x2="266" y2="61" marker-end="url(#ah)"></line>
+            <text class="lbl" x="243" y="53" text-anchor="middle">key</text>
+            <line class="edge" x1="470" y1="61" x2="516" y2="61" marker-end="url(#ah)"></line>
+            <text class="lbl" x="493" y="53" text-anchor="middle">tenant</text>
+            <line class="edge" x1="720" y1="61" x2="766" y2="61" marker-end="url(#ah)"></line>
+            <text class="lbl" x="743" y="53" text-anchor="middle">route</text>
+            <line class="edge" x1="870" y1="98" x2="870" y2="192" marker-end="url(#ah)"></line>
+            <text class="lbl" x="878" y="150">consistency mode</text>
+            <line class="edge" x1="770" y1="233" x2="724" y2="233" marker-end="url(#ah)"></line>
+            <text class="lbl" x="747" y="225" text-anchor="middle">rev</text>
+            <line class="edge" x1="520" y1="233" x2="474" y2="233" marker-end="url(#ah)"></line>
+            <text class="lbl" x="497" y="225" text-anchor="middle">reads</text>
+            <line class="edge" x1="270" y1="233" x2="224" y2="233" marker-end="url(#ah)"></line>
+            <text class="lbl" x="247" y="225" text-anchor="middle">miss</text>
+
+            <line class="edge dash" x1="620" y1="270" x2="620" y2="296" marker-end="url(#ah)"></line>
+            <text class="mt" x="620" y="316" text-anchor="middle">200 {"decision":{"result":"allowed"}, "checkedAt":"en1.…", "grantGeneration":"gg1_42"}</text>
+          </svg>
+        </div>
+        <figcaption><b>Caching never crosses a snapshot.</b> Decision, subproblem and tuple-read caches are keyed by revision, so a token-pinned read is never served an answer from another revision. <code>MinimizeLatency</code> is the mode that lets many requests share one quantized revision and therefore hit the cache. Engine or store failures answer 503, and exceeding the depth budget answers <code>422 resolution_limit_exceeded</code>; neither ever falls open.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 08 -->
+    <section id="consistency">
+      <div class="head">
+        <p class="sec-num">08 · Correctness</p>
+        <h2>Snapshots, tokens and the new-enemy problem</h2>
+      </div>
+      <p>A revision in en is a PostgreSQL <code>pg_snapshot</code> (<code>xmin:xmax:xip</code>), not a sequence number. Tuples are never updated in place. A delete stamps <code>deleted_xid</code>, and a read at revision R is the single predicate <code>pg_visible_in_snapshot(created_xid, R) AND NOT pg_visible_in_snapshot(deleted_xid, R)</code>. PostgreSQL decides visibility, so en does not need a consistency protocol of its own.</p>
+      <figure>
+        <div class="svg-scroll">
+          <svg class="dg" viewBox="0 0 1000 322" role="img" aria-label="Timeline of commits divided into quantization windows. A write W that removes bob from project-x commits at the start of the current window and returns token t1. MinimizeLatency picks the last commit before the window floor and misses W. AtLeastAsFresh t1 reads at W or later and sees it. FullyConsistent reads head. AtExactSnapshot t0 is pinned to an older token for stable pagination.">
+            <rect class="band" x="60" y="90" width="200" height="80"></rect>
+            <rect class="band" x="460" y="90" width="200" height="80"></rect>
+            <text class="ty" x="68" y="104">QUANTUM</text>
+            <text class="ty" x="268" y="104">QUANTUM</text>
+            <text class="ty" x="468" y="104">QUANTUM</text>
+            <text class="ty" x="668" y="104">CURRENT QUANTUM</text>
+
+            <line class="axis" x1="40" y1="130" x2="960" y2="130" marker-end="url(#ah-k)"></line>
+            <text class="s" x="960" y="152" text-anchor="end">commit order →</text>
+
+            <circle class="dot-n" cx="90" cy="130" r="4"></circle>
+            <circle class="dot-n" cx="150" cy="130" r="4"></circle>
+            <circle class="dot-n" cx="220" cy="130" r="4"></circle>
+            <circle class="dot-i" cx="300" cy="130" r="5"></circle>
+            <circle class="dot-n" cx="380" cy="130" r="4"></circle>
+            <circle class="dot-n" cx="430" cy="130" r="4"></circle>
+            <circle class="dot-n" cx="510" cy="130" r="4"></circle>
+            <circle class="dot-n" cx="580" cy="130" r="4"></circle>
+            <circle class="dot-a" cx="610" cy="130" r="5"></circle>
+            <circle class="dot-t" cx="690" cy="130" r="6"></circle>
+            <circle class="dot-n" cx="725" cy="130" r="4"></circle>
+
+            <text class="mt" x="690" y="58" text-anchor="middle" style="fill:var(--thread)">W: delete space:project-x#member@user:bob</text>
+            <text class="lbl thread" x="690" y="76" text-anchor="middle">returns token t₁</text>
+            <line class="edge guide" x1="690" y1="82" x2="690" y2="122"></line>
+            <text class="lbl indigo" x="300" y="58" text-anchor="middle">token t₀</text>
+            <text class="lbl indigo" x="300" y="76" text-anchor="middle">(lookup, page 1)</text>
+            <line class="edge guide" x1="300" y1="82" x2="300" y2="123"></line>
+
+            <line class="edge dash" x1="760" y1="88" x2="760" y2="172"></line>
+            <text class="s" x="760" y="186" text-anchor="middle">now</text>
+
+            <line class="edge faint" x1="200" y1="214" x2="960" y2="214"></line>
+            <line class="edge faint" x1="200" y1="246" x2="960" y2="246"></line>
+            <line class="edge faint" x1="200" y1="278" x2="960" y2="278"></line>
+            <line class="edge faint" x1="200" y1="310" x2="960" y2="310"></line>
+
+            <text class="mt" x="40" y="218">MinimizeLatency</text>
+            <text class="mt" x="40" y="250">AtLeastAsFresh t₁</text>
+            <text class="mt" x="40" y="282">FullyConsistent</text>
+            <text class="mt" x="40" y="314">AtExactSnapshot t₀</text>
+
+            <line class="edge guide" x1="610" y1="140" x2="610" y2="208"></line>
+            <circle class="dot-a" cx="610" cy="214" r="6"></circle>
+            <text class="lbl" x="622" y="218" style="fill:var(--cond)">misses W</text>
+
+            <line class="edge guide" x1="690" y1="140" x2="690" y2="240"></line>
+            <circle class="dot-g" cx="690" cy="246" r="6"></circle>
+            <text class="lbl" x="702" y="250" style="fill:var(--allow)">sees W</text>
+
+            <line class="edge guide" x1="760" y1="194" x2="760" y2="272"></line>
+            <circle class="dot-k" cx="760" cy="278" r="6"></circle>
+            <text class="lbl" x="772" y="282">head, uncacheable</text>
+
+            <line class="edge guide" x1="300" y1="140" x2="300" y2="304"></line>
+            <circle class="dot-i" cx="300" cy="310" r="6"></circle>
+            <text class="lbl indigo" x="312" y="314">pinned</text>
+          </svg>
+        </div>
+        <figcaption><b>Pass the write's token to the next read.</b> <code>MinimizeLatency</code> rounds <i>now</i> down to the quantum floor so that concurrent requests share one snapshot, and their caches. A read just after W can therefore still see bob as a member. That stale read is Zanzibar's new-enemy problem. <code>AtLeastAsFresh t₁</code> takes the later of the quantized revision and the token, so a read that follows W always reflects it.</figcaption>
+      </figure>
+
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Mode</th><th>Reads at</th><th>Use it for</th></tr></thead>
+          <tbody>
+            <tr><td><code>MinimizeLatency</code></td><td>The quantized optimized revision, shared across requests</td><td>The default for gates and list filters; it is the mode that makes caching pay</td></tr>
+            <tr><td><code>AtLeastAsFresh token</code></td><td>The later of the optimized revision and the token</td><td>Read-your-writes after a mutation, and the new-enemy fix</td></tr>
+            <tr><td><code>AtExactSnapshot token</code></td><td>Exactly the token's revision, checked against the GC window</td><td>Paging a lookup or expand across several calls on one consistent view</td></tr>
+            <tr><td><code>FullyConsistent</code></td><td>Head (<code>pg_current_snapshot()</code>)</td><td>Rare must-be-live checks; it bypasses the shared revision and defeats caching</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="two">
+        <div class="prose" style="display:grid;gap:.75rem">
+          <h3>The token</h3>
+          <p>An <code>en1.</code> token is an opaque, versioned string that wraps the datastore id, the schema hash, the revision and an optional expiry. A token minted by another database, or under another schema, is rejected rather than misread. A write token names an exact snapshot: minting raises <code>xmax</code> past the write's own xid and lists every other in-flight xid in <code>xip</code>, so a read at the token returns the same answer before and after those transactions commit.</p>
+        </div>
+        <div class="prose" style="display:grid;gap:.75rem">
+          <h3>A partial order, on purpose</h3>
+          <p>Two snapshots can be concurrent, meaning neither one contains the other. <code>RevisionOrder</code> therefore has four values (<code>RBefore | RAfter | REqual | RConcurrent</code>) and <code>Revision</code> deliberately has no <code>Ord</code> instance. <code>AtLeastAsFresh</code> depends on a concurrent optimized revision not counting as at least as fresh as the token. A naive total order would silently break read-your-writes.</p>
+        </div>
+      </div>
+      <div class="callout"><b>The GC window must exceed the longest request by orders of magnitude.</b> The reaper physically deletes soft-deleted rows once they fall behind the horizon. The horizon is a durable high-water mark in <code>en_gc_horizon</code> that never moves backwards. Once a token falls behind it, the token stops resolving. <code>EN_GC_WINDOW</code> defaults to 24 hours, so a pagination session pinned with <code>AtExactSnapshot</code> must finish well inside that.</div>
+    </section>
+
+    <!-- 09 -->
+    <section id="read-filter">
+      <div class="head">
+        <p class="sec-num">09 · Performance</p>
+        <h2>The rule that decides whether en scales</h2>
+      </div>
+      <p>en stores the <b>low-cardinality, slow-changing relationship graph</b>: memberships, ownership, delegations, parent links, guest orgs. These amount to thousands of tuples and change when a person or agent acts. <b>High-cardinality, high-churn facts stay as columns in the owning service.</b> A list endpoint never asks en to enumerate its rows. It asks for the small set of containers the subject can reach and filters its own index with that set.</p>
+      <figure>
+        <div class="svg-scroll">
+          <svg class="dg" viewBox="0 0 1000 300" role="img" aria-label="Left: the anti-pattern. A feed API checks every row against en, and ingest writes one en tuple per activity, so en grows to the size of the stream. Right: the pattern. The feed API calls lookup once for the twelve spaces alice can view, then queries its own activity database with WHERE space IN; ingest writes only locally.">
+            <rect class="panel" x="1" y="1" width="478" height="298" rx="10"></rect>
+            <rect class="panel" x="521" y="1" width="478" height="298" rx="10"></rect>
+            <text class="h denyc" x="20" y="30">✕ Per-row tuples and per-row checks</text>
+            <text class="h allowc" x="540" y="30">✓ Reachable label set, then a SQL filter</text>
+
+            <rect class="node" x="20" y="60" width="150" height="54" rx="8"></rect>
+            <text class="t" x="34" y="83">Activity feed API</text>
+            <text class="s" x="34" y="101">show 50 items</text>
+            <rect class="node deny" x="310" y="60" width="150" height="54" rx="8"></rect>
+            <text class="t" x="324" y="83">en</text>
+            <text class="s" x="324" y="101">millions of tuples</text>
+            <line class="edge" x1="170" y1="68" x2="306" y2="68" marker-end="url(#ah)"></line>
+            <line class="edge" x1="170" y1="77" x2="306" y2="77" marker-end="url(#ah)"></line>
+            <line class="edge" x1="170" y1="86" x2="306" y2="86" marker-end="url(#ah)"></line>
+            <line class="edge" x1="170" y1="95" x2="306" y2="95" marker-end="url(#ah)"></line>
+            <line class="edge" x1="170" y1="104" x2="306" y2="104" marker-end="url(#ah)"></line>
+            <text class="lbl denyc" x="238" y="56" text-anchor="middle">check × every row</text>
+
+            <rect class="node" x="20" y="190" width="150" height="54" rx="8"></rect>
+            <text class="t" x="34" y="213">Activity ingest</text>
+            <text class="s" x="34" y="231">every new row</text>
+            <path class="edge" d="M170,217 H385 V118" marker-end="url(#ah)"></path>
+            <text class="lbl denyc" x="278" y="209" text-anchor="middle">tuple per activity</text>
+            <text class="s denyc" x="385" y="268" text-anchor="middle">table grows to stream size</text>
+            <text class="s denyc" x="385" y="284" text-anchor="middle">en write path tied to ingest</text>
+
+            <rect class="node" x="540" y="60" width="150" height="54" rx="8"></rect>
+            <text class="t" x="554" y="83">Activity feed API</text>
+            <text class="s" x="554" y="101">show 50 items</text>
+            <rect class="node allow" x="830" y="60" width="150" height="54" rx="8"></rect>
+            <text class="t" x="844" y="83">en</text>
+            <text class="s" x="844" y="101">memberships only</text>
+            <line class="edge" x1="690" y1="76" x2="826" y2="76" marker-end="url(#ah)"></line>
+            <text class="lbl" x="758" y="68" text-anchor="middle">lookup view space</text>
+            <line class="edge" x1="830" y1="98" x2="694" y2="98" marker-end="url(#ah)"></line>
+            <text class="lbl allowc" x="762" y="114" text-anchor="middle">12 space ids</text>
+
+            <rect class="node store" x="540" y="190" width="150" height="54" rx="8"></rect>
+            <text class="t" x="554" y="213">Activity DB</text>
+            <text class="s" x="554" y="231">indexed by space</text>
+            <line class="edge" x1="615" y1="114" x2="615" y2="186" marker-end="url(#ah)"></line>
+            <text class="lbl" x="623" y="155">WHERE space IN (…)</text>
+
+            <rect class="node" x="830" y="190" width="150" height="54" rx="8"></rect>
+            <text class="t" x="844" y="213">Activity ingest</text>
+            <text class="s" x="844" y="231">every new row</text>
+            <line class="edge" x1="830" y1="217" x2="694" y2="217" marker-end="url(#ah)"></line>
+            <text class="lbl" x="762" y="209" text-anchor="middle">insert locally</text>
+            <text class="s allowc" x="905" y="268" text-anchor="middle">en sees no ingest traffic</text>
+          </svg>
+        </div>
+        <figcaption><b>One lookup replaces N checks, and the tuple table stays small.</b> <code>lookup</code> returns tens of container ids, never activity-scale sets, so the deferred Leopard-style materialized index can stay deferred. If an activity needs a sensitivity tier, model it as a small number of <code>visibility_class</code> container objects, not a tuple per activity.</figcaption>
+      </figure>
+      <ul>
+        <li><b>Default reads to <code>MinimizeLatency</code> or <code>AtLeastAsFresh</code>.</b> Shared revisions are what let the decision cache hit.</li>
+        <li><b>Keep hot permissions shallow and union-shaped.</b> Every nesting level is one store hop. Every intersection or exclusion is a lookup cliff, because each candidate has to be checked.</li>
+        <li><b>Batch.</b> <code>batch-check</code> answers a page of candidates or a GraphQL field map in one round trip.</li>
+        <li><b>Respect lookup's outcome.</b> A page reports exhausted, limited, or deadline (default 3 s, cap 30 s). Treating a short page as complete under-reports.</li>
+        <li><b>Treat en as a read-path dependency.</b> Feeds, inboxes and conversations slow down when en does, so alert on its latency and error rate like a database's.</li>
+      </ul>
+    </section>
+
+    <!-- 10 -->
+    <section id="deployment">
+      <div class="head">
+        <p class="sec-num">10 · Topology</p>
+        <h2>Three ways to deploy</h2>
+      </div>
+      <figure>
+        <div class="svg-scroll">
+          <svg class="dg" viewBox="0 0 1000 345" role="img" aria-label="Three deployment shapes. Embedded: a Haskell service process contains its handlers, en-core and the en-postgres store, talking to PostgreSQL. Dedicated: several callers reach one en-server over HTTP, backed by one database. Shared with tenants: keys A and B select separate tenant stacks inside one en-server, each with its own database.">
+            <text class="h" x="20" y="24">Embedded library</text>
+            <text class="h" x="350" y="24">Dedicated service</text>
+            <text class="h" x="680" y="24">Shared service with tenants</text>
+
+            <rect class="node soft" x="20" y="44" width="300" height="190" rx="10"></rect>
+            <text class="s" x="36" y="64">one Haskell service process</text>
+            <rect class="node" x="40" y="78" width="260" height="34" rx="6"></rect>
+            <text class="t" x="170" y="100" text-anchor="middle">your handlers</text>
+            <rect class="node accent" x="40" y="122" width="260" height="34" rx="6"></rect>
+            <text class="t" x="170" y="144" text-anchor="middle">en-core · check · lookup</text>
+            <rect class="node" x="40" y="166" width="260" height="34" rx="6"></rect>
+            <text class="t" x="170" y="188" text-anchor="middle">en-postgres store</text>
+            <text class="s" x="36" y="222">schema ships with the code</text>
+            <rect class="node store" x="70" y="280" width="200" height="46" rx="8"></rect>
+            <text class="t" x="170" y="300" text-anchor="middle">PostgreSQL</text>
+            <text class="s" x="170" y="316" text-anchor="middle">en tables</text>
+            <line class="edge" x1="170" y1="234" x2="170" y2="276" marker-end="url(#ah)"></line>
+            <text class="lbl" x="178" y="260">host-owned pool</text>
+
+            <rect class="node" x="350" y="44" width="90" height="34" rx="6"></rect>
+            <text class="s" x="395" y="65" text-anchor="middle">Go service</text>
+            <rect class="node" x="455" y="44" width="90" height="34" rx="6"></rect>
+            <text class="s" x="500" y="65" text-anchor="middle">TS gateway</text>
+            <rect class="node" x="560" y="44" width="90" height="34" rx="6"></rect>
+            <text class="s" x="605" y="65" text-anchor="middle">en-client</text>
+            <line class="edge" x1="395" y1="78" x2="465" y2="116" marker-end="url(#ah)"></line>
+            <line class="edge" x1="500" y1="78" x2="500" y2="116" marker-end="url(#ah)"></line>
+            <line class="edge" x1="605" y1="78" x2="535" y2="116" marker-end="url(#ah)"></line>
+            <text class="lbl" x="356" y="106">HTTP /v1</text>
+            <rect class="node accent" x="350" y="120" width="300" height="70" rx="8"></rect>
+            <text class="t" x="500" y="148" text-anchor="middle">en-server</text>
+            <text class="s" x="500" y="168" text-anchor="middle">EN_SCHEMA_PATH · API keys · rate limit</text>
+            <rect class="node store" x="400" y="280" width="200" height="46" rx="8"></rect>
+            <text class="t" x="500" y="300" text-anchor="middle">PostgreSQL</text>
+            <text class="s" x="500" y="316" text-anchor="middle">en database</text>
+            <line class="edge" x1="500" y1="190" x2="500" y2="276" marker-end="url(#ah)"></line>
+            <text class="lbl" x="508" y="238">pooled (EN_POOL_SIZE)</text>
+
+            <rect class="node" x="680" y="44" width="140" height="34" rx="6"></rect>
+            <text class="s" x="750" y="65" text-anchor="middle">app 1 · key A</text>
+            <rect class="node" x="840" y="44" width="140" height="34" rx="6"></rect>
+            <text class="s" x="910" y="65" text-anchor="middle">app 2 · key B</text>
+            <rect class="node accent" x="680" y="108" width="300" height="150" rx="10"></rect>
+            <text class="t" x="696" y="128">en-server · EN_TENANTS</text>
+            <rect class="node" x="696" y="140" width="128" height="104" rx="6"></rect>
+            <text class="t" x="708" y="160">tenant A</text>
+            <text class="s" x="708" y="180">schema A</text>
+            <text class="s" x="708" y="196">pool · 3 caches</text>
+            <text class="s" x="708" y="212">limits · maintenance</text>
+            <text class="s" x="708" y="228">reload on SIGHUP</text>
+            <rect class="node" x="836" y="140" width="128" height="104" rx="6"></rect>
+            <text class="t" x="848" y="160">tenant B</text>
+            <text class="s" x="848" y="180">schema B</text>
+            <text class="s" x="848" y="196">pool · 3 caches</text>
+            <text class="s" x="848" y="212">limits · maintenance</text>
+            <text class="s" x="848" y="228">reload on SIGHUP</text>
+            <line class="edge" x1="750" y1="78" x2="758" y2="136" marker-end="url(#ah)"></line>
+            <line class="edge" x1="910" y1="78" x2="902" y2="136" marker-end="url(#ah)"></line>
+            <text class="lbl" x="830" y="98" text-anchor="middle">key picks tenant</text>
+            <rect class="node store" x="700" y="290" width="120" height="40" rx="8"></rect>
+            <text class="t" x="760" y="315" text-anchor="middle">db A</text>
+            <rect class="node store" x="860" y="290" width="120" height="40" rx="8"></rect>
+            <text class="t" x="920" y="315" text-anchor="middle">db B</text>
+            <line class="edge" x1="760" y1="244" x2="760" y2="286" marker-end="url(#ah)"></line>
+            <line class="edge" x1="900" y1="244" x2="900" y2="286" marker-end="url(#ah)"></line>
+            <text class="lbl" x="830" y="276" text-anchor="middle">one DB each</text>
+          </svg>
+        </div>
+        <figcaption><b>Choose by caller language and isolation need.</b> Embed when the caller is Haskell and owns the resource. You avoid an HTTP hop, and the host controls timeouts, pools and failure behaviour. Run <code>en-server</code> when non-Haskell callers need the same model or you want one network boundary. Share one server across tenants when several applications need authorization but none needs performance isolation.</figcaption>
+      </figure>
+      <div class="two">
+        <div class="prose" style="display:grid;gap:.6rem">
+          <h3>What tenants share, and what they don't</h3>
+          <ul>
+            <li>Isolated: data, tokens, watch cursors, caches, rate-limit buckets, schema reloads, maintenance and storage faults. Each tenant has its own database, so backup is a plain <code>pg_dump</code>.</li>
+            <li>Shared: the process's CPU and memory. A busy tenant slows its neighbours.</li>
+            <li>Two tenants on one database are refused at startup. A tenant column was rejected because it would add a filter to every hot-path statement (ADR 9).</li>
+            <li>When one tenant's storage fails, that tenant answers 503 and the server stays ready for the rest (ADR 10). <code>en_tenant_available</code> reports it per tenant.</li>
+          </ul>
+        </div>
+        <pre><code><span class="c"># two tenants, one process</span>
+EN_TENANTS=alpha,beta
+EN_TENANT_ALPHA_DATABASE_URL=postgresql://localhost/en_alpha
+EN_TENANT_ALPHA_SCHEMA_PATH=…/two-tenant/alpha.en
+EN_TENANT_ALPHA_API_KEYS_READ_WRITE=alpha-app:&lt;secret&gt;
+EN_TENANT_ALPHA_API_KEYS_READ_ONLY=alpha-reader:&lt;secret&gt;
+EN_TENANT_BETA_DATABASE_URL=postgresql://localhost/en_beta
+EN_TENANT_BETA_SCHEMA_PATH=…/two-tenant/beta.en
+EN_TENANT_BETA_API_KEYS_READ_WRITE=beta-app:&lt;secret&gt;
+<span class="c"># a key that scrapes /metrics for every tenant, nothing else</span>
+EN_METRICS_KEYS=prometheus:&lt;secret&gt;</code></pre>
+      </div>
+      <p class="muted">From <code>docs/user/examples/two-tenant/tenants.env</code>. "Serving several tenants" in <code>docs/user/service-and-operations.md</code> walks from two empty databases to a running server.</p>
+    </section>
+
+    <!-- 11 -->
+    <section id="use-cases">
+      <div class="head">
+        <p class="sec-num">11 · Catalogue</p>
+        <h2>Use cases, end to end</h2>
+      </div>
+      <p>Each card names the tuples involved, the calls made, and the reasoning behind the shape. The filter tags cover modeling, querying, integration across services, and operations.</p>
+      <div class="filters" role="group" aria-label="Filter use cases">
+        <button type="button" id="f-all" data-f="all" aria-pressed="true">All</button>
+        <button type="button" id="f-model" data-f="model" aria-pressed="false">Modeling</button>
+        <button type="button" id="f-query" data-f="query" aria-pressed="false">Querying</button>
+        <button type="button" id="f-integration" data-f="integration" aria-pressed="false">Integration</button>
+        <button type="button" id="f-ops" data-f="ops" aria-pressed="false">Operations</button>
+      </div>
+      <div class="cases" id="cases">
+
+        <article class="case" data-tags="model query">
+          <header><div class="tags"><span class="tag model">modeling</span><span class="tag query">check</span></div><h3>Collaboration spaces and page trees</h3></header>
+          <p>Users and groups join spaces. Space access flows to pages through <code>space-&gt;view</code> and down the hierarchy through <code>parent-&gt;view</code>; documents and activity inherit from their page or space.</p>
+          <pre><code>check user:&lt;sub&gt; view space:project-x
+check user:&lt;sub&gt; edit page:proposal
+check user:&lt;sub&gt; view document:roadmap
+check user:&lt;sub&gt; share page:proposal   <span class="c"># before inviting</span></code></pre>
+          <p class="note">If members should view but not edit, drop <code>space-&gt;edit</code> from <code>page#edit</code> and grant editors explicitly.</p>
+        </article>
+
+        <article class="case" data-tags="model integration">
+          <header><div class="tags"><span class="tag model">modeling</span><span class="tag integration">workflow</span></div><h3>Inviting someone to one page subtree</h3></header>
+          <p>The invitation lives in the sharing service's own table until it is accepted. Only then is a tuple written, against the Shomei user id and never the email address.</p>
+          <pre><code>inviteToPage(pageId, email, role)
+  check user:&lt;inviter&gt; share page:&lt;pageId&gt;
+  insert invitation row          <span class="c"># no en tuple yet</span>
+accept(token)
+  Shomei login or signup → sub
+  write page:&lt;pageId&gt;#viewer@user:&lt;sub&gt;</code></pre>
+          <p class="note">The invitee sees the page and its descendants, never its ancestors, siblings or the space. <code>page#share</code> is not granted by <code>editor</code>, so an invited editor cannot reshare.</p>
+        </article>
+
+        <article class="case" data-tags="model">
+          <header><div class="tags"><span class="tag model">modeling</span></div><h3>Revoking access by cutting one path</h3></header>
+          <p>Delete the tuple that introduced the path, and every inherited permission downstream disappears with it. Do not try to delete inherited effects one by one.</p>
+          <pre><code>delete group:eng#member@user:alice          <span class="c"># leave team</span>
+delete space:x#member@group:eng#member      <span class="c"># unshare space</span>
+delete page:proposal#viewer@user:bob        <span class="c"># revoke invite</span></code></pre>
+          <p class="note">A subject with two paths keeps access until both are cut. Use <code>expand</code> to show an administrator every path.</p>
+        </article>
+
+        <article class="case" data-tags="model">
+          <header><div class="tags"><span class="tag model">modeling</span><span class="tag query">conformance</span></div><h3>Cross-org guest sharing (the agency case)</h3></header>
+          <p>An agency's people form an <code>org</code>. Granting the org as a guest on a space computes to <code>view</code> only, never <code>act</code> or <code>admin</code>, and never inherits internal relations. Sensitivity tiers are <code>visibility_class</code> containers rather than attributes.</p>
+          <pre><code>org:acme#member@user:agency-alice
+space:project-x#guest_org@org:acme
+<span class="c"># space#view ∋ guest_org-&gt;member  ·  space#act = owner | member</span>
+check agency-alice view space:project-x   <span class="g">Allowed</span>
+check agency-alice act  space:project-x   <span class="r">Denied</span></code></pre>
+          <p class="note">This is the day-one conformance case from kikan's contract C13 (<code>mori://shinzui/kikan</code>). It exercises guest orgs, scoping, tiers and lookup filtering together.</p>
+        </article>
+
+        <article class="case" data-tags="model query">
+          <header><div class="tags"><span class="tag model">modeling</span><span class="tag query">caveats</span></div><h3>Delegating to an agent with limited autonomy</h3></header>
+          <p>A human delegates an intention to an agent at a ceiling level (<code>read &lt; act &lt; admin</code>) with an expiry. The agent's request states the level it needs and the current time.</p>
+          <pre><code>intention:launch#delegate@user:agent-7
+  [within_autonomy {autonomy: act, until: T}]
+check agent-7 view intention:launch
+  ctx {requested_autonomy: act, current_time: now}</code></pre>
+          <p class="note">Missing <code>current_time</code> returns <code>Conditional</code>, which every guard refuses. After <code>until</code> the same call is Denied, and no cleanup job is needed.</p>
+        </article>
+
+        <article class="case" data-tags="query">
+          <header><div class="tags"><span class="tag query">lookup</span></div><h3>Feeds, inboxes and list endpoints</h3></header>
+          <p>Ask en for the reachable containers, then let the owning service filter its own index. Use one lookup instead of a check per row.</p>
+          <pre><code>lookup user:&lt;sub&gt; view space        → [space:a, space:b, …]
+lookup user:&lt;sub&gt; view page         <span class="c"># optional, for invited subtrees</span>
+SELECT … FROM activity
+ WHERE space_id = ANY(:spaces) OR page_id = ANY(:pages)
+ ORDER BY created_at DESC LIMIT 50</code></pre>
+          <p class="note">Read the page outcome. <code>limited</code> or <code>deadline</code> means resume with the cursor, at <code>AtExactSnapshot</code> on the first page's token.</p>
+        </article>
+
+        <article class="case" data-tags="query integration">
+          <header><div class="tags"><span class="tag query">batch-check</span><span class="tag integration">GraphQL</span></div><h3>GraphQL field capabilities</h3></header>
+          <p>A resolver that returns a page of objects asks once whether the viewer can edit, share or delete each one, so the UI can show the right buttons without N+1 calls.</p>
+          <pre><code>POST /v1/batch-check
+{ "pairs": [ {user:alice, edit,  page:1},
+             {user:alice, share, page:1},
+             {user:alice, edit,  page:2}, … ] }
+→ decisions in the same order</code></pre>
+          <p class="note">Keep consistency, deadline and caches request-scoped so that nested fields share one snapshot.</p>
+        </article>
+
+        <article class="case" data-tags="query">
+          <header><div class="tags"><span class="tag query">lookup-subjects</span><span class="tag query">expand</span></div><h3>Share sheets, audits and notification fan-out</h3></header>
+          <p><code>lookup-subjects</code> lists who holds a permission, for a share dialog or to notify everyone who can see a new comment. <code>expand</code> returns the tree of paths, so a reviewer can see <i>why</i> someone has access.</p>
+          <pre><code>lookup-subjects page:proposal view user   → [alice, bob, carol]
+expand page:child view
+  └ parent-&gt;view → page:proposal#view
+      ├ viewer → user:bob
+      └ parent-&gt;view → page:root#view → …</code></pre>
+          <p class="note">Use <code>check</code> to enforce and <code>expand</code> to explain.</p>
+        </article>
+
+        <article class="case" data-tags="integration">
+          <header><div class="tags"><span class="tag integration">Biscuit</span></div><h3>Carrying a decision through microservices</h3></header>
+          <p>The gateway checks once and mints a short-lived grant naming the subject, operation, resource, schema hash and expiry. Each hop verifies it locally and can attenuate it before forwarding, for example narrowing it to one audience service.</p>
+          <pre><code>POST /v1/grants {subject, permission, object, ttlSeconds}
+→ biscuit (only when Allowed)
+downstream: verifyGrant keyset biscuit expected
+attenuate: restrict to service thumbnail-service</code></pre>
+          <p class="note">Rotating keys is a config change (key ids plus a trusted keyset). Revocation is by block id; otherwise keep TTLs short. A Biscuit is never a login.</p>
+        </article>
+
+        <article class="case" data-tags="integration">
+          <header><div class="tags"><span class="tag integration">agents</span><span class="tag integration">Biscuit</span></div><h3>Per-action authorization for agent tools</h3></header>
+          <p>Before an agent acquires a capability provider, calls a named tool, or emits to a sink, the dispatch boundary checks one principal, one action and one exact target, and receives a decision proof bound to that dispatch.</p>
+          <pre><code>POST /v1/agent-actions/authorize      <span class="c"># kikan-en host</span>
+  Shomei machine JWT → principal
+  en check + mint (30 s default, 60 s ceiling)
+dispatch verifies proof: principal · action ·
+  target · audience · schema hash · expiry</code></pre>
+          <p class="note">Deleting the relationship blocks new proofs immediately, and an existing proof lives at most 60 s. The product schema lives in <code>mori://shinzui/kikan-en</code> and the runtime in <code>mori://shinzui/shikigami</code>; en stays generic.</p>
+        </article>
+
+        <article class="case" data-tags="query integration">
+          <header><div class="tags"><span class="tag query">consistency</span></div><h3>Read your own writes after a mutation</h3></header>
+          <p>An admin removes bob from a space, then reloads the member list. The write's token goes into the next read so the list cannot still show bob.</p>
+          <pre><code>POST /v1/relationships  {deletes: [space:x#member@user:bob]}
+→ {"token": "en1.…t₁"}
+POST /v1/lookup-subjects {…, consistency: {atLeastAsFresh: "en1.…t₁"}}</code></pre>
+          <p class="note"><code>en-client</code> has a helper that chains a read on the token from a previous call.</p>
+        </article>
+
+        <article class="case" data-tags="model integration">
+          <header><div class="tags"><span class="tag model">writes</span><span class="tag integration">ownership</span></div><h3>Who writes which tuples</h3></header>
+          <p>en centralizes one graph and one engine, but no single service owns every tuple. The service that owns the domain event writes the relationship, in the same transaction where possible.</p>
+          <pre><code>group service    group#owner, group#member
+space service    space#owner, space#member
+page service     page#space, page#parent, page#viewer
+document svc     document#page
+danwa            conversation#page, #private_page
+activity svc     no per-row tuples</code></pre>
+          <p class="note">Event-driven writers must be idempotent and reconcile from source tables. Gateways read from en but don't normally write.</p>
+        </article>
+
+        <article class="case" data-tags="model query">
+          <header><div class="tags"><span class="tag model">modeling</span></div><h3>Private pages and private conversations</h3></header>
+          <p>Privacy is the absence of an inheritance edge. A private page has an owner and no <code>space</code> or <code>parent</code> tuple. A private conversation hangs off <code>private_page</code>, which grants only through the page's <code>owner</code>.</p>
+          <pre><code>write page:notes#owner@user:&lt;sub&gt;
+<span class="c"># no page:notes#parent@page:root</span>
+write conversation:c9#private_page@page:proposal
+<span class="c"># conversation#view = page-&gt;view | private_page-&gt;owner</span></code></pre>
+          <p class="note">To make an inherited page private, require <code>share</code>, delete its <code>space</code> and <code>parent</code> tuples, and write an owner.</p>
+        </article>
+
+        <article class="case" data-tags="integration ops">
+          <header><div class="tags"><span class="tag integration">watch</span></div><h3>Syncing caches and search indexes</h3></header>
+          <p>Consumers poll a windowed change feed to invalidate their own caches or keep an ACL-aware search index current. "Every change since my write" takes one call, starting from an ordinary token.</p>
+          <pre><code>POST /v1/watch {"startToken": "en1.…", "limit": 500}
+→ {changes: [...], cursor, checkedAt}
+POST /v1/watch {"cursor": "…"}      <span class="c"># drain the same window</span></code></pre>
+          <p class="note">This is polling, not push. A cursor fixes both edges of the window, so a large window drained across several polls is still one exact snapshot difference.</p>
+        </article>
+
+        <article class="case" data-tags="integration query">
+          <header><div class="tags"><span class="tag integration">grant generations</span></div><h3>Detecting that grants changed</h3></header>
+          <p>A consumer that caches authorization next to its own cursor needs a value that changes with grant commits and not with unrelated database traffic. A check can return <code>grantGeneration</code>, resolved at the exact snapshot of the decision.</p>
+          <pre><code>POST /v1/check → {decision, checkedAt, "grantGeneration": "gg1_42"}
+<span class="c"># generation follows commit order, not xid order</span></code></pre>
+          <p class="note">This is stamped by a deferred trigger on <code>en_transaction</code> (ADR 8). Built for <code>mori://shinzui/koyomi</code>'s authorized calendar APIs.</p>
+        </article>
+
+        <article class="case" data-tags="integration">
+          <header><div class="tags"><span class="tag integration">Servant</span></div><h3>Guarding your own routes</h3></header>
+          <p><code>requirePermission</code> wraps a check for a Haskell handler and fails closed. Denied and Conditional both answer 403, and engine failure answers 503.</p>
+          <pre><code>viewDocument env subject docId = do
+  requirePermission env MinimizeLatency noCaveatContext
+    subject (RelationName "view") (objectRef "document" docId)
+  loadDocument docId</code></pre>
+          <p class="note">It enforces call discipline, not route types: a handler that forgets the call is unguarded. Shomei's <code>requireRole</code> runs first as the coarse gate.</p>
+        </article>
+
+        <article class="case" data-tags="ops">
+          <header><div class="tags"><span class="tag ops">schema</span></div><h3>Evolving the schema safely</h3></header>
+          <p>Before activating a new model, preflight it against the stored tuples. Reload it into a running server without a restart, and never orphan grants silently.</p>
+          <pre><code>en-server check-schema   <span class="c"># offline: report orphaned tuples</span>
+kill -HUP &lt;pid&gt;          <span class="c"># parse → validate → scan → swap</span>
+GET /v1/schema           <span class="c"># what is actually running</span></code></pre>
+          <p class="note">Every failed reload keeps the old schema serving. A changed hash invalidates outstanding tokens by design. <code>EN_SCHEMA_RELOAD_FORCE=true</code> activates an orphaning schema anyway.</p>
+        </article>
+
+        <article class="case" data-tags="ops">
+          <header><div class="tags"><span class="tag ops">data</span></div><h3>Seeding, migrating and backing up</h3></header>
+          <p>Export every live relationship as newline-delimited JSON (the same shape as a <code>/v1/relationships</code> body), and import them back in bounded transactions, for seeding environments, moving between databases or taking logical backups.</p>
+          <pre><code>en-server export &gt; graph.ndjson
+en-server import --file graph.ndjson --batch-size 5000</code></pre>
+          <p class="note">Restoring a physical backup clones the datastore id, so tokens from the clone would validate against the original. <code>service-and-operations.md</code> explains how to give the restore a fresh identity.</p>
+        </article>
+
+        <article class="case" data-tags="ops model">
+          <header><div class="tags"><span class="tag ops">docs</span></div><h3>Explaining the model to humans</h3></header>
+          <p>Render any schema to Markdown reference text, a Mermaid schema diagram, or a Mermaid reachability diagram. The output is byte-stable, so it can be checked into the repository and diffed in review.</p>
+          <pre><code>En.Schema.Render.renderMarkdown            :: Schema -&gt; Text
+En.Schema.Render.renderMermaid             :: Schema -&gt; Text
+En.Schema.Render.renderReachabilityMermaid :: ValidSchema -&gt; Text</code></pre>
+          <p class="note">See <code>docs/capabilities/schema-docs-and-diagrams.md</code>.</p>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- 12 -->
+    <section id="operations">
+      <div class="head">
+        <p class="sec-num">12 · Operations</p>
+        <h2>Operating en-server</h2>
+      </div>
+      <div class="ops">
+        <div><h3>Fail closed at startup</h3><p>All configuration is validated before PostgreSQL is contacted or a port is bound. A missing or invalid schema file exits non-zero. Minting refuses to start on an unauthenticated server.</p></div>
+        <div><h3>Datastore identity</h3><p>On first start the server mints an id into <code>en_datastore_metadata</code>. Every token embeds it and is rejected anywhere else. Servers racing on first start converge on a single id.</p></div>
+        <div><h3>Background maintenance</h3><p>Every <code>EN_MAINTENANCE_INTERVAL_SECONDS</code> (600) the server advances the durable GC horizon, then reaps soft-deleted tuples, old <code>en_transaction</code> rows and obsolete grant generations in bounded batches.</p></div>
+        <div><h3>Callers and limits</h3><p>Bearer API keys are read-only or read-write. A token-bucket rate limit applies per tenant, TLS is optional, and the evaluation budget is operator configuration, never a wire field, so clients cannot amplify work.</p></div>
+        <div><h3>Probes and shutdown</h3><p><code>/health/live</code> and <code>/health/ready</code> come from servant-health (ADR 4). A partially available multi-tenant server stays ready. Shutdown drains in-flight requests.</p></div>
+        <div><h3>Observability</h3><p>JSON request logs, Prometheus <code>/metrics</code> (requests, latency, cache hit rates, <code>en_tenant_available</code>), and OpenTelemetry traces whose provider lifetime is owned by the host (ADR 5).</p></div>
+        <div><h3>Pooling</h3><p><code>EN_POOL_SIZE</code> (10) connections, with acquisition, idleness and lifetime timeouts. A terminated pooled connection answers 503, not 500, so callers retry.</p></div>
+        <div><h3>Performance changes</h3><p>Changes to the request path are judged by an A/B run against a preserved baseline binary (ADR 11), using the bundled load bench and the lookup spike.</p></div>
+      </div>
+    </section>
+
+    <!-- 13 -->
+    <section id="rules">
+      <div class="head">
+        <p class="sec-num">13 · Summary</p>
+        <h2>Design rules and non-goals</h2>
+      </div>
+      <ol class="rules">
+        <li><span><b>Zanzibar model, not Zanzibar scale.</b> en serves one organization on one PostgreSQL. It has no multi-region fleet, no consistent hashing and no request hedging.</span></li>
+        <li><span><b>Toolkit, not product.</b> The schema belongs to the consumer. en is generic over it and loads it as typed data, a quasi-quoted value, or a validated text file.</span></li>
+        <li><span><b>Relationships in en, attributes at home.</b> High-churn per-object facts never become tuples. List endpoints filter their own data by a small reachable set.</span></li>
+        <li><span><b>Union-shaped and shallow.</b> Prefer union, computed and arrow rewrites. Use containers for sensitivity tiers, not intersections.</span></li>
+        <li><span><b>Conditional is not Allowed.</b> Every guard, resolver and Biscuit mint fails closed on undecided caveats and on engine errors.</span></li>
+        <li><span><b>Snapshots are partially ordered.</b> Revisions have no total order, tokens carry their datastore and schema, and the GC window bounds how long a token lives.</span></li>
+        <li><span><b>No general policy engine.</b> Caveats are a total, typed predicate language. OPA-style policies would make lookup impossible.</span></li>
+        <li><span><b>Deferred, deliberately.</b> There is no Leopard materialized index and no push-based watch. Live lookup covers inbox-scale queries, and the read-filter pattern keeps it that way.</span></li>
+      </ol>
+    </section>
+
+    <footer>
+      <p>Compiled from the repository's own sources (en-core, en-postgres, en-server, migrations) and its documentation:</p>
+      <ul>
+        <li><code>docs/spec/0001-en-overview.md</code>, <code>docs/spec/0002-lookup-spike.md</code></li>
+        <li><code>docs/user/</code>: modeling, space-page-sharing, queries-and-writes, graphql-integration, production-deployment-and-performance, service-and-operations, biscuit-decision-tokens</li>
+        <li><code>docs/capabilities/</code> and ADRs 1–12 under <code>docs/adr/</code></li>
+        <li>Related projects: <code>mori://shinzui/shomei</code>, <code>mori://shinzui/kikan</code>, <code>mori://shinzui/kikan-en</code>, <code>mori://shinzui/shikigami</code>, <code>mori://shinzui/koyomi</code></li>
+      </ul>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.filters button');
+  var cards = document.querySelectorAll('#cases .case');
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var f = btn.getAttribute('data-f');
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      cards.forEach(function (c) {
+        var tags = (c.getAttribute('data-tags') || '').split(' ');
+        c.hidden = !(f === 'all' || tags.indexOf(f) !== -1);
+      });
+    });
+  });
+})();
+</script>

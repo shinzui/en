@@ -4,6 +4,7 @@ let Schema =
 
 in  Schema.Project::{
     , project = Schema.ProjectIdentity::{
+      , stableId = Some "project_01m7k1vne3e45tctd2c69tj4hr"
       , name = "en"
       , namespace = "shinzui"
       , type = Schema.PackageType.Library
