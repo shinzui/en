@@ -3,6 +3,7 @@ module Main (main) where
 import Control.Concurrent.MVar (newEmptyMVar, putMVar, takeMVar)
 import Data.ByteString.Builder (toLazyByteString)
 import Data.ByteString.Lazy qualified as LazyByteString
+import Data.ByteString.Lazy.Char8 qualified as LazyChar8
 import Data.IORef (modifyIORef', newIORef, readIORef)
 import Data.List (isInfixOf, isPrefixOf)
 import Data.Text (Text)
@@ -11,8 +12,8 @@ import Data.Text.Encoding qualified as Text
 import En.Cache (CacheStats (..))
 import Metrics
 import Middleware
-import Network.HTTP.Types (hAuthorization, methodGet, status200, status403)
-import Network.Wai (Application, Request, Response, defaultRequest, pathInfo, requestHeaders, requestMethod, responseLBS, responseStatus, responseToStream)
+import Network.HTTP.Types (hAuthorization, hWWWAuthenticate, methodGet, methodPost, status200, status401, status403)
+import Network.Wai (Application, Request, Response, defaultRequest, pathInfo, rawPathInfo, requestHeaders, requestMethod, responseHeaders, responseLBS, responseStatus, responseToStream)
 import Network.Wai.Internal (ResponseReceived (..))
 import Observability (tenantSpanAttribute, tenantSpanMiddleware)
 import OpenTelemetry.Attributes (lookupAttribute, toAttribute)
@@ -21,7 +22,7 @@ import OpenTelemetry.Instrumentation.Wai (newOpenTelemetryWaiMiddleware', reques
 import OpenTelemetry.Metric.Core (getMeter, noopMeterProvider)
 import OpenTelemetry.Processor.Span (FlushResult (..), ShutdownResult (..), SpanProcessor (..))
 import OpenTelemetry.Trace.Core (createTracerProvider, emptyTracerProviderOptions, spanGetAttributes)
-import Test.Tasty (defaultMain, testGroup)
+import Test.Tasty (TestTree, defaultMain, testGroup)
 import Test.Tasty.HUnit (assertBool, assertEqual, testCase, (@?=))
 
 main :: IO ()
@@ -29,7 +30,8 @@ main =
   defaultMain $
     testGroup
       "en-server middleware"
-      [ testGroup
+      [ credentialCarrierTests,
+        testGroup
           "read-only route classification"
           [ testCase "query, watch, and check pass with a read-only key" $
               mapM_ (\path -> statusAt path >>= (@?= status200)) [["v1", "relationships", "query"], ["v1", "watch"], ["v1", "check"]],
@@ -120,6 +122,111 @@ main =
       Text.unpack . Text.decodeUtf8 . LazyByteString.toStrict <$> body response
 
     dedupe = foldr (\x seen -> if x `elem` seen then seen else x : seen) []
+
+credentialCarrierTests :: TestTree
+credentialCarrierTests =
+  testGroup
+    "credential carriers"
+    [ testGroup "legacy" (carrierCases legacy "alpha:none"),
+      testGroup
+        "tenant"
+        ( carrierCases tenant "probes"
+            <> [ testCase "the API-key header selects beta" $
+                   run tenant (schema [apiKey betaSecret]) >>= expectOK "beta:beta-writer",
+                 testCase "keys belonging to different tenants are refused" $
+                   expectRefused tenant [bearer writerSecret, apiKey betaSecret]
+               ]
+        )
+    ]
+  where
+    writerSecret = "writer-secret-0123456789"
+    readerSecret = "reader-secret-0123456789"
+    betaSecret = "beta-writer-secret-0123456789"
+    writer = ApiKey "writer" writerSecret ReadWrite
+    reader = ApiKey "reader" readerSecret ReadOnly
+    betaWriter = ApiKey "beta-writer" betaSecret ReadWrite
+    legacy = authMiddleware (AuthKeys [writer, reader]) (inner "alpha")
+    tenant =
+      tenantAuthMiddleware
+        (\_ respond -> respond (responseLBS status200 [] "probes"))
+        [TenantRoute writer (inner "alpha"), TenantRoute reader (inner "alpha"), TenantRoute betaWriter (inner "beta")]
+
+    inner label request respond =
+      respond $ responseLBS status200 [] (label <> ":" <> callers)
+      where
+        callers = case [LazyByteString.fromStrict value | (name, value) <- requestHeaders request, name == "X-En-Caller"] of
+          [] -> "none"
+          values -> LazyChar8.intercalate "," values
+
+    bearer secret = (hAuthorization, "Bearer " <> secret)
+    apiKey secret = ("x-en-api-key", secret)
+    schema headers = defaultRequest {rawPathInfo = "/v1/schema", pathInfo = ["v1", "schema"], requestHeaders = headers}
+    write headers =
+      defaultRequest
+        { rawPathInfo = "/v1/relationships",
+          pathInfo = ["v1", "relationships"],
+          requestMethod = methodPost,
+          requestHeaders = headers
+        }
+
+    responseParts response = do
+      payload <- body response
+      pure (responseStatus response, responseHeaders response, payload)
+    expectOK expected response = do
+      responseStatus response @?= status200
+      body response >>= (@?= expected)
+    expectRefused app headers = do
+      actual <- run app (schema headers) >>= responseParts
+      missing <- run app (schema []) >>= responseParts
+      actual @?= missing
+
+    carrierCases app probeBody =
+      [ testCase "writer read has the verified caller with either header" do
+          let forged = [("X-En-Caller", "impostor"), ("X-En-Caller", "other")]
+          actual <- sameResponse app schema writerSecret forged
+          expectOK "alpha:writer" actual,
+        testCase "reader read has the verified caller with either header" do
+          actual <- sameResponse app schema readerSecret []
+          expectOK "alpha:reader" actual,
+        testCase "reader cannot write with either header" do
+          actual <- sameResponse app write readerSecret []
+          responseStatus actual @?= status403
+          payload <- body actual
+          assertBool "permission_denied problem" ("permission_denied" `isInfixOf` LazyChar8.unpack payload),
+        testCase "unknown keys receive the same problem and challenge as a missing key" do
+          let unknown = "unknown-secret-0123456789"
+          missing <- run app (schema [])
+          responseStatus missing @?= status401
+          lookup hWWWAuthenticate (responseHeaders missing) @?= Just "Bearer"
+          payload <- body missing
+          assertBool "unauthenticated problem" ("unauthenticated" `isInfixOf` LazyChar8.unpack payload)
+          expectRefused app [bearer unknown]
+          expectRefused app [apiKey unknown],
+        testCase "an empty API-key header is refused" $
+          expectRefused app [apiKey ""],
+        testCase "both headers may carry the same key" $
+          run app (schema [bearer writerSecret, apiKey writerSecret]) >>= expectOK "alpha:writer",
+        testCase "conflicting keys are refused in either carrier" do
+          expectRefused app [bearer writerSecret, apiKey readerSecret]
+          expectRefused app [bearer readerSecret, apiKey writerSecret],
+        testCase "a valid API key cannot rescue malformed Authorization" $
+          expectRefused app [apiKey writerSecret, (hAuthorization, "Basic d3JpdGVy")],
+        testCase "duplicate API-key headers must agree" do
+          run app (schema [apiKey writerSecret, apiKey writerSecret]) >>= expectOK "alpha:writer"
+          expectRefused app [apiKey writerSecret, apiKey readerSecret],
+        testCase "duplicate Authorization headers must parse and agree" do
+          run app (schema [bearer writerSecret, bearer writerSecret]) >>= expectOK "alpha:writer"
+          expectRefused app [bearer writerSecret, bearer readerSecret]
+          expectRefused app [bearer writerSecret, (hAuthorization, "Bearer")],
+        testCase "the liveness probe needs no credential" $
+          run app (defaultRequest {rawPathInfo = "/health/live", pathInfo = ["health", "live"]}) >>= expectOK probeBody
+      ]
+
+    sameResponse app request secret extraHeaders = do
+      fromBearer <- run app (request (bearer secret : extraHeaders)) >>= responseParts
+      fromApiKey <- run app (request (apiKey secret : extraHeaders))
+      responseParts fromApiKey >>= (@?= fromBearer)
+      pure fromApiKey
 
 run :: Application -> Request -> IO Response
 run app request = do

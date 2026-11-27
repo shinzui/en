@@ -1,12 +1,11 @@
--- | Bearer-key authentication for @en-server@.
+-- | API-key authentication for @en-server@.
 --
 -- en-server answers authorization questions, so every caller must prove it is
 -- allowed to ask. Keys come from the environment in two tiers: read-write keys
 -- may call every endpoint, read-only keys may call only the query endpoints.
 --
--- The credential check lives behind 'authMiddleware' so that a future verifier
--- (mTLS client certificates, or a shomei identity token) replaces the body of
--- 'authenticate' without touching any handler.
+-- 'presentedSecret' reads the credential, and 'authenticate' verifies it for both
+-- server modes.
 module Middleware
   ( KeyRole (..),
     ApiKey (..),
@@ -34,6 +33,7 @@ import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
 import Data.Word (Word64)
 import En.Prelude
+import En.Servant.OpenApi (apiKeyHeaderName)
 import En.Servant.Problem
   ( problemResponse,
     specPermissionDenied,
@@ -52,7 +52,7 @@ data KeyRole = ReadOnly | ReadWrite
 data ApiKey = ApiKey
   { -- | Caller identity, e.g. @ci-deployer@. Propagated to inner middleware.
     keyName :: !Text,
-    -- | The bearer secret presented in the @Authorization@ header.
+    -- | The configured secret matched against the request's credential.
     keySecret :: !ByteString,
     keyRole :: !KeyRole
   }
@@ -92,7 +92,7 @@ isWriteRequest request =
     "v1" : "relationships" : _ -> requestMethod request == methodPost
     _ -> False
 
--- | Reject every request that does not present a configured bearer key, and
+-- | Reject every request that does not present a configured API key, and
 -- every write attempted with a 'ReadOnly' key.
 --
 -- On success the request is passed inward with 'callerHeaderName' rewritten to
@@ -103,7 +103,7 @@ authMiddleware AuthDisabled = id
 authMiddleware (AuthKeys keys) = \application request respond ->
   if isExemptPath request
     then application request respond
-    else case authenticate keys request of
+    else case authenticate id keys request of
       Nothing -> respond unauthenticated
       Just key
         | (key ^. #keyRole) == ReadOnly && isWriteRequest request ->
@@ -122,16 +122,14 @@ data TenantRoute = TenantRoute
 -- | Tenant mode's authentication: the key that authenticates a request also chooses the
 -- application that serves it.
 --
--- Everything else is 'authMiddleware' unchanged: the same header parsing and
--- constant-time comparison, the same 401 and 403, the same caller header. Probe paths go
--- to the process's probe application without a key. Nothing but the presented secret
--- selects a tenant -- no other header, no path segment, no body field -- and the work per
--- request is the same single scan over the key list, because each entry already carries
--- its tenant's application.
+-- Both modes share header parsing, constant-time comparison, 401 and 403 responses, and
+-- caller identity. Probe paths go to the process's probe application without a key. The
+-- secret selects the tenant whichever header carries it, in one scan over the configured
+-- keys.
 tenantAuthMiddleware :: Application -> [TenantRoute] -> Application
 tenantAuthMiddleware probes routes request respond
   | isExemptPath request = probes request respond
-  | otherwise = case authenticateRoute routes request of
+  | otherwise = case authenticate (^. #routeKey) routes request of
       Nothing -> respond unauthenticated
       Just route
         | (route ^. #routeKey . #keyRole) == ReadOnly && isWriteRequest request ->
@@ -157,19 +155,28 @@ scrapeKey :: Response
 scrapeKey =
   problemResponse specPermissionDenied "this API key may only scrape GET /metrics"
 
--- | As 'authenticate', over keys paired with their tenant's application.
-authenticateRoute :: [TenantRoute] -> Request -> Maybe TenantRoute
-authenticateRoute routes request = do
-  header <- lookup hAuthorization (requestHeaders request)
-  presented <- bearerSecret header
-  find (\route -> constEq (route ^. #routeKey . #keySecret) presented) routes
+-- | Read the API key from either carrier defined by ADR 13. Every credential header
+-- must parse and carry the same secret. Compare candidate bytes in constant time because
+-- a trusted proxy may inject one value while the client controls the other.
+presentedSecret :: Request -> Maybe ByteString
+presentedSecret = go Nothing . requestHeaders
+  where
+    go presented [] = presented
+    go presented ((name, value) : headers)
+      | name == hAuthorization = bearerSecret value >>= agree presented headers
+      | name == apiKeyHeaderName = agree presented headers value
+      | otherwise = go presented headers
 
--- | Constant-time credential check. Returns the matching key, if any.
-authenticate :: [ApiKey] -> Request -> Maybe ApiKey
-authenticate keys request = do
-  header <- lookup hAuthorization (requestHeaders request)
-  presented <- bearerSecret header
-  find (\key -> constEq (key ^. #keySecret) presented) keys
+    agree Nothing headers secret = go (Just secret) headers
+    agree presented@(Just first) headers secret
+      | constEq first secret = go presented headers
+      | otherwise = Nothing
+
+-- | Find the entry whose key matches the presented secret using constant-time comparison.
+authenticate :: (entry -> ApiKey) -> [entry] -> Request -> Maybe entry
+authenticate keyOf entries request = do
+  secret <- presentedSecret request
+  find (\entry -> constEq (keyOf entry ^. #keySecret) secret) entries
 
 -- | @Bearer \<secret\>@, with a case-insensitive scheme per RFC 7235.
 bearerSecret :: ByteString -> Maybe ByteString

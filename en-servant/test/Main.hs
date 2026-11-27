@@ -1164,14 +1164,17 @@ openApiDocumentTests = do
         `notElem` objectKeys (document `at` "paths" `at` "/v1/schema" `at` "get" `at` "responses" `at` "200" `at` "content")
     )
 
-  assertEqual
-    "openapi defines exactly the bearerAuth security scheme"
-    ["bearerAuth"]
-    (objectKeys (document `at` "components" `at` "securitySchemes"))
+  let schemes = document `at` "components" `at` "securitySchemes"
+      apiKey = schemes `at` "apiKeyAuth"
+  assertEqual "openapi defines both authentication schemes" ["apiKeyAuth", "bearerAuth"] (List.sort (objectKeys schemes))
+  assertEqual "bearerAuth scheme" (Aeson.String "bearer") (schemes `at` "bearerAuth" `at` "scheme")
+  assertEqual "apiKeyAuth type" (Aeson.String "apiKey") (apiKey `at` "type")
+  assertEqual "apiKeyAuth location" (Aeson.String "header") (apiKey `at` "in")
+  assertEqual "apiKeyAuth header name" (Aeson.String "X-En-Api-Key") (apiKey `at` "name")
   mapM_
     ( \(label, operation) ->
         assertEqual
-          (Text.unpack label <> " requires bearerAuth")
+          (Text.unpack label <> " accepts bearerAuth or apiKeyAuth")
           expectedSecurity
           (operation `at` "security")
     )
@@ -1268,7 +1271,7 @@ openApiDocumentTests = do
     -- exemption exact and sourced from the package's route constants so it cannot
     -- silently grow or drift from the mounted surface.
     problemDetailsExemptions = Set.fromList (decodeUtf8 <$> Health.healthRawPaths)
-    expectedSecurity = Aeson.toJSON [Map.singleton ("bearerAuth" :: Text) ([] :: [Text])]
+    expectedSecurity = Aeson.toJSON [Map.singleton scheme ([] :: [Text]) | scheme <- ["bearerAuth", "apiKeyAuth"] :: [Text]]
 
     catalogCodesAt responseStatus =
       List.sort

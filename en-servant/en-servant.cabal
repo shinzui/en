@@ -58,6 +58,7 @@ library
     base >=4.19 && <5,
     biscuit-haskell,
     bytestring,
+    case-insensitive,
     containers,
     effectful,
     effectful-core,

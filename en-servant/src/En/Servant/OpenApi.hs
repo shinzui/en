@@ -22,6 +22,7 @@ module En.Servant.OpenApi
   ( ServedAPI,
     servedProxy,
     enOpenApi,
+    apiKeyHeaderName,
     narrowSuccessContent,
     normalizeProbeContent,
     appWithOpenApi,
@@ -32,11 +33,14 @@ where
 
 import Data.Aeson qualified as Aeson
 import Data.ByteString.Char8 qualified as Char8
+import Data.CaseInsensitive qualified as CI
 import Data.Char (toUpper)
 import Data.Generics.Labels ()
 import Data.HashMap.Strict.InsOrd.Compat qualified as InsOrdHashMap
 import Data.OpenApi
   ( AdditionalProperties (..),
+    ApiKeyLocation (ApiKeyHeader),
+    ApiKeyParams (..),
     Definitions,
     HttpSchemeType (..),
     HttpStatusCode,
@@ -83,6 +87,7 @@ import Data.OpenApi
   )
 import Data.OpenApi.Declare (Declare)
 import Data.Text qualified as Text
+import Data.Text.Encoding (decodeUtf8)
 import Effectful (IOE)
 import Effectful qualified
 import Effectful.Error.Static (Error)
@@ -144,6 +149,7 @@ import En.Servant.API
     serverWithProbes,
   )
 import En.Servant.Problem (ProblemDetails, problemCatalog, problemJsonOptions)
+import Network.HTTP.Types (HeaderName)
 import Relay.Pagination.Servant.OpenApi ()
 import Servant
   ( Application,
@@ -264,9 +270,13 @@ withProblemCodes =
               )
         )
 
--- | Declare the bearer authentication enforced by @en-server@ and require it on
--- every operation. @EN_AUTH_DISABLED=true@ is a local-development-only override;
--- the published production contract remains authenticated.
+-- | The API-key header for callers behind a proxy that consumes @Authorization@.
+-- Shared with @en-server@ so the published scheme and the middleware use the same name.
+apiKeyHeaderName :: HeaderName
+apiKeyHeaderName = "X-En-Api-Key"
+
+-- | Declare both ways to authenticate to @en-server@. Health probes are public.
+-- @EN_AUTH_DISABLED=true@ is a local-development-only override.
 withSecurityScheme :: OpenApi -> OpenApi
 withSecurityScheme document =
   foldr clearProbeSecurity authenticated Health.healthRawPaths
@@ -275,12 +285,17 @@ withSecurityScheme document =
       document
         & components
         . securitySchemes
-        .~ SecurityDefinitions (InsOrdHashMap.singleton "bearerAuth" bearer)
+        .~ SecurityDefinitions (InsOrdHashMap.fromList [("bearerAuth", bearer), ("apiKeyAuth", apiKey)])
         & allOperations
         . security
-        %~ (requirement :)
+        %~ ([bearerRequirement, apiKeyRequirement] <>)
     bearer = SecurityScheme (SecuritySchemeHttp (HttpSchemeBearer Nothing)) Nothing
-    requirement = SecurityRequirement (InsOrdHashMap.singleton "bearerAuth" [])
+    apiKey =
+      SecurityScheme
+        (SecuritySchemeApiKey (ApiKeyParams (decodeUtf8 (CI.original apiKeyHeaderName)) ApiKeyHeader))
+        (Just "Send the same API key used for bearerAuth when a proxy consumes the Authorization header, such as the Kubernetes API server's service proxy. If both headers are present, they must carry the same key.")
+    bearerRequirement = SecurityRequirement (InsOrdHashMap.singleton "bearerAuth" [])
+    apiKeyRequirement = SecurityRequirement (InsOrdHashMap.singleton "apiKeyAuth" [])
     clearProbeSecurity rawPath =
       paths
         %~ InsOrdHashMap.adjust
