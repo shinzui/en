@@ -17,9 +17,9 @@ processes:
     # ready in a couple of seconds.
     command: >-
       just run-migrations &&
-      cabal build -v0 en-server &&
+      cabal build -v0 en-server:exe:en-server &&
       EN_DATABASE_URL="${EN_DATABASE_URL:-$PG_CONNECTION_STRING}"
-      exec "$(cabal list-bin en-server)"
+      exec "$(cabal list-bin en-server:exe:en-server)"
     environment:
       - "EN_API_KEYS_READ_WRITE=dev:dev-secret-0123456789"
       - "EN_DECISION_CACHE_MAX_ENTRIES=1000"

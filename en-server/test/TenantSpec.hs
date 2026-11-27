@@ -357,6 +357,14 @@ isolationTest = testCaseSteps "two tenants in one process cannot see each other"
     viaBody <- requestWith a misleading "POST" "/v1/check" (Just checkWithTenantField) >>= expectStatus 200 >>= decisionOf
     assertEqual "evaluated under alpha" "allowed" viaBody
 
+    step "X-En-Api-Key selects the same tenant and rejects conflicting credentials"
+    forM_ [(a, schemaA), (b, schemaB)] \(client, expectedSchema) -> do
+      let apiKey = ("X-En-Api-Key", Text.encodeUtf8 (secret client))
+      source <- requestWith (client {secret = ""}) [apiKey] "GET" "/v1/schema" Nothing >>= expectStatus 200 >>= field "source"
+      assertEqual "served the schema of the authenticated tenant" expectedSchema source
+    requestWith a [("X-En-Api-Key", Text.encodeUtf8 (secret b))] "GET" "/v1/schema" Nothing
+      >>= expectProblem 401 "unauthenticated"
+
     step "a read-only key stays read-only within its tenant"
     writeTuple (alphaReadOnly fixture) ("document", "d2", "viewer", "ann") >>= expectProblem 403 "permission_denied"
     readOnlyDecision <- check (alphaReadOnly fixture) fullyConsistent ("document", "d1", "view", "ann") >>= expectStatus 200 >>= decisionOf

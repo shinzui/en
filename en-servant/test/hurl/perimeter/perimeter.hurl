@@ -47,3 +47,42 @@ header "Content-Type" contains "application/problem+json"
 jsonpath "$.status" == 403
 jsonpath "$.code" == "permission_denied"
 jsonpath "$.retryable" == false
+
+GET {{base_url}}/v1/schema
+X-En-Api-Key: {{invalid_api_key}}
+HTTP 401
+[Asserts]
+header "Content-Type" contains "application/problem+json"
+header "WWW-Authenticate" == "Bearer"
+jsonpath "$.code" == "unauthenticated"
+
+GET {{base_url}}/v1/schema
+X-En-Api-Key: {{api_key}}
+HTTP 200
+[Asserts]
+jsonpath "$.hash" startsWith "fnv1a64:"
+
+POST {{base_url}}/v1/relationships
+X-En-Api-Key: {{read_only_api_key}}
+Content-Type: application/json
+{
+  "tuples": []
+}
+HTTP 403
+[Asserts]
+jsonpath "$.code" == "permission_denied"
+
+GET {{base_url}}/v1/schema
+Authorization: Bearer {{api_key}}
+X-En-Api-Key: {{read_only_api_key}}
+HTTP 401
+[Asserts]
+header "WWW-Authenticate" == "Bearer"
+jsonpath "$.code" == "unauthenticated"
+
+GET {{base_url}}/v1/schema
+Authorization: Bearer {{api_key}}
+X-En-Api-Key: {{api_key}}
+HTTP 200
+[Asserts]
+jsonpath "$.hash" startsWith "fnv1a64:"

@@ -26,8 +26,10 @@ hurl --test --variables-file vars.env \
   perimeter/perimeter.hurl
 ```
 
-The suite proves that probes remain public; missing and invalid credentials receive 401;
-a valid read-write credential succeeds; and a read-only credential receives 403 on a write.
+The suite checks that probes remain public and that missing or invalid credentials receive
+401. Either header grants access with a read-write key and returns 403 on a write with a
+read-only key. Sending both headers succeeds when their keys agree and returns 401 when
+they differ.
 It does not mutate state: the only write-shaped request is refused by authorization before
 the handler runs. `en-server` currently serves no CORS headers, so there is no CORS contract
 for this suite to assert.
