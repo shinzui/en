@@ -46,6 +46,10 @@ logging, metrics, the handlers' wiring) is judged by `en-server-loadbench ab`:
   cancels in their ratio. The databases swap between the binaries every round, and one
   discarded warm-up round precedes the measured ones. Three measured rounds is the standard for
   a gate.
+- **Fixed executables throughout the gate.** Each round starts new server processes. Use a
+  fixed copy of the candidate and load generator when another command could rebuild the shared
+  Cabal output. [ExecPlan 71](../plans/71-accept-the-api-key-in-a-header-the-kubernetes-api-server-forwards.md)
+  records a relink that mixed candidate binaries between rounds.
 - **A fixed core budget.** Each server runs with `GHCRTS=-N4` (`--server-cores`). Unlimited, the
   two servers and the load generator each claimed every core, and GHC's parallel collector
   stalls whenever one of its threads is descheduled, which turned background load into

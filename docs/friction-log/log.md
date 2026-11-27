@@ -2,6 +2,12 @@
 
 ## 2026-11-27
 
+* **Update**: FRIC-7 resolved: Pin the measured executables for all repeated rounds and document this in ADR 11.
+
+
+* **Addition**: FRIC-7 records detour tooling friction with mori://shinzui/en: Shared Cabal output changed during the A/B gate
+
+
 * **Update**: FRIC-6 resolved: Resolve startup by naming the exact Cabal executable.
 
 

@@ -142,6 +142,13 @@ repository's own checks, that both headers behave identically with and without t
   Process Compose override now selects `en-server:exe:en-server` explicitly (FRIC-6 in
   `docs/friction-log/`). The live acceptance run also used a temporary readiness-port
   override because another process owned port 8080 (FRIC-5 in `docs/friction-log/`).
+- 2026-11-27: the first A/B attempt used the shared Cabal output, which was relinked while
+  the legacy measurement was running. The reported pass combined check-direct throughput
+  ratios of 0.998, 1.004 and 0.524. The following two-tenant run reported a 58.3% write
+  throughput regression, consistent with the drop in the last legacy round. The recorded
+  artifact change invalidates the first gate attempt (FRIC-7 in `docs/friction-log/`).
+  A short diagnostic using an isolated build passed all seven workloads, with write throughput
+  up 1.2% against the same baseline. The full runs use fixed copies of those binaries.
 
 
 ## Decision Log
@@ -247,8 +254,8 @@ repository's own checks, that both headers behave identically with and without t
 
 The shared credential reader, OpenAPI contract, and over-HTTP checks are in
 `91b3a5d` and `4866908`. The operating guide and ADR 13 document the direct and Kubernetes
-proxy forms. The three ADR 11 A/B measurements are running against the preserved `09a7d6b`
-baseline. IR-1 closure is pending their results.
+proxy forms. The ADR 11 gate is being repeated with an isolated build against the preserved
+`09a7d6b` baseline. IR-1 closure is pending the results.
 
 FRIC-5 was accepted for the local run using a free port and a temporary readiness override.
 FRIC-6 was resolved by qualifying the Cabal executable target in the Process Compose override.
@@ -783,25 +790,30 @@ Test suite en-server-middleware-test: PASS
 ```
 
 A/B gate (Milestone 1, after the tests pass). Each paired run takes about twenty minutes and
-starts its own ephemeral PostgreSQL and servers; nothing touches the process-compose services.
+starts its own ephemeral PostgreSQL and servers. Build in an isolated directory and copy the
+candidate and load generator before measuring so a concurrent Cabal build cannot replace them.
 
 ```bash
 test -x .dev/loadbench/en-server-baseline || en-server/loadbench/build-baseline.sh 09a7d6b
-cabal build -v0 en-server:exe:en-server en-server-loadbench
-cabal run -v0 en-server-loadbench -- ab \
+cabal build -v0 --builddir=.dev/loadbench/plan71-dist en-server:exe:en-server en-server-loadbench
+cp "$(cabal list-bin --builddir=.dev/loadbench/plan71-dist en-server:exe:en-server)" \
+  .dev/loadbench/en-server-plan71-isolated
+cp "$(cabal list-bin --builddir=.dev/loadbench/plan71-dist en-server-loadbench)" \
+  .dev/loadbench/en-server-loadbench-plan71-isolated
+.dev/loadbench/en-server-loadbench-plan71-isolated ab \
   --baseline .dev/loadbench/en-server-baseline \
-  --candidate "$(cabal list-bin en-server:exe:en-server)" \
+  --candidate .dev/loadbench/en-server-plan71-isolated \
   --rounds 3 \
   --json en-server/loadbench/results/api-key-header-paired.json
-cabal run -v0 en-server-loadbench -- ab \
+.dev/loadbench/en-server-loadbench-plan71-isolated ab \
   --baseline .dev/loadbench/en-server-baseline \
-  --candidate "$(cabal list-bin en-server:exe:en-server)" \
+  --candidate .dev/loadbench/en-server-plan71-isolated \
   --candidate-tenants 2 \
   --rounds 3 \
   --json en-server/loadbench/results/api-key-header-paired-tenants.json
-cabal run -v0 en-server-loadbench -- ab --sequential \
+.dev/loadbench/en-server-loadbench-plan71-isolated ab --sequential \
   --baseline .dev/loadbench/en-server-baseline \
-  --candidate "$(cabal list-bin en-server:exe:en-server)" \
+  --candidate .dev/loadbench/en-server-plan71-isolated \
   --rounds 3 \
   --json en-server/loadbench/results/api-key-header-sequential.json
 ```
@@ -1051,3 +1063,5 @@ are unchanged.
 uses a runnable `GET /v1/schema` example in the guide. The build criterion distinguishes
 new warnings from the existing `HasEndpoint` orphan warning. The Process Compose override
 names the exact executable so the Hurl acceptance command starts the server.
+The A/B commands use isolated build artifacts after a concurrent build relinked the shared
+candidate during measurement.
