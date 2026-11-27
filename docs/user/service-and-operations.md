@@ -560,8 +560,8 @@ stdout:
 telemetry is disabled or no valid span exists. Durations come from the monotonic clock, so a
 clock step cannot produce a negative latency. The field set is fixed: en logs the path but not
 the query string, reads only `User-Agent` from the request headers, and never reads request or
-response bodies. In particular, `Authorization`, `Cookie`, private headers, and authorization
-subjects and objects do not enter the line.
+response bodies. In particular, `Authorization`, `X-En-Api-Key`, `Cookie`, private headers,
+and authorization subjects and objects do not enter the line.
 
 In tenant mode each line also has `tenant` and `caller`; see "Serving several tenants".
 
@@ -699,9 +699,10 @@ when the fresh term does.
 
 ## Authentication, rate limiting, and TLS
 
-`en-server` authenticates every request. It will not start without either a
-configured API key or an explicit opt-out, because an authorization service that
-answers anonymous callers lets anyone grant themselves any permission.
+`en-server` authenticates every request except the health probes. It will not
+start without either a configured API key or an explicit opt-out, because an
+authorization service that answers anonymous callers lets anyone grant
+themselves any permission.
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
@@ -727,7 +728,7 @@ EN_RATE_LIMIT_BURST=400 \
   en-server
 ```
 
-Callers present their secret as a bearer token:
+By default, callers present their secret as a bearer token:
 
 ```shell
 curl -X POST https://en.internal:8080/v1/check \
@@ -736,26 +737,54 @@ curl -X POST https://en.internal:8080/v1/check \
   -d '{ ... }'
 ```
 
+### Behind a proxy that consumes Authorization
+
+Use `X-En-Api-Key` with the same secret when a proxy uses `Authorization` to
+authenticate the caller and removes it before forwarding. Start a local server
+with `EN_PORT=18081` and the read-only key configured above, then run:
+
+```shell
+curl -sS -H 'X-En-Api-Key: a-long-random-read-secret' \
+  http://127.0.0.1:18081/v1/schema
+```
+
+The Kubernetes API server's service proxy is one such proxy. Run
+`kubectl proxy --port 8001` in one terminal, then run the following in another. Set `namespace`
+to the namespace of the `en` Service.
+
+```shell
+namespace=nagare-system
+curl -sS -H 'X-En-Api-Key: a-long-random-read-secret' \
+  "http://127.0.0.1:8001/api/v1/namespaces/${namespace}/services/en:80/proxy/v1/schema"
+```
+
+The API server authenticates your Kubernetes identity and checks RBAC on
+`services/proxy` before En checks its own key. This lets you keep the En Service
+private. A request may carry either credential header, or both with the same
+secret. Missing, malformed, or conflicting credentials receive `401`. Protect
+`X-En-Api-Key` as you would a bearer token.
+
+### Authentication and rate-limit errors
+
 Three failures are reported with a machine-readable `code`:
 
 | Status | `code` | Cause |
 | --- | --- | --- |
-| `401` | `unauthenticated` | No `Authorization` header, a non-bearer scheme, or an unknown secret. The response carries `WWW-Authenticate: Bearer` |
+| `401` | `unauthenticated` | No credential in either header, a malformed bearer credential, an unknown secret, or conflicting credentials. The response carries `WWW-Authenticate: Bearer` |
 | `403` | `permission_denied` | A read-only key called a write route under `/v1/relationships` |
 | `429` | `rate_limited` | The caller exhausted its token bucket. The response carries `Retry-After` |
 
 ```text
 $ curl -si localhost:8080/v1/check -H 'content-type: application/json' -d '{}'
 HTTP/1.1 401 Unauthorized
-Content-Type: application/json
+Content-Type: application/problem+json
 WWW-Authenticate: Bearer
 
-{"code":"unauthenticated","message":"missing or invalid API key","retryable":false}
+{"code":"unauthenticated","detail":"missing or invalid API key","retryable":false,"status":401,"title":"Unauthenticated","type":"about:blank"}
 ```
 
-These use the same `{code, message, retryable}` envelope as every other error. Of the
-three, only `rate_limited` is retryable — the caller's token bucket refills, whereas a
-missing or read-only key does not fix itself.
+These use the same RFC 9457 problem format as other errors. Only `rate_limited`
+has `retryable: true`, because the caller's token bucket refills over time.
 
 Rate limiting is a per-caller token bucket, keyed by the key *name*, so one
 noisy caller cannot exhaust another's budget. It is a per-process limiter:
@@ -767,8 +796,8 @@ Keys are read once at startup. **Rotating or revoking a key requires a restart.*
 
 ### Transport security
 
-Bearer keys are only as secret as the transport that carries them. Never let
-them traverse a plaintext network.
+Both API-key headers require a secure transport. Use TLS when credentials cross
+a network link.
 
 The recommended posture is to terminate TLS at a reverse proxy (nginx, Caddy, or
 an ingress controller) in front of `en-server`, keeping certificate rotation out
@@ -796,7 +825,8 @@ credential check inside that middleware without touching any handler or route.
 One `en-server` process can serve several **tenants**. A tenant is an independent
 authorization owner: a name, a schema file, a PostgreSQL database of its own, and its own
 read-write and read-only API keys. The tenant of a request is the tenant of the key that
-authenticated it. No header, path, body field or wire type names a tenant, so a client
+authenticated it, whichever header carries the key. Operator scrape keys work with both
+headers as well. No header, path, body field or wire type names a tenant, so a client
 written against a dedicated server works unchanged against its tenant on a shared one.
 
 Use tenants when several applications each need their own model and none of them needs
@@ -1184,9 +1214,10 @@ curl -sS -X POST localhost:8080/v1/check \
 ### Machine-readable description
 
 `GET /v1/openapi.json` serves an OpenAPI 3.1 document describing every operation, its
-request and response schemas, and its error responses. It requires a bearer key like
-any other endpoint (only `/health/live` and `/health/ready` are exempt), and it does not
-describe itself. `paths` contains the authorization operations plus both probe routes.
+request and response schemas, and its error responses. It requires an API key like other
+protected endpoints. `components.securitySchemes` lists `bearerAuth` and `apiKeyAuth`.
+`paths` contains the authorization operations and both public probe routes,
+`/health/live` and `/health/ready`.
 
 ```shell
 curl -sS -H "Authorization: Bearer $EN_API_KEY" localhost:8080/v1/openapi.json \
@@ -1218,7 +1249,7 @@ change. `retryable` is the whole retry policy: it is `true` only for `store_erro
 | `400` | `invalid_request` | A field failed validation (e.g. an empty `relation`) |
 | `400` | `batch_too_large` | The batch exceeded the configured maximum |
 | `400` | `malformed_request_body` | The body was not valid JSON, or a discriminator was unrecognized |
-| `401` | `unauthenticated` | Missing, malformed, or unknown bearer key |
+| `401` | `unauthenticated` | Missing, malformed, unknown, or conflicting API key |
 | `403` | `permission_denied` | A read-only key attempted a write |
 | `404` | `not_found` | No such endpoint |
 | `412` | `write_precondition_failed` | A write precondition did not hold; nothing was written |

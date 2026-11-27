@@ -3,8 +3,8 @@ title: "Standalone authorization server"
 type: Capability
 description: "A deployable HTTP service over the libraries with startup-validated configuration, API-key auth, rate limiting, optional TLS, health and readiness probes, Prometheus metrics, JSON request logging, graceful shutdown, background GC, and optional serving of several isolated tenants from one process."
 generated:
-  by: anthropic/claude-opus-5-5
-  at: "2026-11-13T21:00:00Z"
+  by: openai/gpt-6.2-sol
+  at: "2026-11-27T12:12:47Z"
 capabilityId: CAP-20
 provider: mori://shinzui/en
 status: shipped
@@ -23,7 +23,7 @@ evidence:
     proves: Every environment variable is parsed and validated at startup — deadline ordering, pool, TLS, rate limit, maintenance, auth, and Biscuit TTL ordering — with unknown-variable warnings and a refusal to enable minting without caller authentication.
   - kind: module
     resource: en-server/app/Middleware.hs
-    proves: Constant-time bearer-key authentication, read-only keys rejected on write routes, exempt probe paths, and a token-bucket rate limiter keyed by caller.
+    proves: "Constant-time API-key authentication from `Authorization: Bearer` or `X-En-Api-Key`, read-only keys rejected on write routes, exempt probe paths, and a token-bucket rate limiter keyed by caller."
   - kind: module
     resource: en-server/app/Metrics.hs
     proves: A Prometheus endpoint publishing per-path/per-status request counts and latency totals plus cache statistics.
@@ -49,8 +49,9 @@ What it adds beyond the API:
 
 - **Configuration validated at startup.** Misordered deadlines, a TTL maximum below the default,
   or minting enabled without caller authentication all refuse to start rather than serving.
-- **Authentication and rate limiting.** Bearer API keys compared in constant time, with
-  read-only keys rejected on write routes, and a per-caller token bucket.
+- **Authentication and rate limiting.** En compares API keys from `Authorization: Bearer`
+  or `X-En-Api-Key` in constant time, rejects read-only keys on write routes, and enforces a
+  per-caller token bucket.
 - **Probes.** Liveness always answers; readiness reflects store reachability.
 - **Observability.** Prometheus metrics including cache stats, optional OpenTelemetry spans
   named by Servant route and exported over OTLP, and bounded JSON request logs carrying the

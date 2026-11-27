@@ -1,5 +1,17 @@
 # Bundle Update Log
 
+## 2026-11-27
+
+* **Update**: FRIC-6 resolved: Resolve startup by naming the exact Cabal executable.
+
+
+* **Update**: FRIC-5 accepted: Record the free-port workaround used for the passing Hurl run.
+
+
+* **Addition**: FRIC-6 records detour tooling friction with mori://shinzui/en: Process Compose uses an ambiguous Cabal target for the En executable
+
+* **Addition**: FRIC-5 records detour tooling friction with mori://shinzui/en: Safe Hurl startup assumes an occupied port
+
 ## 2026-11-14
 
 * **Update**: FRIC-4 accepted: Status set to accepted.
