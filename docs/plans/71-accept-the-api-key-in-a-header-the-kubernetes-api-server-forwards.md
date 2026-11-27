@@ -91,7 +91,7 @@ repository's own checks, that both headers behave identically with and without t
 
 ## Progress
 
-- [ ] Milestone 1 (AC-1, AC-2): one `presentedSecret` in `en-server/app/Middleware.hs` reads the
+- [x] Milestone 1 (AC-1, AC-2): one `presentedSecret` in `en-server/app/Middleware.hs` reads the
       secret from `Authorization: Bearer` or `X-En-Api-Key` and refuses disagreeing or malformed
       credentials; one `authenticate` serves both `authMiddleware` and `tenantAuthMiddleware`;
       a new group in `en-server/test/MiddlewareSpec.hs` proves both headers produce identical
@@ -99,7 +99,12 @@ repository's own checks, that both headers behave identically with and without t
       `cabal test en-server-middleware-test` passes with the cases listed under Milestone 1,
       the server builds with no new warnings, and the ADR 11 A/B runs report no regression.
       On 2026-11-27 the shared middleware passed all 32 tests and the configuration suite
-      passed all 49. The three A/B runs remain the performance gate.
+      passed all 49. The [legacy paired run](../../en-server/loadbench/results/api-key-header-paired.json)
+      and [two-tenant paired run](../../en-server/loadbench/results/api-key-header-paired-tenants.json)
+      each reported `RESULT: PASS (7 workloads, 3 paired rounds)`.
+      The [sequential run](../../en-server/loadbench/results/api-key-header-sequential.json)
+      reported `RESULT: PASS (7 workloads, 3 rounds)`. Its gating `schema-read` row passed
+      at −12.6% median throughput against a 48.2% tolerance from the observed spread.
 - [x] Milestone 2 (AC-3): `withSecurityScheme` in `en-servant/src/En/Servant/OpenApi.hs`
       declares `apiKeyAuth` (`type: apiKey`, `in: header`, `name: X-En-Api-Key`) beside
       `bearerAuth`, every non-probe operation lists both as alternatives, probes keep none,
@@ -113,14 +118,15 @@ repository's own checks, that both headers behave identically with and without t
       real two-tenant process. On 2026-11-27 `just start-and-test` passed six files and
       16 requests on port 18082, the perimeter suite passed all 10 requests on port 18081,
       and all 23 tenant tests passed with the preserved baseline set.
-- [ ] Milestone 4 (AC-4, closure): `docs/user/service-and-operations.md` documents the header
+- [x] Milestone 4 (AC-4, closure): `docs/user/service-and-operations.md` documents the header
       with a runnable curl example and the proxy path, the capability catalog entry is updated,
       ADR 13 records the two-carrier decision, and IR-1 is marked `completed` with evidence.
       Acceptance: the documented curl succeeds against a server started with the documented
       variables, the IR bundle passes strict validation, the capabilities diagnostic is
       identical before and after the edit, and ADR 13 is linked from here. On 2026-11-27 the
       guide's request returned `200` with the documented read-only key and `401` without it.
-      Capabilities validation produced the pre-existing `okf_version` diagnostic.
+      Capabilities validation produced the pre-existing `okf_version` diagnostic, and strict
+      validation passed for both improvement request concepts after closing IR-1.
 
 
 ## Surprises & Discoveries
@@ -149,6 +155,10 @@ repository's own checks, that both headers behave identically with and without t
   artifact change invalidates the first gate attempt (FRIC-7 in `docs/friction-log/`).
   A short diagnostic using an isolated build passed all seven workloads, with write throughput
   up 1.2% against the same baseline. The full runs use fixed copies of those binaries.
+- 2026-11-27: the sequential `schema-read` median was 22,938.5 requests per second on the
+  baseline and 20,044.2 on the candidate. Its 48.2% spread-derived tolerance admits the
+  observed 12.6% drop. The measurement passes the specified gate and leaves uncertainty
+  about the size of any throughput difference on this route.
 
 
 ## Decision Log
@@ -253,12 +263,15 @@ repository's own checks, that both headers behave identically with and without t
 ## Outcomes & Retrospective
 
 The shared credential reader, OpenAPI contract, and over-HTTP checks are in
-`91b3a5d` and `4866908`. The operating guide and ADR 13 document the direct and Kubernetes
-proxy forms. The ADR 11 gate is being repeated with an isolated build against the preserved
-`09a7d6b` baseline. IR-1 closure is pending the results.
+`91b3a5d` and `4866908`. The operator guide and ADR 13 document the direct and Kubernetes
+proxy forms in `6ff79a3`. The fixed-binary ADR 11 runs passed against the preserved
+`09a7d6b` baseline, and IR-1 is complete. The bench runner, candidate, and baseline matched
+their initial digests throughout the repeated gate.
 
 FRIC-5 was accepted for the local run using a free port and a temporary readiness override.
 FRIC-6 was resolved by qualifying the Cabal executable target in the Process Compose override.
+FRIC-7 was resolved by isolating the Cabal build and measuring fixed copies. ADR 11 records
+the practice so future gates use one candidate across all rounds.
 
 
 ## Context and Orientation
@@ -960,8 +973,7 @@ headers, two differing `Authorization` headers).
 
 Beyond the IR's criteria, ADR 11 is discharged by the three A/B result files under
 `en-server/loadbench/results/`: both paired runs end `RESULT: PASS` and the sequential run's
-`schema-read` row is not a regression, which is the evidence that a caller who still sends only
-`Authorization: Bearer` pays nothing for the second carrier.
+`schema-read` row meets the regression rule for callers using `Authorization: Bearer`.
 
 AC-3 is proved by `cabal test en-servant-tests` (both schemes present, two-alternative
 `security` on every non-probe operation, probes explicitly unauthenticated, the `apiKeyAuth`

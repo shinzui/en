@@ -6,9 +6,19 @@ description: >-
 timestamp: "2026-10-28T20:15:15Z"
 generated:
   by: process:claude-code
-  at: "2026-10-28T20:15:15Z"
+  at: "2026-11-27T14:02:04Z"
 requestId: IR-1
-status: accepted
+status: completed
+completedAt: "2026-11-27T14:02:04Z"
+resolution: >-
+  Delivered by 91b3a5d (shared authentication and OpenAPI), 4866908 (over-HTTP coverage),
+  and 6ff79a3 (operator guide and ADR 13). AC-1 and AC-2 passed with
+  cabal test en-server-middleware-test, cabal test en-server-tenant-tests,
+  just start-and-test, and the Hurl perimeter suite against a two-key server.
+  AC-3 passed with cabal test en-servant-tests, just openapi, and the live OpenAPI
+  assertions. AC-4 is documented in docs/user/service-and-operations.md.
+  Its X-En-Api-Key curl returned 200, and the same request without a credential
+  returned 401. Plan 71 records the ADR 11 benchmark results.
 targetPlan: docs/plans/71-accept-the-api-key-in-a-header-the-kubernetes-api-server-forwards.md
 origin: mori://shinzui/nagare
 acceptanceCriteria:

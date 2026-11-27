@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-11-27
+* **Update**: Complete IR-1 with middleware, tenant and Hurl evidence, both OpenAPI authentication schemes, and the documented curl.
+
 ## 2026-11-14
 * **Update**: IR-2 AC-2 now holds as written: writes are validated against the active schema (docs/plans/78-refuse-writes-of-tuples-the-active-schema-cannot-interpret.md, ADR 12), so a write of another tenant's type is refused with schema_violation.
 
