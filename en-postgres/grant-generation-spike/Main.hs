@@ -102,7 +102,7 @@ main = do
                 "transactionsPerWriter" .= (if smoke options then 10 else 100 :: Int),
                 "warmups" .= (1 :: Int),
                 "units" .= ("milliseconds" :: String),
-                "schema" .= ("en/0001-en-bootstrap,en/0002-grant-generations" :: String),
+                "schema" .= ("en/0001-en-bootstrap,en/0002-grant-generations,en/0003-long-tuple-identifiers" :: String),
                 "fixtureSeed" .= (1000000000 :: Int64)
               ]
       transactionalCheck db conn

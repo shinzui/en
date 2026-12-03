@@ -13,6 +13,11 @@
 --
 -- See @docs\/spec\/0001-en-overview.md@ (Consistency).
 --
+-- Migration 0003 rebuilds the tuple identity and both historical indexes in
+-- one transaction. Allow for the table lock and index build time on a populated
+-- store. Deploy the matching en-postgres queries with this migration for
+-- indexed keyset pagination and exact live tuple lookups.
+--
 -- Migrations are append-only. Add one with
 -- @just make-migration name=0002-whatever@; never edit an applied file, because
 -- its exact bytes are the checksum a database has already recorded, and changing

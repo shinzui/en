@@ -26,6 +26,7 @@ import Data.Int (Int64)
 import Data.Map.Strict qualified as Map
 import Data.Scientific (floatingOrInteger)
 import Data.Set qualified as Set
+import Data.String (IsString)
 import Data.Text qualified as Text
 import Data.Word (Word64)
 import Effectful (Eff, IOE, (:>))
@@ -306,7 +307,7 @@ dedupeWrites tuples =
     indexed = zip [0 :: Int ..] tuples
     lastIndex = Map.fromList [(tupleIdentity tuple, index) | (index, tuple) <- indexed]
 
--- | The identity @relation_tuple_live_unique@ keys on: everything but the caveat.
+-- | The identity @relation_tuple_live_exact@ keys on: everything but the caveat.
 --
 -- An absent subject relation is normalized to @\"\"@ so this agrees with the SQL
 -- predicate, which compares @coalesce(subject_relation, '')@.
@@ -347,7 +348,7 @@ batchDeleteTuples writeXid tuples =
 --
 -- A second attempt re-reads and retires the racer's now-committed rows. If even
 -- that does not converge, the final insert omits @ON CONFLICT@ so PostgreSQL raises
--- @unique_violation@ and the write fails loudly instead of being dropped. Only the
+-- @exclusion_violation@ and the write fails loudly instead of being dropped. Only the
 -- unconverged entries are retried: the rest already hold their rows, and an insert
 -- of a satisfied entry would raise the very violation that signals failure.
 batchTouchTuples :: Text -> [Tuple] -> Session ()
@@ -414,8 +415,8 @@ firstPreconditionFailure = \case
 -- guard, and it fails closed.
 --
 -- A must-not-exist check cannot lock what is not there. It relies on
--- @relation_tuple_live_unique@ to turn a racing insert of the same identity into a
--- loud unique-violation rather than a silent duplicate. Fail-closed either way.
+-- @relation_tuple_live_exact@ to turn a racing insert of the same identity into a
+-- loud constraint violation rather than a silent duplicate. Fail-closed either way.
 preconditionHolds :: Precondition -> Session Bool
 preconditionHolds = \case
   TupleMustExist tupleFilter ->
@@ -570,10 +571,10 @@ relationshipFilterSnippets :: RelationshipFilter -> [Snippet]
 relationshipFilterSnippets relationshipFilter =
   concat
     [ column "object_type" (unObjectType <$> relationshipFilter ^. #objectType),
-      column "object_id" (relationshipFilter ^. #objectId),
+      idColumn "object_id" (relationshipFilter ^. #objectId),
       column "relation" (unRelationName <$> relationshipFilter ^. #relation),
       column "subject_type" (unObjectType <$> relationshipFilter ^. #subjectType),
-      column "subject_id" (relationshipFilter ^. #subjectId),
+      idColumn "subject_id" (relationshipFilter ^. #subjectId),
       subjectRelation (relationshipFilter ^. #subjectRelation),
       column "caveat_name" (unCaveatName <$> relationshipFilter ^. #caveatName)
     ]
@@ -581,11 +582,18 @@ relationshipFilterSnippets relationshipFilter =
     column name =
       foldMap (\value -> [Snippet.sql name <> " = " <> Snippet.param value])
 
+    idColumn name = foldMap (\value -> [idPredicate (Snippet.sql name) (Snippet.param value)])
+
     subjectRelation = \case
       AnySubjectRelation -> []
       NoSubjectRelation -> ["coalesce(subject_relation, '') = ''"]
       ExactSubjectRelation relationName ->
         ["coalesce(subject_relation, '') = " <> Snippet.param (unRelationName relationName)]
+
+-- | Seek the bounded history index and check the complete identifier.
+idPredicate :: (IsString sql, Semigroup sql) => sql -> sql -> sql
+idPredicate name value =
+  "hashtext(" <> name <> ") = hashtext(" <> value <> ") AND " <> name <> " = " <> value
 
 relationshipPageRowDecoder :: Decoders.Row RelationshipPageRow
 relationshipPageRowDecoder =
@@ -677,16 +685,19 @@ compileFilter start relationshipFilter =
     clauses =
       concat
         [ column "object_type" (unObjectType <$> relationshipFilter ^. #objectType),
-          column "object_id" (relationshipFilter ^. #objectId),
+          idColumn "object_id" (relationshipFilter ^. #objectId),
           column "relation" (unRelationName <$> relationshipFilter ^. #relation),
           column "subject_type" (unObjectType <$> relationshipFilter ^. #subjectType),
-          column "subject_id" (relationshipFilter ^. #subjectId),
+          idColumn "subject_id" (relationshipFilter ^. #subjectId),
           subjectRelationClause (relationshipFilter ^. #subjectRelation),
           column "caveat_name" (unCaveatName <$> relationshipFilter ^. #caveatName)
         ]
 
     column name =
       foldMap (\value -> [(\index -> name <> " = " <> placeholder index, Just value)])
+
+    idColumn name = foldMap \value ->
+      [(\index -> idPredicate name (placeholder index), Just value)]
 
     subjectRelationClause = \case
       AnySubjectRelation -> []
@@ -771,13 +782,8 @@ countRelationshipsStatement revision relationshipFilter =
 -- live state, not on some caller's older view of it. That is also why this statement takes
 -- no revision.
 --
--- Two of the indexes that once served exactly this shape — the partial
--- @relation_tuple_object_live_idx@ and @relation_tuple_subject_live_idx@ — were dropped by
--- docs/plans/49 as dead, on an argument that considered only snapshot-visible /reads/. What
--- remains is @relation_tuple_live_unique@, itself partial on @deleted_xid IS NULL@ and
--- leading with @object_type@, which serves an object-anchored delete; a subject-anchored one
--- rides @relation_tuple_subject_hist_idx@ and applies @deleted_xid IS NULL@ as a residual.
--- See docs/plans/50 for the measured plans.
+-- Object- and subject-anchored deletes can use the same history indexes as
+-- reads. The extra live-row predicate keeps historical versions intact.
 --
 -- @LIMIT@ cannot appear on an @UPDATE@, and none is wanted: a delete-by-filter that stopped
 -- early would report a count for a revocation it did not finish.
@@ -1290,38 +1296,16 @@ batchRowsetFromWithOrdinality =
 batchIdentityMatch :: Text
 batchIdentityMatch =
   """
-  r.object_type = w.object_type
-    AND r.object_id = w.object_id
-    AND r.relation = w.relation
-    AND r.subject_type = w.subject_type
-    AND r.subject_id = w.subject_id
-    AND coalesce(r.subject_relation, '') = coalesce(w.subject_relation, '')
-    AND r.deleted_xid IS NULL
+  r.deleted_xid IS NULL
+    AND ARRAY[r.object_type, r.object_id, r.relation, r.subject_type, r.subject_id, coalesce(r.subject_relation, '')]
+      = ARRAY[w.object_type, w.object_id, w.relation, w.subject_type, w.subject_id, coalesce(w.subject_relation, '')]
   """
 
 -- | Probe @relation_tuple@ for one batch entry's live row, inside a @LATERAL@.
 --
--- Every batch statement must find its rows this way rather than by joining
--- @relation_tuple@ against the unnested batch directly. A @Function Scan@ carries
--- no statistics, so the planner guesses at the batch's shape; past roughly a
--- thousand entries it abandons the nested loop over 'relation_tuple_live_unique'
--- and picks a merge join instead, keyed on whichever index it can scan in order.
---
--- That index is @relation_tuple_subject_hist_idx@, whose columns are the subject
--- and the object /type/ — not the object id. So the merge condition matches every
--- pair of rows that share a subject, and @object_id@ is demoted to a join filter.
--- For a bulk import, where thousands of objects share one subject, that is the
--- cross product: measured at 500,000,000 filtered pairs and 56 seconds for a single
--- 5,000-tuple statement against a 100,000-row table, against 14 milliseconds for
--- the @LATERAL@ form. The crossover sat between batches of 1,000 and 2,000 — with
--- @EN_MAX_BATCH_SIZE@ defaulting to 1,000, an operator raising it slightly would
--- have bought a table scan per write.
---
--- The @LATERAL@ removes the choice: the unnested batch is always the outer
--- relation, and each entry probes the unique index once. @LIMIT 1@ is exact rather
--- than defensive — @relation_tuple_live_unique@ admits one live row per identity —
--- and it is also what keeps the planner from flattening the subquery back into the
--- join this exists to prevent.
+-- Keep the batch as the outer relation. One exact array-equality lookup per
+-- entry uses the live exclusion index, including when many entries share a
+-- subject. LIMIT 1 prevents the planner flattening this into a bulk join.
 lateralProbe :: Text -> Text
 lateralProbe extraPredicate =
   Text.unlines
@@ -1340,7 +1324,7 @@ lateralProbe extraPredicate =
 -- identical to its batch entry therefore matches nothing here and keeps its
 -- original @created_xid@ — an idempotent rewrite does not churn history.
 --
--- @relation_tuple_live_unique@ bounds each entry to at most one matching live row,
+-- @relation_tuple_live_exact@ bounds each entry to at most one matching live row,
 -- and 'dedupeWrites' bounds each live row to at most one matching entry, so no
 -- target row is reached twice.
 batchTouchReplaceStatement :: Statement BatchParams ()
@@ -1381,7 +1365,7 @@ batchInsertTupleStatement =
 -- | Insert the batch, letting a conflict raise.
 --
 -- 'batchTouchTuples' falls back to this when its bounded retry has not converged: a
--- @unique_violation@ surfaces as 'En.Error.StoreError', which is the honest report
+-- @exclusion_violation@ surfaces as 'En.Error.StoreError', which is the honest report
 -- of a write that could not be applied. The alternative — one more @DO NOTHING@ —
 -- would drop the caller's write and return a success token.
 batchInsertTupleStrictStatement :: Statement BatchParams ()
@@ -1454,28 +1438,15 @@ batchUnconvergedStatement =
 batchDeleteTupleStatement :: Statement BatchParams ()
 batchDeleteTupleStatement =
   Statement.preparable
-    """
-    UPDATE relation_tuple AS t
-    SET deleted_xid = $7::xid8
-    FROM (
-      SELECT victim.id
-      FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[])
-        AS w(object_type, object_id, relation, subject_type, subject_id, subject_relation)
-      CROSS JOIN LATERAL (
-        SELECT r.id
-        FROM relation_tuple r
-        WHERE r.object_type = w.object_type
-          AND r.object_id = w.object_id
-          AND r.relation = w.relation
-          AND r.subject_type = w.subject_type
-          AND r.subject_id = w.subject_id
-          AND coalesce(r.subject_relation, '') = coalesce(w.subject_relation, '')
-          AND r.deleted_xid IS NULL
-        LIMIT 1
-      ) AS victim
-    ) AS victims
-    WHERE t.id = victims.id
-    """
+    ( Text.unlines
+        [ "UPDATE relation_tuple AS t SET deleted_xid = $7::xid8 FROM (",
+          "SELECT victim.id FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[])",
+          "AS w(object_type, object_id, relation, subject_type, subject_id, subject_relation)",
+          "CROSS JOIN LATERAL (",
+          lateralProbe "",
+          ") AS victim) AS victims WHERE t.id = victims.id"
+        ]
+    )
     batchDeleteEncoder
     Decoders.noResult
 
@@ -1575,10 +1546,10 @@ lockMatchingLiveTupleStatement =
     SELECT id
     FROM relation_tuple
     WHERE object_type = $1
-      AND ($2::text IS NULL OR object_id = $2)
+      AND ($2::text IS NULL OR (hashtext(object_id) = hashtext($2) AND object_id = $2))
       AND ($3::text IS NULL OR relation = $3)
       AND ($4::text IS NULL OR subject_type = $4)
-      AND ($5::text IS NULL OR subject_id = $5)
+      AND ($5::text IS NULL OR (hashtext(subject_id) = hashtext($5) AND subject_id = $5))
       AND ( $6 = 'any'
             OR ($6 = 'none' AND subject_relation IS NULL)
             OR ($6 = 'exact' AND subject_relation = $7) )
@@ -1593,7 +1564,7 @@ lockMatchingLiveTupleStatement =
 --
 -- Absent rows cannot be locked, so a must-not-exist precondition takes no lock. A
 -- racing insert of the same identity is caught instead by
--- @relation_tuple_live_unique@, which turns it into a unique-violation rather than
+-- @relation_tuple_live_exact@, which turns it into a constraint violation rather than
 -- a silent duplicate.
 matchingLiveTupleExistsStatement :: Statement TupleFilterParams Bool
 matchingLiveTupleExistsStatement =
@@ -1603,10 +1574,10 @@ matchingLiveTupleExistsStatement =
       SELECT 1
       FROM relation_tuple
       WHERE object_type = $1
-        AND ($2::text IS NULL OR object_id = $2)
+        AND ($2::text IS NULL OR (hashtext(object_id) = hashtext($2) AND object_id = $2))
         AND ($3::text IS NULL OR relation = $3)
         AND ($4::text IS NULL OR subject_type = $4)
-        AND ($5::text IS NULL OR subject_id = $5)
+        AND ($5::text IS NULL OR (hashtext(subject_id) = hashtext($5) AND subject_id = $5))
         AND ( $6 = 'any'
               OR ($6 = 'none' AND subject_relation IS NULL)
               OR ($6 = 'exact' AND subject_relation = $7) )
@@ -1671,7 +1642,7 @@ readObjectRelationStatement =
            caveat_name, caveat_payload, created_xid::text, deleted_xid::text
     FROM relation_tuple
     WHERE object_type = $2
-      AND object_id = $3
+      AND hashtext(object_id) = hashtext($3) AND object_id = $3
       AND relation = $4
       AND id > $6
       AND pg_visible_in_snapshot(created_xid, $1::pg_snapshot)
@@ -1762,7 +1733,7 @@ probeParams revision object relation subjects =
 -- size times the number of distinct caveat names a grant can carry, which is
 -- small by construction. Served by @relation_tuple_object_hist_idx@ (equality on
 -- object_type, object_id, relation) or @relation_tuple_subject_hist_idx@; the
--- partial @*_live_idx@ indexes cannot serve it, because visibility is read
+-- partial live index cannot serve it, because visibility is read
 -- through @pg_visible_in_snapshot@ rather than @deleted_xid IS NULL@.
 probeTuplesStatement :: Statement ProbeParams [TupleRow]
 probeTuplesStatement =
@@ -1772,10 +1743,10 @@ probeTuplesStatement =
            caveat_name, caveat_payload, created_xid::text, deleted_xid::text
     FROM relation_tuple
     WHERE object_type = $2
-      AND object_id = $3
+      AND hashtext(object_id) = hashtext($3) AND object_id = $3
       AND relation = $4
-      AND (subject_type, subject_id, coalesce(subject_relation, '')) IN (
-        SELECT * FROM unnest($5::text[], $6::text[], $7::text[])
+      AND (subject_type, hashtext(subject_id), subject_id, coalesce(subject_relation, '')) IN (
+        SELECT t, hashtext(i), i, r FROM unnest($5::text[], $6::text[], $7::text[]) AS keys(t, i, r)
       )
       AND pg_visible_in_snapshot(created_xid, $1::pg_snapshot)
       AND (deleted_xid IS NULL OR NOT pg_visible_in_snapshot(deleted_xid, $1::pg_snapshot))
@@ -1806,8 +1777,8 @@ readStartingWithUserStatement =
       AND id > $8
       AND pg_visible_in_snapshot(created_xid, $1::pg_snapshot)
       AND (deleted_xid IS NULL OR NOT pg_visible_in_snapshot(deleted_xid, $1::pg_snapshot))
-      AND (subject_type, subject_id, coalesce(subject_relation, '')) IN (
-        SELECT * FROM unnest($4::text[], $5::text[], $6::text[])
+      AND (subject_type, hashtext(subject_id), subject_id, coalesce(subject_relation, '')) IN (
+        SELECT t, hashtext(i), i, r FROM unnest($4::text[], $5::text[], $6::text[]) AS keys(t, i, r)
       )
     ORDER BY id ASC
     LIMIT $7

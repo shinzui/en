@@ -84,6 +84,7 @@ main = do
     resetSchema connection
     runTupleStoreScenario connection
     runProbeScenario connection
+    runLongIdentifierScenario connection
     runTouchSemanticsScenario connection
     runBatchWriteScenario connection
     runPreconditionScenario connection
@@ -479,12 +480,57 @@ explainProbeStatement =
     """
     EXPLAIN (COSTS OFF)
     SELECT id FROM relation_tuple
-    WHERE object_type = 'folder' AND object_id = 'probe-wide' AND relation = 'viewer'
-      AND (subject_type, subject_id, coalesce(subject_relation, '')) IN
-          (SELECT * FROM unnest(ARRAY['user'], ARRAY['probe-member'], ARRAY['']))
+    WHERE object_type = 'folder' AND hashtext(object_id) = hashtext('probe-wide') AND object_id = 'probe-wide' AND relation = 'viewer'
+      AND (subject_type, hashtext(subject_id), subject_id, coalesce(subject_relation, '')) IN
+          (SELECT t, hashtext(i), i, r FROM unnest(ARRAY['user'], ARRAY['probe-member'], ARRAY['']) AS keys(t,i,r))
     """
     Encoders.noParams
     (Decoders.rowList (Decoders.column (Decoders.nonNullable Decoders.text)))
+
+-- Both directions must store opaque IDs even when TOAST cannot compress them
+-- into a B-tree page. Check a nearly identical object across revoke and regrant.
+longFixtureId :: Connection.Connection -> IO Text
+longFixtureId connection =
+  runSessionOrFail connection $
+    Session.statement () $
+      Statement.preparable
+        "SELECT string_agg(md5(n::text), '' ORDER BY n) FROM generate_series(1,128) n"
+        Encoders.noParams
+        (Decoders.singleRow (Decoders.column (Decoders.nonNullable Decoders.text)))
+
+runLongIdentifierScenario :: Connection.Connection -> IO ()
+runLongIdentifierScenario connection = do
+  config <- testConfig
+  longId <- longFixtureId connection
+  let viewer = RelationName "viewer"
+      subject = SubjectId (ObjectRef (ObjectType "user") longId)
+      grant name = Tuple (ObjectRef (ObjectType "space") name) viewer subject Nothing
+      original = grant longId
+      sibling = grant (Text.dropEnd 1 longId <> "!")
+      query = UsersetQuery {queryType = ObjectType "space", queryRelation = viewer, querySubjects = [subject], queryLimit = 10, queryCursor = Nothing}
+      visible revision = map (view #tuple) . view #rows <$> runPgOrFail connection config (TupleStore.readStartingWithUser revision query)
+  _ <- runPgOrFail connection config (TupleStore.writeTuples [original, sibling])
+  _ <- runPgOrFail connection config (TupleStore.writeTuples [original])
+  before <- runPgOrFail connection config TupleStore.headRevision
+  _ <- runPgOrFail connection config (TupleStore.deleteTuples [original])
+  after <- runPgOrFail connection config TupleStore.headRevision
+  assertEqual "long historical subject lookup returns the two exact targets" (sort [original, sibling]) . sort =<< visible before
+  assertEqual "long sibling survives an exact delete" [sibling] =<< visible after
+  _ <- runPgOrFail connection config (TupleStore.writeTuples [original])
+  now <- runPgOrFail connection config TupleStore.headRevision
+  rows <- runPgOrFail connection config (TupleStore.probeTuples now (original ^. #object) viewer [subject])
+  assertEqual "regranted long object matches the exact subject" [original] (view #tuple <$> rows)
+
+  -- These distinct object IDs have equal hashtext values on PostgreSQL 18.
+  -- With the other five identity fields equal the exclusion keys collide too.
+  let first = grant "long-9294"
+      second = grant "long-222845"
+  _ <- runPgOrFail connection config (TupleStore.writeTuples [first, second])
+  _ <- runPgOrFail connection config (TupleStore.deleteTuples [first])
+  latest <- runPgOrFail connection config TupleStore.headRevision
+  let probe tuple = map (view #tuple) <$> runPgOrFail connection config (TupleStore.probeTuples latest (tuple ^. #object) viewer [subject])
+  assertEqual "deleted colliding object stays absent" [] =<< probe first
+  assertEqual "live colliding object retains its own grant" [second] =<< probe second
 
 -- | Touch semantics: what a write that collides with a live grant means.
 --
@@ -1676,9 +1722,10 @@ runBatchTouchRaceScenario database connection = do
   config <- testConfig
   writerConnection <- acquire database
   racer <- acquire database
+  contendedId <- ("race/" <>) <$> longFixtureId connection
   let viewer = RelationName "viewer"
       alice = SubjectId (ObjectRef (ObjectType "user") "batch-race-alice")
-      contendedSpace = ObjectRef (ObjectType "space") "batch-race"
+      contendedSpace = ObjectRef (ObjectType "space") contendedId
       bystanderSpace = ObjectRef (ObjectType "space") "batch-race-bystander"
       december =
         TupleCaveat
@@ -1691,7 +1738,7 @@ runBatchTouchRaceScenario database connection = do
 
   -- The racer plants a live row for the contended identity and holds it uncommitted.
   runSessionOrFail racer (Session.script "BEGIN")
-  runSessionOrFail racer (Session.statement () insertRacingTupleStatement)
+  runSessionOrFail racer (Session.statement contendedId insertRacingTupleStatement)
 
   writerResult <- newEmptyMVar
   _ <- forkIO (putMVar writerResult =<< runPg writerConnection config writerRequest)
@@ -1728,19 +1775,19 @@ runBatchTouchRaceScenario database connection = do
 -- Written as raw SQL rather than through the store, because the row must stay
 -- uncommitted while another transaction collides with it — which is precisely what
 -- 'En.Effect.TupleStore.applyTupleWrites' will not do.
-insertRacingTupleStatement :: Statement () ()
+insertRacingTupleStatement :: Statement Text ()
 insertRacingTupleStatement =
   Statement.preparable
     """
     INSERT INTO relation_tuple
       (object_type, object_id, relation, subject_type, subject_id, subject_relation,
        caveat_name, caveat_payload, created_xid)
-    VALUES ('space', 'batch-race', 'viewer', 'user', 'batch-race-alice', NULL,
+    VALUES ('space', $1, 'viewer', 'user', 'batch-race-alice', NULL,
             'within_autonomy',
             '{"until":{"type":"timestamp","value":"2026-01-01T00:00:00Z"}}'::jsonb,
             pg_current_xact_id())
     """
-    Encoders.noParams
+    (Encoders.param (Encoders.nonNullable Encoders.text))
     Decoders.noResult
 
 -- | Take the raced grant's row lock, as 'lockMatchingLiveTupleStatement' would.
