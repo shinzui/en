@@ -1,0 +1,206 @@
+---
+id: 82
+slug: serve-the-active-schema-as-a-structured-model
+title: "Serve the active schema as a structured model"
+kind: exec-plan
+created_at: 2026-12-25T22:39:12Z
+intention: "intention_01maqnjd1jemf91fk34z05rrrx"
+master_plan: "docs/masterplans/13-make-en-decisions-explainable-and-measurable.md"
+provenance:
+  created_by:
+    model: "claude-opus-5-6"
+    harness: "claude-code"
+    at: 2026-12-25T22:39:12Z
+---
+
+# Serve the active schema as a structured model
+
+This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
+Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.
+If durable project context changes, update or create ADRs in docs/adr/ in the same change.
+Record friction met while implementing in the friction-log bundle as it occurs (see FRICTION.md).
+
+
+## Purpose / Big Picture
+
+`GET /v1/schema` returns the authorization model as the text the operator wrote. A program that
+wants to list object types, offer valid permissions in a form, or draw the model must
+implement En's schema language itself.
+
+After this plan, `GET /v1/schema/model` returns the same model as JSON: every object type, its
+relations, who may be assigned to each, the rule computing it, and every caveat with its parameters.
+To see it, run a server and request that path; the built-in demo schema returns its `user` and
+`space` types.
+
+
+## Progress
+
+- [ ] Milestone 1: `GET /v1/schema/model` returns the active model, is covered by tests and the
+      OpenAPI document, and follows a schema reload.
+- [ ] Milestone 2: `en-client` exposes it, and the user guide and capability catalog describe it.
+
+
+## Surprises & Discoveries
+
+(None yet.)
+
+
+## Decision Log
+
+- Decision: Add a route instead of adding fields to `GET /v1/schema`.
+  Rationale: existing clients poll that route to compare text and hash. The model can be much
+  larger, and most of them do not need it.
+  Date: 2026-12-25
+- Decision: Serve rewrite rules as structured JSON and caveat predicates as readable text.
+  Rationale: clients navigate rules, for example to link one relation to another. They only
+  display predicates, and En's evaluator remains the only interpreter of them.
+  Date: 2026-12-25
+- Decision: Report whether a relation is directly assignable, and do not label it "permission" or
+  "relation".
+  Rationale: the compiled model does not record which keyword the author used. Whether tuples can
+  be stored on a relation follows from its rule, and is what a reader needs to know.
+  Date: 2026-12-25
+
+
+## Outcomes & Retrospective
+
+(To be filled during and after implementation.)
+
+
+## Context and Orientation
+
+A **schema** maps each object type to named relations. A relation has **allowed subjects**, the
+subject shapes that may be stored on it, and a **rewrite**, the rule for who holds it. A **caveat** is
+a named condition with typed parameters. The types are in `en-core/src/En/Schema/Types.hs`:
+`Schema`, `Relation`, `AllowedSubject`, `Rewrite`, `CaveatDefinition` and `CaveatPredicate`.
+
+- `en-servant/src/En/Schema/Api.hs` holds the existing route. Its handler reads the active schema from
+  memory and cannot fail, so it is a plain `Get` with no error responses. The new route is the same.
+- `en-servant/src/En/Servant/Seam.hs` defines `ActiveSchema`. Its `validSchema` field is the model to
+  serve; `unValidSchema` from `En.Schema` opens it. Its `graph` carries the hash. Use one
+  `ActiveSchema` value for the whole response, so a reload cannot mix two models.
+- `en-core/src/En/Schema/Render.hs` renders schemas as Markdown and Mermaid. It has no function for
+  caveat predicates.
+- `rewriteContainsThis`, in `en-core/src/En/Schema.hs`, reports whether a rule uses stored tuples. It is
+  private to that module.
+- `en-servant/src/En/Servant/OpenApi.hs`, `docs/api/openapi.json` and `en-servant/test/Main.hs` describe
+  and check the API. `just openapi` regenerates the document. `schema.hurl` in
+  `en-servant/test/hurl/` tests the existing route against a running server.
+- `en-client/src/En/Client.hs` is the Haskell client.
+
+Of the existing ADRs, only
+[ADR 13](../adr/0013-en-accepts-its-api-key-in-x-en-api-key-beside-bearer.md) applies: the route is
+protected and advertises both credential headers. Any valid key can already read the schema text, so
+the route discloses nothing new.
+
+
+## Plan of Work
+
+### Milestone 1: the route
+
+Export `rewriteContainsThis` from `En.Schema`, and add `renderCaveatPredicate :: CaveatPredicate ->
+Text` to `En.Schema.Render` with a test covering every constructor.
+
+Add the route and its wire types to `En.Schema.Api`. The response has this form:
+
+```json
+{
+  "hash": "…",
+  "objectTypes": [
+    {
+      "name": "document",
+      "relations": [
+        {
+          "name": "viewer",
+          "directlyAssignable": true,
+          "allowedSubjects": [
+            {"objectType": "user", "relation": null, "wildcard": false},
+            {"objectType": "group", "relation": "member", "wildcard": false}
+          ],
+          "rewrite": {"kind": "stored"}
+        },
+        {
+          "name": "view",
+          "directlyAssignable": false,
+          "allowedSubjects": [],
+          "rewrite": {
+            "kind": "union",
+            "children": [
+              {"kind": "relation", "relation": "viewer"},
+              {"kind": "arrow", "through": "parent", "relation": "view"}
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "caveats": [
+    {
+      "name": "not_expired",
+      "parameters": [{"name": "current_time", "type": "timestamp"}],
+      "predicate": "context.current_time < payload.expires_at"
+    }
+  ]
+}
+```
+
+The remaining rewrite kinds are `intersection` with `children`, `exclusion` with `base` and
+`subtract`, and `caveated` with `caveat` and `inner`. Parameter types are `text`, `bool`, `integer`,
+`timestamp` and `enum`; an `enum` also has `values`. Order types, relations and caveats by name so
+that responses are stable. Object types without relations, such as `user`, must be present.
+
+Add the OpenAPI schemas, `conforms` cases for each rewrite kind, and Hurl assertions. Add a test that
+swaps the active schema and sees the hash and model change together.
+
+### Milestone 2: client and documentation
+
+Add `readSchemaModel` to `EnClient`. Extend "Reading the schema a server is running" in
+`docs/user/service-and-operations.md`, and update the capability record
+`docs/capabilities/servant-http-api.md` and its log.
+
+
+## Concrete Steps
+
+From the repository root, inside the development shell:
+
+```bash
+cabal build all
+cabal test en-core-interface-tests en-servant-tests
+just openapi
+just loadbench-smoke
+nix fmt
+```
+
+With the local services running:
+
+```bash
+just hurl
+curl -sS -H "Authorization: Bearer $EN_API_KEY" localhost:8080/v1/schema/model
+```
+
+Use the trailers `MasterPlan:`, `ExecPlan:` and
+`Intention: intention_01maqnjd1jemf91fk34z05rrrx` on every commit.
+
+
+## Validation and Acceptance
+
+- For the kikan fixture schema, every type, relation and caveat in the source appears in the response.
+- `hash` equals the one returned by `GET /v1/schema`.
+- After a reload with `SIGHUP`, both routes report the new hash.
+- `GET /v1/schema` is byte-for-byte unchanged for the same schema.
+- A request without a key gets `401`.
+
+
+## Idempotence and Recovery
+
+The route only reads memory. All changes are additive, and reverting them affects no stored data. If
+`docs/api/openapi.json` conflicts with other work, discard it and rerun `just openapi`.
+
+
+## Interfaces and Dependencies
+
+No prerequisite plan and no new package. At the end these exist: `readSchemaModel` in `SchemaRoutes`
+and `EnClient`; `SchemaModelWire` and its parts in `En.Schema.Api`; `renderCaveatPredicate` in
+`En.Schema.Render`; and `rewriteContainsThis` exported from `En.Schema`. The main consumer is
+`mori://shinzui/en-ui`, which uses the model for its schema page and to offer valid choices when
+asking about access.

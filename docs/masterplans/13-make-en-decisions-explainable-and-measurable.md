@@ -1,0 +1,194 @@
+---
+id: 13
+slug: make-en-decisions-explainable-and-measurable
+title: "Make en decisions explainable and measurable"
+kind: master-plan
+created_at: 2026-12-25T22:39:11Z
+intention: "intention_01maqnjd1jemf91fk34z05rrrx"
+provenance:
+  created_by:
+    model: "claude-opus-5-6"
+    harness: "claude-code"
+    at: 2026-12-25T22:39:11Z
+---
+
+# Make en decisions explainable and measurable
+
+This MasterPlan is a living document. The sections Progress, Surprises & Discoveries,
+Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.
+If durable project context changes, update or create ADRs in docs/adr/ in the same change.
+
+
+## Vision & Scope
+
+An operator of En has two recurring questions. "Why does this person have, or not have, this
+permission?" and "Is En slow, and if so, where?" Today En answers neither well.
+
+`POST /v1/check` returns a verdict, any unmet caveat conditions, and the snapshot it was decided
+at, but no reason. `POST /v1/expand` lists everyone who can reach an object, which shows why
+access holds in general but not why one subject was refused. `GET /metrics` reports request
+counts and total time per path, so only a mean latency can be computed from it. (With OpenTelemetry
+enabled, an OTLP histogram per route is also exported, but its smallest bucket is 5 ms and it names no
+permission.) Four operations
+(`lookup-subjects`, `watch`, `grants`, `schema`) are counted together under `path="other"`.
+Traces contain one server span per request and nothing about the store reads inside it.
+
+After this initiative:
+
+- Anyone holding an API key can ask En to explain one check. The answer names the rule path, the
+  stored relationships that matched, the branches that did not grant, the caveats that failed or
+  need context, and what the real evaluation cost in store reads, rows and time.
+- An operator can get the same explanation on the command line, without a server or a UI.
+- `/metrics` answers p50/p95/p99 questions per operation, and per object type and permission for
+  checks and lookups. Traces show each store read.
+- A client can read the active schema as structured JSON instead of parsing the schema language.
+
+These are the provider-side needs of a planned operator console, `mori://shinzui/en-ui`,
+whose initial specification is `mori://shinzui/en-ui/docs/initial-spec`. Everything here is useful
+without the console, and nothing here depends on it.
+
+Out of scope: the console itself; storing metric history, alerting or dashboards (the operator's
+Prometheus and OpenTelemetry tooling owns those); a log or feed of individual slow decisions
+with subject and object identifiers; explaining `lookup`; per-permission attribution inside
+`batch-check`; any change to how a decision is made; and any new write operation.
+
+
+## Decomposition Strategy
+
+The work divides by the question it answers. Explanation is one capability with two layers: an
+engine function any embedding application can call (EP-1), and the surfaces that expose it (EP-2).
+They are separate because EP-1 carries the correctness risk and is provable in `en-core` with
+no server, while EP-2 is wire contract, client and command line. Measurement (EP-3) concerns only
+the standalone host. The structured schema (EP-4) is a small independent read.
+
+Metrics and tracing were considered as two plans. They were merged because both wrap the same
+operations in `en-server/app/Tenant.hs` and both change the request path, so they share one
+performance gate.
+
+Three design decisions shape the children:
+
+1. **The check path is not instrumented to produce explanations.** `En.Check` stops at the first
+   settling branch, probes before enumerating and proves nested membership in batches. A trace of
+   it would omit the branches a refused user asks about, and recording one would tax every
+   check. EP-1 instead runs the unmodified engine once, for the decision and its measured cost,
+   and then a separate bounded evaluator that visits the skipped branches. Tests hold the two
+   evaluators to the same answer.
+2. **Explanation needs no new field in `En.Servant.Seam.Env`.** `mori://shinzui/kikan-en` builds
+   an `Env` and mounts the whole `EnAPI`. A handler that needs only the existing store
+   effects and `budget` reaches that host with a dependency update and no wiring.
+3. **Telemetry remains the host's responsibility**, as
+   [ADR 5](../adr/0005-telemetry-configuration-and-provider-lifetimes-belong-to-the-standalone-host.md)
+   decided. Libraries gain no tracer and no metrics registry.
+
+Other relevant decisions:
+
+- [ADR 3](../adr/0003-the-in-memory-store-is-for-tests-and-demos-only.md): the in-memory store is
+  the right tool for EP-1's tests.
+- [ADR 9](../adr/0009-tenancy-is-a-property-of-the-standalone-host.md): `en-core` and `en-servant`
+  stay unaware of tenants, and each tenant has its own metrics registry.
+- [ADR 11](../adr/0011-request-path-changes-are-judged-by-an-a-b-against-a-preserved-baseline-binary.md):
+  EP-3 changes the request path, so it is judged by an A/B against a preserved baseline.
+- [ADR 13](../adr/0013-en-accepts-its-api-key-in-x-en-api-key-beside-bearer.md): new protected
+  operations advertise both credential headers.
+
+The console-side decisions that motivated this work are
+`mori://shinzui/mori-ui/okf/adrs/concepts/ADR-1` (the UI's server is the only backend caller) and
+`mori://shinzui/keiro-ui/okf/adrs/concepts/ADR-7` (read-only first).
+
+
+## Exec-Plan Registry
+
+| # | Title | Path | Hard Deps | Soft Deps | Status |
+|---|-------|------|-----------|-----------|--------|
+| 1 | Explain a check decision in the engine | [docs/plans/79](../plans/79-explain-a-check-decision-in-the-engine.md) | None | None | Not Started |
+| 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | Not Started |
+| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | None | EP-2 | Not Started |
+| 4 | Serve the active schema as a structured model | [docs/plans/82](../plans/82-serve-the-active-schema-as-a-structured-model.md) | None | None | Not Started |
+
+
+## Dependency Graph
+
+EP-2 needs EP-1 complete: it serializes EP-1's `Explanation` type and prints it with EP-1's text
+renderer. No other hard dependency exists.
+
+EP-3 benefits from EP-2 landing first only because the new route then already exists when the
+metric path labels are completed. If EP-3 lands first, EP-2 adds its own label (see Integration
+Points). EP-4 can be done at any time.
+
+The recommended order is EP-1, EP-2, EP-4, EP-3. The first two answer the most important
+question, and a readable command-line explanation tests the design before any console is
+built on it. EP-3 goes last because its performance gate should measure the final request path.
+
+
+## Integration Points
+
+**The explanation type.** Defined by EP-1 in `en-core/src/En/Explain.hs`. EP-2 owns its JSON form
+in `en-servant/src/En/Explain/Api.hs` and must not add meaning the engine type lacks. The
+representative check is EP-2's first milestone: one denied decision explained through a real HTTP
+round trip before the client and command line are added.
+
+**The HTTP surface.** EP-2 adds `POST /v1/explain-check` and EP-4 adds `GET /v1/schema/model`. Both
+touch `en-servant/src/En/Servant/OpenApi.hs`, `docs/api/openapi.json`, `en-client/src/En/Client.hs`,
+the expectations in `en-servant/test/Main.hs` and the Hurl suite. The changes are additive.
+Whichever plan lands second regenerates the OpenAPI document with `just openapi` rather than
+merging it by hand.
+
+**Metric path labels.** `knownPaths` in `en-server/app/Metrics.hs` is a hand-written set. EP-3 owns
+it and adds a test that every route in the served API has a label. Until EP-3 lands, EP-2
+adds `explain-check` itself. EP-4's route is under `schema`, which EP-3 adds.
+
+**The performance gate.** Only EP-3 changes the path of existing requests, and it owns the A/B run.
+EP-2 and EP-4 add routes and run `just loadbench-smoke`.
+
+**Downstream consumers.** `mori://shinzui/kikan-en` mounts `EnAPI`, so its served API and generated
+OpenAPI document gain the new routes when it updates En. It runs its own host rather than
+`en-server` and serves no `/metrics`, so EP-3 does not reach it.
+`mori://shinzui/kikan-en/okf/improvement-requests/concepts/IR-14` asks it to adopt EP-3's metric names.
+EP-3's code lives in the `en-server` executable; if Kikan-En asks for a shared library instead, decide
+that before EP-3 starts. `mori://shinzui/en-ts-client` is
+generated from a pinned En commit. Updating those repositories is follow-up work there.
+
+**ADRs expected.** EP-1 records that explanation is a separate diagnostic evaluation which never
+alters the check path. EP-3 records which labels En's metrics and spans may carry.
+
+
+## Progress
+
+Planned on 2026-12-25. No child plan has started. EP-1, EP-3 and EP-4 are ready.
+
+- [ ] Integration gate: against one running `en-server`, a denied check is explained over HTTP
+      and by `en-server explain` with the same decision and the same tree; the explained
+      permission appears in the per-permission metrics after an ordinary check of it; and
+      every relation the explanation names is present in `GET /v1/schema/model`.
+
+
+## Surprises & Discoveries
+
+- Found while planning: `expandHandler` in `en-servant/src/En/Expand/Api.hs` calls `Expand.expand`,
+  which uses the default evaluation budget, instead of `expandWithBudget` with the configured
+  one. An operator who changes the evaluation bounds does not affect `/v1/expand`. EP-2 fixes it.
+- Found while planning: `mori://shinzui/hasql-opentelemetry` requires `hs-opentelemetry-api` below
+  0.4 and En uses 1.0, so it cannot supply En's database spans today. EP-3 traces store
+  operations instead, which also gives spans meaningful names.
+
+
+## Decision Log
+
+- Decision: Build the provider side in En before building the console.
+  Rationale: a console over today's API could show who has access but not why someone was
+  refused, and could show only mean latency from `/metrics`. Those are the console's two main purposes.
+  Date: 2026-12-25
+- Decision: Explain with a separate evaluator plus a measured run of the real engine.
+  Rationale: see Decomposition Strategy, point 1. The cost is two evaluators that could drift,
+  which EP-1 controls with an equivalence test over many small worlds.
+  Date: 2026-12-25
+- Decision: Do not add a feed of individual slow decisions.
+  Rationale: it would hold subject and object identifiers, which En's logs and metrics
+  deliberately exclude. Per-permission histograms say which permission is slow, and an
+  explanation says why. Reconsider if operators cannot find a slow example from those two.
+  Date: 2026-12-25
+
+
+## Outcomes & Retrospective
+
+(To be filled during and after implementation.)
