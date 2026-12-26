@@ -9,6 +9,7 @@ hurlfmt --check \
   checks.hurl \
   lookups.hurl \
   expands.hurl \
+  explains.hurl \
   schema.hurl \
   relationships.hurl \
   perimeter/perimeter.hurl
@@ -21,4 +22,5 @@ hurl --test --variables-file vars.env \
   checks.hurl \
   lookups.hurl \
   expands.hurl \
+  explains.hurl \
   schema.hurl

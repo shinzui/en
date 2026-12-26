@@ -1,6 +1,6 @@
 module Main (main) where
 
-import Config (BiscuitConfig (..), ServerConfig (..), SharedConfig (..), Tenancy (..), TenantConfig (..), TenantName (..), TlsConfig (..), loadServerConfig, loadStoreConfig, loadTenantStoreConfig, parseTenantNames, renderTenantName)
+import Config (BiscuitConfig (..), ServerConfig (..), SharedConfig (..), Tenancy (..), TenantConfig (..), TenantName (..), TlsConfig (..), loadEvaluationBudget, loadServerConfig, loadStoreConfig, loadTenantStoreConfig, parseTenantNames, renderTenantName)
 import Control.Concurrent.Async (withAsync)
 import Control.Concurrent.MVar (newMVar, withMVar)
 import Control.Exception (SomeException, bracket, try)
@@ -14,25 +14,30 @@ import Data.Generics.Labels ()
 import Data.IORef (readIORef)
 import Data.List (sortOn)
 import Data.List.NonEmpty qualified as NonEmpty
+import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
+import Data.Text.Encoding (encodeUtf8)
 import Data.Text.IO qualified as Text
 import Data.Traversable (for)
 import Effectful (Eff, IOE, runEff, (:>))
 import Effectful.Error.Static (Error, runErrorNoCallStack)
 import En.Biscuit.Keys (IssuerKeyId (..))
+import En.Budget (EvaluationBudget)
 import En.Effect.TupleStore (PageState (..), StoreCursor, TuplePage (..), TupleStore)
 import En.Effect.TupleStore qualified as TupleStore
-import En.Error (EnError)
+import En.Error (EnError (..))
+import En.Explain qualified as Explain
 import En.Postgres.Database (Database, runDatabasePool)
-import En.Postgres.Revision (ConsistencyConfig (..))
+import En.Postgres.Revision (ConsistencyConfig (..), runConsistencyStorePostgres)
 import En.Postgres.TupleStore (runTupleStorePostgres)
 import En.Prelude
-import En.Revision (ConsistencyToken (..), Revision (..))
-import En.Schema (schemaHash)
+import En.Reachability (compile)
+import En.Revision (Consistency (..), ConsistencyToken (..), Revision (..))
+import En.Schema (RelationName, schemaHash)
 import En.SchemaCheck (checkTupleAgainstSchema, renderTupleOrphan, renderWriteRefusal, validateTuplesAgainstSchema)
-import En.Servant.API (tupleFromWire, tupleToWire)
+import En.Servant.API (CaveatContextWire (..), ObjectRefWire (..), SubjectWire (..), contextFromWire, explanationToWire, nonEmptyRelation, objectRefFromWire, subjectFromWire, tupleFromWire, tupleToWire)
 import En.Servant.OpenApi (probesApplication, servedProxy)
-import En.Tuple (Tuple)
+import En.Tuple (CaveatContext, ObjectRef, Subject, Tuple)
 import Hasql.Pool qualified as Pool
 import Maintenance (describeMaintenance, runMaintenanceLoop)
 import Metrics (scrapeResponse)
@@ -95,6 +100,9 @@ data Command
   | Import (Maybe TenantName) FilePath Int
   | Export (Maybe TenantName)
   | CheckSchema (Maybe TenantName) FilePath
+  | ExplainCheck (Maybe TenantName) ExplainArguments
+
+data ExplainArguments = ExplainArguments !Subject !RelationName !ObjectRef !CaveatContext !Bool
 
 -- | Tuples per import transaction when @--batch-size@ is not given.
 defaultBatchSize :: Int
@@ -117,6 +125,9 @@ main = do
     -- token line -- so every diagnostic the shared prologue emits goes to stderr.
     Just (Import tenant path batchSize) -> withSubcommandStore tenant (runImport path batchSize)
     Just (Export tenant) -> withSubcommandStore tenant runExport
+    Just (ExplainCheck tenant arguments) -> do
+      budget <- loadEvaluationBudget >>= either candidateFailure pure
+      withSubcommandStore tenant (runExplain budget arguments)
     -- The candidate is read and validated before the store config is even loaded, so a
     -- typo in a schema file costs no database round trip and no misleading "serving the
     -- built-in demo schema" warning from a command that serves nothing.
@@ -160,6 +171,7 @@ parseCommand arguments = do
     [] | isNothing tenant -> Just Serve
     ["export"] -> Just (Export tenant)
     ["check-schema", path] -> Just (CheckSchema tenant path)
+    ("explain" : options) -> ExplainCheck tenant <$> parseExplain options
     ("import" : options) -> (\build -> build tenant) <$> parseImport Nothing defaultBatchSize options
     _ -> Nothing
   where
@@ -182,6 +194,44 @@ parseCommand arguments = do
         parseImport path parsed rest
       _ -> Nothing
 
+parseExplain :: [String] -> Maybe ExplainArguments
+parseExplain options = do
+  (fields, json) <- collect Map.empty False options
+  subjectText <- Map.lookup "--subject" fields
+  objectText <- Map.lookup "--object" fields
+  permissionText <- Map.lookup "--permission" fields
+  subject <- parseSubject subjectText
+  object <- fromEither (objectRefFromWire (splitObject objectText))
+  permission <- fromEither (nonEmptyRelation "permission" permissionText)
+  wireContext <- case Map.lookup "--context" fields of
+    Nothing -> Just (CaveatContextWire Map.empty)
+    Just value -> Aeson.decodeStrict (encodeUtf8 value)
+  context <- fromEither (contextFromWire wireContext)
+  pure (ExplainArguments subject permission object context json)
+  where
+    fromEither = either (const Nothing) Just
+
+    collect fields json = \case
+      [] -> Just (fields, json)
+      ("--json" : rest) | not json -> collect fields True rest
+      (flag : value : rest)
+        | flag `elem` ["--subject", "--object", "--permission", "--context"],
+          Map.notMember flag fields ->
+            collect (Map.insert flag (Text.pack value) fields) json rest
+      _ -> Nothing
+
+    splitObject value =
+      let (objectType, suffix) = Text.breakOn ":" value
+       in ObjectRefWire objectType (Text.drop 1 suffix)
+
+    parseSubject value = do
+      let (objectType, suffix) = Text.breakOn ":" value
+          (idAndSeparator, relation) = Text.breakOnEnd "#" (Text.drop 1 suffix)
+          parsedSubject
+            | Text.null idAndSeparator = SubjectIdWire (splitObject value)
+            | otherwise = SubjectSetWire (ObjectRefWire objectType (Text.dropEnd 1 idAndSeparator)) relation
+      fromEither (subjectFromWire parsedSubject)
+
 usage :: IO a
 usage = do
   traverse_
@@ -192,7 +242,10 @@ usage = do
       "  en-server export [--tenant NAME]                               write every live tuple as newline-delimited JSON",
       "  en-server check-schema [--tenant NAME] PATH                    report which live tuples PATH would strand",
       "",
-      "All four read EN_DATABASE_URL and the optional EN_SCHEMA_PATH. With EN_TENANTS set,",
+      "  en-server explain --subject TYPE:ID[#RELATION] --permission NAME --object TYPE:ID",
+      "                    [--context JSON] [--json] [--tenant NAME]",
+      "",
+      "All commands read EN_DATABASE_URL and the optional EN_SCHEMA_PATH. With EN_TENANTS set,",
       "the subcommands require --tenant NAME and read that tenant's EN_TENANT_<NAME>_* store.",
       "check-schema exits 0 when the candidate strands nothing, 1 when it strands grants,",
       "and 2 when the candidate itself cannot be read, parsed, or validated."
@@ -568,6 +621,25 @@ runExport _loadedSchema pool config = do
         Truncated next -> drainFrom revision (Just next) exportedNow
 
     exportPageSize = 5000
+
+-- | Read the configured datastore and evaluate against the schema on disk.
+runExplain :: EvaluationBudget -> ExplainArguments -> LoadedSchema -> Pool.Pool -> ConsistencyConfig -> IO ()
+runExplain budget (ExplainArguments subject permission object context json) loadedSchema pool config = do
+  let graph = compile (loadedSchema ^. #validSchema)
+      hash = graph ^. #hash
+  outcome <-
+    runStoreIO pool config $
+      runConsistencyStorePostgres config $
+        Explain.explain budget Explain.defaultExplainLimits graph FullyConsistent context subject permission object
+  result <- case outcome of
+    Left err@(UnknownRelation _) -> candidateFailure (Text.pack (show err))
+    Left err -> storeFailure "explain" err
+    Right answer -> pure answer
+  if json
+    then LazyChar8.putStrLn (Aeson.encode (explanationToWire hash result))
+    else do
+      toStderr ("schema hash " <> renderSchemaHash hash)
+      Text.putStr (Explain.renderExplanation result)
 
 -- | Report which live tuples a candidate schema would strand, and exit accordingly.
 --

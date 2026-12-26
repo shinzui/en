@@ -1,5 +1,8 @@
 # Capability Catalog Log
 
+## 2026-12-26
+* **New**: Add check explanations in the engine, HTTP API, client and offline CLI.
+
 ## 2026-11-27
 * **Update**: Document both API-key headers for the standalone authorization server.
 

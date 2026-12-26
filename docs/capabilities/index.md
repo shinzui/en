@@ -1,3 +1,7 @@
+---
+okf_version: "0.2"
+---
+
 # Files
 
 - [profile.dhall](profile.dhall)
@@ -11,6 +15,7 @@
 - [Compile-time schema validation](compile-time-schema-validation.md) - Validate a schema during compilation with a Template Haskell splice or a quasi-quoter, so an invalid model fails the build with the same error the runtime validator would return.
 - [Consistency tokens and snapshot reads](consistency-tokens-and-snapshot-reads.md) - Pin a read to a PostgreSQL snapshot with an en1. consistency token that encodes datastore identity, schema hash, and revision, and choose per request between minimum latency, at-least-this-snapshot, and fully consistent.
 - [Operator-configurable evaluation budget](evaluation-budget.md) - One record bounding recursion depth, storage read batch size, and returned result size for check, lookup, and expand, configurable by the operator rather than hard-coded per engine.
+- [Explain a check decision](explain-check.md) - Read a check verdict, the rule and relationship tree, and the cost of the check at one snapshot.
 - [Expand a permission into its subject tree](expand-subject-tree.md) - Return the tree of relations and usersets that grant a permission on an object, so a reviewer can see why access holds rather than only that it holds.
 - [Typed Haskell client for the standalone service](haskell-client.md) - A servant-client-backed Haskell client mirroring the whole /v1 surface, with a helper for chaining a read against the consistency token a previous call returned.
 - [In-process decision and tuple-read caching](in-process-caching.md) - Bounded in-process caches for authorization decisions, evaluation subproblems, and tuple reads, wired in as a store decorator, with hit/miss statistics exposed for metrics.

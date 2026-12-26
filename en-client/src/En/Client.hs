@@ -43,6 +43,7 @@ data EnClient = EnClient
     readRelationships :: ClientPage -> ReadRelationshipsRequestWire -> ClientM RelationshipPageResult,
     deleteRelationships :: DeleteRelationshipsRequestWire -> ClientM (EnResult DeleteRelationshipsResponseWire),
     check :: CheckRequestWire -> ClientM (EnResult CheckResponseWire),
+    explainCheck :: CheckRequestWire -> ClientM (EnResult ExplainCheckResponseWire),
     batchCheck :: BatchCheckRequestWire -> ClientM (EnResult BatchCheckResponseWire),
     lookup :: LookupRequestWire -> ClientM (EnResult LookupPageWire),
     lookupSubjects :: LookupSubjectsRequestWire -> ClientM (EnResult LookupSubjectsPageWire),
@@ -73,6 +74,7 @@ enClient =
       readRelationships,
       deleteRelationships,
       check,
+      explainCheck,
       batchCheck,
       lookup,
       lookupSubjects,
@@ -94,6 +96,8 @@ enClient =
     deleteRelationships = relationships ^. #deleteRelationships
     watch = relationships ^. #watch
     check = checks ^. #check
+    explanations = api ^. #explanations
+    explainCheck = explanations ^. #explainCheck
     batchCheck = checks ^. #batchCheck
     mintGrant = checks ^. #mintGrant
     lookup = lookups ^. #lookup

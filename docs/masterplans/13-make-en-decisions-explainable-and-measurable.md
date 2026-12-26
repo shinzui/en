@@ -127,7 +127,7 @@ The console-side decisions that motivated this work are
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 1 | Explain a check decision in the engine | [docs/plans/79](../plans/79-explain-a-check-decision-in-the-engine.md) | None | None | Complete |
-| 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | Not Started |
+| 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | In Progress |
 | 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) | EP-2 | Blocked |
 | 4 | Serve the active schema as a structured model | [docs/plans/82](../plans/82-serve-the-active-schema-as-a-structured-model.md) | None | None | Not Started |
 
@@ -204,7 +204,8 @@ EP-3 extends that decision with the span attributes.
 
 ## Progress
 
-EP-1 is complete. EP-2 and EP-4 are ready. EP-3 awaits the independent Plan 83.
+EP-1 is complete and EP-2 is in progress. EP-4 is ready. EP-3 awaits the
+independent Plan 83.
 
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both

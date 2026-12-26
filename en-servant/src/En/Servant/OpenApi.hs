@@ -105,6 +105,7 @@ import En.Servant.API
     CaveatValueWire,
     ChangeKindWire,
     CheckDecisionWire,
+    CheckProfileWire,
     CheckRequestWire,
     CheckResponseWire,
     ConsistencyWire,
@@ -117,6 +118,9 @@ import En.Servant.API
     ExpandRequestWire,
     ExpandStateWire,
     ExpandTreeWire,
+    ExplainCheckResponseWire,
+    ExplainNodeWire,
+    ExplainStepWire,
     LookupObjectWire,
     LookupPageWire,
     LookupRequestWire,
@@ -129,9 +133,11 @@ import En.Servant.API
     MintGrantResponseWire,
     ObjectRefWire,
     PreconditionWire,
+    ReadProfileWire,
     ReadRelationshipsRequestWire,
     RelationshipFilterWire,
     SchemaInfoWire,
+    StepOutcomeWire,
     SubjectRelationFilterWire,
     SubjectWire,
     TupleCaveatWire,
@@ -770,6 +776,97 @@ instance ToSchema ExpandTreeWire where
             ("state", state),
             ("checkedAt", textRef)
           ]
+
+instance ToSchema ExplainCheckResponseWire where
+  declareNamedSchema _ = do
+    decision <- declareSchemaRef (Proxy @CheckDecisionWire)
+    tree <- declareSchemaRef (Proxy @ExplainNodeWire)
+    profile <- declareSchemaRef (Proxy @CheckProfileWire)
+    pure $
+      NamedSchema (Just "ExplainCheckResponseWire") $
+        objectSchema
+          [ ("decision", decision),
+            ("checkedAt", textRef),
+            ("schemaHash", textRef),
+            ("truncated", primitive OpenApiBoolean),
+            ("tree", tree),
+            ("profile", profile)
+          ]
+
+instance ToSchema ExplainNodeWire where
+  declareNamedSchema _ = do
+    step <- declareSchemaRef (Proxy @ExplainStepWire)
+    outcome <- declareSchemaRef (Proxy @StepOutcomeWire)
+    children <- arrayOf <$> declareSchemaRef (Proxy @ExplainNodeWire)
+    pure $
+      NamedSchema (Just "ExplainNodeWire") $
+        objectSchema
+          [ ("step", step),
+            ("outcome", outcome),
+            ("children", children),
+            ("omittedChildren", primitive OpenApiInteger)
+          ]
+
+instance ToSchema ExplainStepWire where
+  declareNamedSchema _ = do
+    object <- declareSchemaRef (Proxy @ObjectRefWire)
+    tuple <- declareSchemaRef (Proxy @TupleWire)
+    let relationFields = [("object", object), ("relation", textRef)]
+        variant name fields = objectSchema (("kind", literal name) : fields)
+    pure $
+      sumSchema
+        "ExplainStepWire"
+        [ variant "relation" relationFields,
+          variant "storedTuples" [],
+          variant "tuple" [("tuple", tuple)],
+          variant "arrow" [("through", textRef), ("relation", textRef)],
+          variant "union" [],
+          variant "intersection" [],
+          variant "exclusion" [],
+          variant "caveat" [("caveat", textRef)],
+          variant "cycle" relationFields
+        ]
+
+instance ToSchema StepOutcomeWire where
+  declareNamedSchema _ = do
+    decision <- declareSchemaRef (Proxy @CheckDecisionWire)
+    pure $
+      sumSchema
+        "StepOutcomeWire"
+        [ objectSchema [("status", literal "decided"), ("decision", decision)],
+          objectSchema [("status", literal "notExplored"), ("reason", textEnum ["depthLimit", "nodeLimit", "rowLimit", "branchFailed"])]
+        ]
+
+instance ToSchema CheckProfileWire where
+  declareNamedSchema _ = do
+    entries <- arrayOf <$> declareSchemaRef (Proxy @ReadProfileWire)
+    let integer = primitive OpenApiInteger
+    pure $
+      NamedSchema (Just "CheckProfileWire") $
+        objectSchema
+          [ ("consistencyNanos", integer),
+            ("evaluationNanos", integer),
+            ("storeReads", integer),
+            ("rowsRead", integer),
+            ("reads", entries),
+            ("readsOmitted", integer)
+          ]
+
+instance ToSchema ReadProfileWire where
+  declareNamedSchema _ =
+    pure $
+      NamedSchema (Just "ReadProfileWire") $
+        objectSchema
+          [ ("operation", textEnum ["probe", "objectRelation", "reverse"]),
+            ("objectType", textRef),
+            ("objectId", nullable textRef),
+            ("relation", textRef),
+            ("rows", primitive OpenApiInteger),
+            ("nanos", primitive OpenApiInteger)
+          ]
+
+textEnum :: [Text] -> Referenced Schema
+textEnum values = Inline (mempty & type_ ?~ OpenApiTypeSingle OpenApiString & enum_ ?~ map Aeson.String values)
 
 instance ToSchema SubjectRelationFilterWire where
   declareNamedSchema _ =

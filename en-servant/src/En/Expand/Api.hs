@@ -49,7 +49,7 @@ import En.Servant.Response
     engine,
     orInvalid,
   )
-import En.Servant.Seam (Env)
+import En.Servant.Seam (Env (..))
 import En.Servant.Wire
   ( CaveatContextWire,
     ConsistencyWire,
@@ -272,7 +272,7 @@ instance FromJSON ExpandTreeWire where
 -- * Handlers
 
 expandHandler :: (ConsistencyStore Effectful.:> es, TupleStore Effectful.:> es, Error EnError Effectful.:> es) => Env es -> ExpandRequestWire -> Handler (EnResult ExpandTreeWire)
-expandHandler env request = enHandler do
+expandHandler env@Env {budget} request = enHandler do
   active <- activeSchema env
   consistency <- orInvalid (consistencyFromWire (request ^. #consistency))
   context <- orInvalid (contextFromWire (request ^. #context))
@@ -281,7 +281,8 @@ expandHandler env request = enHandler do
     engine
       env
       active
-      ( Expand.expand
+      ( Expand.expandWithBudget
+          budget
           (active ^. #graph)
           consistency
           Expand.ExpandRequest

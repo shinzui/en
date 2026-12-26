@@ -162,6 +162,7 @@ knownPaths =
     [ "batch-check",
       "check",
       "expand",
+      "explain-check",
       "health",
       "lookup",
       "metrics",

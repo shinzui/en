@@ -1,5 +1,11 @@
 # Bundle Update Log
 
+## 2026-12-26
+
+* **Update**: FRIC-8 resolved: Record the manifest version in the bundle index and validate all 26 concepts.
+
+* **Addition**: FRIC-8 records detour tooling friction with mori://shinzui/en: Capability profile validation requires bundle version metadata
+
 ## 2026-11-27
 
 * **Update**: FRIC-7 resolved: Pin the measured executables for all repeated rounds and document this in ADR 11.

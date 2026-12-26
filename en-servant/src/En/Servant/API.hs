@@ -37,6 +37,7 @@ module En.Servant.API
     module En.Check.Api,
     module En.Lookup.Api,
     module En.Expand.Api,
+    module En.Explain.Api,
     module En.Schema.Api,
   )
 where
@@ -50,6 +51,7 @@ import En.Effect.ConsistencyStore (ConsistencyStore)
 import En.Effect.TupleStore (TupleStore)
 import En.Error (EnError)
 import En.Expand.Api
+import En.Explain.Api
 import En.Lookup.Api
 import En.Prelude
 import En.Schema.Api
@@ -99,6 +101,7 @@ data EnApi mode = EnApi
     relationships :: mode :- "v1" :> NamedRoutes TupleRoutes,
     checks :: mode :- "v1" :> NamedRoutes CheckRoutes,
     lookups :: mode :- "v1" :> NamedRoutes LookupRoutes,
+    explanations :: mode :- "v1" :> NamedRoutes ExplainRoutes,
     expands :: mode :- "v1" :> NamedRoutes ExpandRoutes,
     schema :: mode :- "v1" :> NamedRoutes SchemaRoutes
   }
@@ -124,6 +127,7 @@ serverWithProbes env liveness readiness =
       relationships = tupleRoutesServer env,
       checks = checkRoutesServer env,
       lookups = lookupRoutesServer env,
+      explanations = explainRoutesServer env,
       expands = expandRoutesServer env,
       schema = schemaRoutesServer env
     }

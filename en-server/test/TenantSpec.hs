@@ -370,6 +370,13 @@ isolationTest = testCaseSteps "two tenants in one process cannot see each other"
     readOnlyDecision <- check (alphaReadOnly fixture) fullyConsistent ("document", "d1", "view", "ann") >>= expectStatus 200 >>= decisionOf
     assertEqual "read-only key checks" "allowed" readOnlyDecision
 
+    step "explanations use the authenticated tenant's store and schema"
+    let question = checkBody fullyConsistent ("document", "d1", "view", "ann")
+    explanation <- post (alphaReadOnly fixture) "/v1/explain-check" question >>= expectStatus 200
+    assertEqual "read-only tenant explains its own grants" "allowed" =<< decisionOf explanation
+    post b "/v1/explain-check" question >>= expectProblem 400 "unknown_relation"
+    post (a {secret = ""}) "/v1/explain-check" question >>= expectProblem 401 "unauthenticated"
+
     step "each tenant's metrics count only its own requests"
     before <- requestCounts a
     _ <- replicateM 5 (check b fullyConsistent ("repo", "r1", "read", "bob") >>= expectStatus 200)
@@ -935,6 +942,23 @@ subcommandTest = testCaseSteps "check-schema, export and import act on one tenan
       assertEqual "check-schema exit (strands grants)" (ExitFailure 1) checked
       assertBool ("alpha's three orphans in:\n" <> Text.unpack checkOut) ("3 orphan(s) across 3 live tuple(s)" `Text.isInfixOf` checkOut)
       assertBool "no beta relationship in the report" (not (any (`Text.isInfixOf` checkOut) ["b1", "b2", "bob"]))
+
+      step "offline explanation matches the denied decision and tree served by alpha"
+      let question = checkBody fullyConsistent ("document", "d1", "view", "missing:member")
+          flags = ["explain", "--tenant", "alpha", "--subject", "user:missing:member", "--permission", "view", "--object", "document:d1"]
+      http <- post (alpha fixture) "/v1/explain-check" question >>= expectStatus 200
+      assertEqual "HTTP denies the missing subject" "denied" =<< decisionOf http
+      (exit, output, _) <- run (flags <> ["--json"])
+      assertEqual "JSON CLI exit" ExitSuccess exit
+      cli <- either (fail . show) pure (Aeson.eitherDecodeStrict (Text.encodeUtf8 output))
+      forM_ ["decision", "tree", "schemaHash"] \key -> do
+        expected <- field @Value key http
+        actual <- field @Value key cli
+        assertEqual ("offline and HTTP " <> show key) expected actual
+      (textExit, rendered, diagnostics) <- run flags
+      assertEqual "text CLI exit" ExitSuccess textExit
+      assertBool "human-readable denial" ("DENIED  user:missing:member  view  document:d1" `Text.isPrefixOf` rendered)
+      assertBool "text CLI reports its schema hash" ("schema hash " `Text.isInfixOf` diagnostics)
 
       step "export --tenant beta prints only beta's relationships"
       (exported, exportOut, _) <- run ["export", "--tenant", "beta"]

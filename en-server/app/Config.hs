@@ -29,6 +29,7 @@ module Config
     BiscuitConfig (..),
     loadServerConfig,
     loadStoreConfig,
+    loadEvaluationBudget,
     loadTenantStoreConfig,
     parseServerConfig,
     parseTenantStoreConfig,
@@ -634,6 +635,14 @@ checkDeadlineOrdering defaultMillis maxMillis
           <> ": it is below EN_LOOKUP_DEADLINE_DEFAULT_MS="
           <> Text.pack (show defaultMillis)
           <> ". Every lookup would be clamped below its own default."
+
+-- | Use the server's evaluation settings in an offline check.
+loadEvaluationBudget :: IO (Either Text EvaluationBudget)
+loadEvaluationBudget = do
+  present <- catMaybes <$> traverse readVariable ["EN_MAX_DEPTH", "EN_PAGE_LIMIT", "EN_RESULT_CAP"]
+  pure (parseBudget (Map.fromList present))
+  where
+    readVariable name = fmap ((,) name) <$> lookupEnv name
 
 -- | The engine's static evaluation bounds.
 --

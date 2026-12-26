@@ -20,11 +20,12 @@ import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
 import Data.Time (UTCTime (..), fromGregorian, secondsToDiffTime)
 import Effectful (Eff, IOE, runEff)
+import Effectful.Dispatch.Dynamic (interpose, passthrough)
 import Effectful.Error.Static (Error, runErrorNoCallStack, throwError)
 import En.Biscuit.Grant (Audience (..))
 import En.Biscuit.Keys (parseSigningKeyText, singleKey)
 import En.Biscuit.Verify (VerifyRequest (..), verifyGrant)
-import En.Budget (defaultEvaluationBudget)
+import En.Budget (EvaluationBudget (..), defaultEvaluationBudget)
 import En.Cache (Cache, CacheConfig (..), SubproblemKey, cacheStats, newCache)
 import En.Check (CheckCacheEnv (..), check, checkCached)
 import En.Conformance.Kikan
@@ -39,7 +40,7 @@ import En.Conformance.Kikan
   )
 import En.Decision (ResidualDecision)
 import En.Effect.ConsistencyStore (ConsistencyStore, mintToken)
-import En.Effect.TupleStore (RelationshipFilter, TupleStore, headRevision, readChanges)
+import En.Effect.TupleStore (RelationshipFilter, TupleStore (..), headRevision, readChanges)
 import En.Error (EnError (..))
 import En.Lookup qualified as Lookup
 import En.LookupSubjects qualified as LookupSubjects
@@ -57,6 +58,7 @@ import En.Servant.API
     CaveatValueWire (..),
     ChangeKindWire (..),
     CheckDecisionWire (..),
+    CheckProfileWire (..),
     CheckRequestWire (..),
     CheckResponseWire (..),
     ConsistencyWire (..),
@@ -69,6 +71,9 @@ import En.Servant.API
     ExpandRequestWire (..),
     ExpandStateWire (..),
     ExpandTreeWire (..),
+    ExplainCheckResponseWire (..),
+    ExplainNodeWire (..),
+    ExplainStepWire (..),
     LookupObjectWire (..),
     LookupPageWire (..),
     LookupRequestWire (..),
@@ -82,10 +87,12 @@ import En.Servant.API
     MintGrantResult (..),
     ObjectRefWire (..),
     PreconditionWire (..),
+    ReadProfileWire (..),
     ReadRelationshipsRequestWire (..),
     RelationshipFilterWire (..),
     RelationshipPageResult (..),
     SchemaInfoWire (..),
+    StepOutcomeWire (..),
     SubjectRelationFilterWire (..),
     SubjectWire (..),
     TupleCaveatWire (..),
@@ -165,6 +172,15 @@ main = do
             deadlineMaxMillis = 30000,
             mint = Nothing
           }
+      application = app env
+      deniedRequest =
+        CheckRequestWire
+          { consistency = FullyConsistentWire,
+            context = CaveatContextWire Map.empty,
+            subject = SubjectIdWire (ObjectRefWire "user" "bob"),
+            permission = "view",
+            object = ObjectRefWire "space" "project-x"
+          }
       batch = batchCheckHandler env
       request =
         BatchCheckRequestWire
@@ -179,6 +195,45 @@ main = do
     "batch endpoint returns decisions in order"
     (Right (EnOk BatchCheckResponseWire {decisions = [AllowedWire, DeniedWire], checkedAt = testCheckedAt}))
     =<< runHandler (batch request)
+
+  denied <- postJson application "/v1/explain-check" (encode deniedRequest)
+  assertEqual "denied explanation succeeds" 200 (statusCode (simpleStatus denied))
+  case decode (simpleBody denied) of
+    Just response@ExplainCheckResponseWire {} -> do
+      assertEqual "explanation verdict" DeniedWire (response ^. #decision)
+      assertEqual "explanation root" (ExplainRelationWire (ObjectRefWire "space" "project-x") "view") (response ^. #tree . #step)
+      assertEqual "explanation root verdict" (DecidedWire DeniedWire) (response ^. #tree . #outcome)
+      assertEqual "explanation uses active schema" (case testActiveSchema ^. #graph . #hash of SchemaHash hash -> hash) (response ^. #schemaHash)
+    Nothing -> fail "expected a check explanation"
+  probes <- newIORef ([] :: [RelationName])
+  let countedEnv =
+        env
+          { runPorts = \active action ->
+              runPorts env active $
+                interpose
+                  ( \local operation -> do
+                      case operation of
+                        ProbeTuples _ _ relation _ -> liftIO (modifyIORef' probes (relation :))
+                        _ -> pure ()
+                      passthrough local operation
+                  )
+                  action
+          }
+      grant = deniedRequest & #subject .~ SubjectIdWire (ObjectRefWire "user" "alice") & #permission .~ "act"
+  checked <- postJson (app countedEnv) "/v1/check" (encode grant)
+  assertEqual "ordinary check succeeds" 200 (statusCode (simpleStatus checked))
+  assertEqual "ordinary grant only probes the first branch" [RelationName "owner"] =<< readIORef probes
+  explained <- postJson (app countedEnv) "/v1/explain-check" (encode grant)
+  case decode (simpleBody explained) of
+    Just response@ExplainCheckResponseWire {} -> do
+      assertEqual "explanation engine verdict is unchanged" AllowedWire (response ^. #decision)
+      assertEqual "profile measures only the ordinary probe" 1 (response ^. #profile . #storeReads)
+      let treeSteps node = (node ^. #step) : concatMap treeSteps (node ^. #children)
+      assertEqual
+        "diagnostic traversal includes the skipped member branch"
+        True
+        (ExplainRelationWire (ObjectRefWire "space" "project-x") "member" `elem` treeSteps (response ^. #tree))
+    Nothing -> fail "expected an allowed explanation"
 
   -- checkMany now hands the transport an Either per pair. The wire contract is
   -- unchanged: a pair the engine could not evaluate is reported as a denial,
@@ -249,6 +304,13 @@ main = do
         )
     )
     =<< runHandler (expandHandler env auditRequest)
+  let cappedEnv = env {budget = defaultEvaluationBudget {resultCap = 1}}
+      memberRequest = auditRequest & #object .~ ObjectRefWire "space" "exclusion-space" & #permission .~ "member"
+  runHandler (expandHandler cappedEnv memberRequest) >>= \case
+    Right (EnOk tree) -> case tree ^. #state of
+      ExpandTruncatedWire _ -> assertEqual "result cap applies to expand" 1 (length (tree ^. #children))
+      other -> fail ("expected a truncated expansion but received " <> show other)
+    other -> fail ("expected expand success but received " <> show other)
   -- And the same tree as the bytes a real client parses, not merely as a Haskell value.
   runHandler (expandHandler env auditRequest) >>= \case
     Right (EnOk tree) ->
@@ -687,6 +749,28 @@ toJsonMatchesToSchema = do
   conforms "LookupSubjectWire" lookupSubject
   conforms "LookupSubjectsStateWire" SubjectsExhaustedWire
   conforms "LookupSubjectsPageWire" LookupSubjectsPageWire {subjects = [lookupSubject], state = SubjectsExhaustedWire, checkedAt = "tok"}
+  conforms "ExplainCheckResponseWire" $
+    ExplainCheckResponseWire
+      DeniedWire
+      "tok"
+      "hash"
+      True
+      ( ExplainNodeWire
+          (ExplainRelationWire objRef "view")
+          (DecidedWire DeniedWire)
+          [ExplainNodeWire ExplainStoredTuplesWire (NotExploredWire "rowLimit") [] 1]
+          0
+      )
+      ( CheckProfileWire
+          20
+          45
+          2
+          0
+          [ ReadProfileWire "probe" "space" (Just "project-x") "viewer" 0 12,
+            ReadProfileWire "reverse" "team" Nothing "member" 0 15
+          ]
+          0
+      )
   conforms "ExpandRequestWire" expandRequest
   conforms "ExpandNodeWire/subject" (ExpandSubjectWire subj)
   conforms "ExpandNodeWire/union" (ExpandUnionWire [ExpandSubjectWire subj])
@@ -1254,6 +1338,7 @@ openApiDocumentTests = do
       [ "/v1/batch-check",
         "/v1/check",
         "/v1/expand",
+        "/v1/explain-check",
         "/v1/lookup",
         "/v1/lookup-subjects",
         "/v1/relationships",

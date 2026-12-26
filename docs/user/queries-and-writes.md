@@ -194,6 +194,13 @@ host installed. A separate pass builds the tree at the same snapshot. When a
 limit cuts the tree short, use the returned decision field as the authorization
 answer.
 
+`POST /v1/explain-check` accepts the same JSON body as `POST /v1/check` and
+works with a read-only key. It returns the decision, snapshot token, schema hash,
+diagnostic tree and profile. Nodes that could not be explored include their
+reason. When a parent has omitted children, its count includes one omission
+for each unread page continuation. The profile retains the first 200 reads and
+counts any further reads in its totals.
+
 ## Lookup
 
 `lookup` lists objects of one object type that a subject can reach with a

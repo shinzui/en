@@ -22,6 +22,11 @@ provenance:
       at: 2026-12-26T05:50:15Z
       mode: "update"
       note: "Test short-circuiting and require the ADR 11 gate for explanation routing"
+    - model: "gpt-6.2-sol"
+      harness: "codex-cli"
+      at: 2026-12-26T06:06:57Z
+      mode: "implement"
+      note: "Implement and verify the HTTP, client and CLI surfaces and run the routing gate"
 ---
 
 # Serve check explanations over HTTP, the client and the command line
@@ -50,12 +55,18 @@ currently ignores.
 
 ## Progress
 
-- [ ] Milestone 1: `POST /v1/explain-check` explains a denied check over a real HTTP round trip,
+- [x] Milestone 1: `POST /v1/explain-check` explains a denied check over a real HTTP round trip,
       is described in the OpenAPI document, and accepts a read-only key.
 - [ ] Milestone 2: `en-client` exposes `explainCheck`, and `en-server explain` prints the same
       decision and tree as text or JSON.
 - [ ] Milestone 3: `/v1/expand` uses the configured budget, and guides and the capability catalog
       describe explanations. The final server passes the routing performance gate.
+
+The HTTP, Haskell client, CLI and expand changes are implemented. The in-process
+HTTP round trip, OpenAPI conformance, middleware suite, example build and
+seven-workload smoke test passed. The live tenant assertions and fixed-binary
+A/B gate are in progress. The frozen files are under `.dev/loadbench/mp13-explain/`
+with their SHA-256 digests.
 
 
 ## Surprises & Discoveries
@@ -87,7 +98,9 @@ currently ignores.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The capability index now declares its existing OKF version. Profile enforcement
+passes for all 26 capabilities. [FRIC-8](../friction-log/8-capability-profile-validation-requires-bundle-version-metadata.md)
+was resolved by adding the version to the bundle index.
 
 
 ## Context and Orientation

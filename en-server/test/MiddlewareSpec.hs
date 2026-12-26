@@ -33,8 +33,8 @@ main =
       [ credentialCarrierTests,
         testGroup
           "read-only route classification"
-          [ testCase "query, watch, and check pass with a read-only key" $
-              mapM_ (\path -> statusAt path >>= (@?= status200)) [["v1", "relationships", "query"], ["v1", "watch"], ["v1", "check"]],
+          [ testCase "query, watch, check and explanation pass with a read-only key" $
+              mapM_ (\path -> statusAt path >>= (@?= status200)) [["v1", "relationships", "query"], ["v1", "watch"], ["v1", "check"], ["v1", "explain-check"]],
             testCase "write, delete, delete-by-filter, and unknown relationship POST remain forbidden" $
               mapM_ (\path -> statusAt path >>= (@?= status403)) [["v1", "relationships"], ["v1", "relationships", "delete"], ["v1", "relationships", "delete-by-filter"], ["v1", "relationships", "future-write"]]
           ],

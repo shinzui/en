@@ -41,6 +41,7 @@ library
   exposed-modules:
     En.Check.Api
     En.Expand.Api
+    En.Explain.Api
     En.Lookup.Api
     En.Schema.Api
     En.Servant.API

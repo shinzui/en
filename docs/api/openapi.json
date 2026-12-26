@@ -260,6 +260,40 @@
           }
         ]
       },
+      "CheckProfileWire": {
+        "properties": {
+          "consistencyNanos": {
+            "type": "integer"
+          },
+          "evaluationNanos": {
+            "type": "integer"
+          },
+          "reads": {
+            "items": {
+              "$ref": "#/components/schemas/ReadProfileWire"
+            },
+            "type": "array"
+          },
+          "readsOmitted": {
+            "type": "integer"
+          },
+          "rowsRead": {
+            "type": "integer"
+          },
+          "storeReads": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "consistencyNanos",
+          "evaluationNanos",
+          "storeReads",
+          "rowsRead",
+          "reads",
+          "readsOmitted"
+        ],
+        "type": "object"
+      },
       "CheckRequestWire": {
         "properties": {
           "consistency": {
@@ -739,6 +773,225 @@
           "checkedAt"
         ],
         "type": "object"
+      },
+      "ExplainCheckResponseWire": {
+        "properties": {
+          "checkedAt": {
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/CheckDecisionWire"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/CheckProfileWire"
+          },
+          "schemaHash": {
+            "type": "string"
+          },
+          "tree": {
+            "$ref": "#/components/schemas/ExplainNodeWire"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "decision",
+          "checkedAt",
+          "schemaHash",
+          "truncated",
+          "tree",
+          "profile"
+        ],
+        "type": "object"
+      },
+      "ExplainNodeWire": {
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainNodeWire"
+            },
+            "type": "array"
+          },
+          "omittedChildren": {
+            "type": "integer"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/StepOutcomeWire"
+          },
+          "step": {
+            "$ref": "#/components/schemas/ExplainStepWire"
+          }
+        },
+        "required": [
+          "step",
+          "outcome",
+          "children",
+          "omittedChildren"
+        ],
+        "type": "object"
+      },
+      "ExplainStepWire": {
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "relation"
+                ],
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/components/schemas/ObjectRefWire"
+              },
+              "relation": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "object",
+              "relation"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "storedTuples"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "tuple"
+                ],
+                "type": "string"
+              },
+              "tuple": {
+                "$ref": "#/components/schemas/TupleWire"
+              }
+            },
+            "required": [
+              "kind",
+              "tuple"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "arrow"
+                ],
+                "type": "string"
+              },
+              "relation": {
+                "type": "string"
+              },
+              "through": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "through",
+              "relation"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "union"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "intersection"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "exclusion"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "caveat": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "caveat"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "caveat"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "cycle"
+                ],
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/components/schemas/ObjectRefWire"
+              },
+              "relation": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "object",
+              "relation"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "LookupObjectWire": {
         "properties": {
@@ -1220,6 +1473,49 @@
         ],
         "type": "object"
       },
+      "ReadProfileWire": {
+        "properties": {
+          "nanos": {
+            "type": "integer"
+          },
+          "objectId": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "objectType": {
+            "type": "string"
+          },
+          "operation": {
+            "enum": [
+              "probe",
+              "objectRelation",
+              "reverse"
+            ],
+            "type": "string"
+          },
+          "relation": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "objectType",
+          "objectId",
+          "relation",
+          "rows",
+          "nanos"
+        ],
+        "type": "object"
+      },
       "ReadRelationshipsRequestWire": {
         "properties": {
           "consistency": {
@@ -1307,6 +1603,52 @@
           "loadedAt"
         ],
         "type": "object"
+      },
+      "StepOutcomeWire": {
+        "oneOf": [
+          {
+            "properties": {
+              "decision": {
+                "$ref": "#/components/schemas/CheckDecisionWire"
+              },
+              "status": {
+                "enum": [
+                  "decided"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "decision"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "depthLimit",
+                  "nodeLimit",
+                  "rowLimit",
+                  "branchFailed"
+                ],
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "notExplored"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "reason"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "SubjectRelationFilterWire": {
         "oneOf": [
@@ -2043,6 +2385,166 @@
               }
             },
             "description": "The permission's subject tree"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "unknown_relation",
+                        "schema_violation",
+                        "missing_caveat_context",
+                        "malformed_consistency_token",
+                        "consistency_token_expired",
+                        "invalid_consistency_token",
+                        "invalid_cursor",
+                        "invalid_request",
+                        "batch_too_large",
+                        "malformed_request_body",
+                        "grant_not_mintable"
+                      ],
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Invalid request or `body`"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "write_precondition_failed"
+                      ],
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Write precondition failed"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "resolution_limit_exceeded",
+                        "cycle_detected"
+                      ],
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Resolution limit exceeded"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "internal_error"
+                      ],
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ProblemDetails"
+                    }
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "store_error"
+                      ],
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Tuple store unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/explain-check": {
+      "post": {
+        "operationId": "createV1ExplainCheck",
+        "requestBody": {
+          "content": {
+            "application/json;charset=utf-8": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequestWire"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainCheckResponseWire"
+                }
+              },
+              "application/json;charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainCheckResponseWire"
+                }
+              }
+            },
+            "description": "The decision, explanation and check profile"
           },
           "400": {
             "content": {

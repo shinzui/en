@@ -285,6 +285,23 @@ Note that the two databases have different datastore identities, so tokens minte
 are rejected by the other — see [Datastore identity](#datastore-identity). Relationship
 data transfers; consistency tokens do not.
 
+### Explaining a check from the command line
+
+The `explain` subcommand reads the configured database and uses the schema in
+`EN_SCHEMA_PATH`. It can run with the HTTP server stopped. Use `--tenant NAME`
+when `EN_TENANTS` is set.
+
+```bash
+en-server explain --subject user:ann --permission view --object space:project-x
+```
+
+Add `--json` for the response structure of `POST /v1/explain-check`.
+`--context` accepts the same JSON as the HTTP request's `context` field, such
+as `{"values":{}}`. The command uses fully consistent reads. It exits zero for
+allowed, denied and conditional checks, and exits two for unusable arguments.
+The output includes the schema hash in JSON or on standard error for text
+output. The running server can be using a different schema.
+
 ### Reading the schema a server is running
 
 `GET /v1/schema` returns the authorization model the server is serving right now: the
