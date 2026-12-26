@@ -76,7 +76,9 @@ passed with the historical access paths restored symmetrically. The full
 [single-store comparison](../../en-server/loadbench/results/mp13-metrics-compatible-paired.json)
 of `09a7d6b` and `cb549fa` then passed all seven workloads with zero errors.
 Every throughput ratio fell within 3%, from −1.3% for `check-last-key` to +1.6%
-for writes. The two-tenant and sequential comparisons remain open. Plan 81 can
+for writes. The [two-tenant comparison](../../en-server/loadbench/results/mp13-metrics-compatible-tenants.json)
+also passed all seven workloads with zero errors. Its lowest throughput ratio was
+−1.6% for lookup. The sequential schema-read comparison is underway. Plan 81 can
 implement tracing alongside the reruns because the functional milestones passed.
 
 
