@@ -43,3 +43,27 @@ tolerance against the same reference with OpenTelemetry enabled.
 [Parent context control](mp13-tracing-leaf-control.json) ·
 [Completed span control](mp13-tracing-completed-control.json) ·
 [Background publisher control](mp13-tracing-publisher-control.json)
+
+## Isolated confirmation
+
+The rerun compared `ccf81b7` (SHA-256
+`235c3409f0b49819bb71f58a56e8257fff78b867a127dfbb5fe507baada25b4e`) with the same
+`9873777` reference, load driver, environment and collector configuration. It ran
+without competing benchmark processes. The collector accepted and exported
+10,420,372 spans with zero refusals. The measured rounds recorded zero request
+errors. [Raw isolated comparison](mp13-tracing-before-on-isolated-paired.json)
+
+| Workload | Requests/s, reference / candidate | p50 ms | p95 ms | p99 ms | Throughput change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| check-direct | 4,823.57 / 4,405.97 | 5.954 / 6.29 | 13.429 / 14.016 | 17.981 / 17.969 | -8.7% (regression) |
+| check-nested | 2,147.53 / 1,804.87 | 13.97 / 17.024 | 23.187 / 25.366 | 29.532 / 32.609 | -15.8% (regression) |
+| check-cached | 5,500.4 / 5,272.97 | 5.196 / 5.343 | 12.908 / 14.153 | 16.412 / 18.46 | -3.5% (regression) |
+| lookup | 696.867 / 601.533 | 44.716 / 51.988 | 58.821 / 67.153 | 67.242 / 76.155 | -13.7% (regression) |
+| check-last-key | 4,369.93 / 3,990.5 | 6.526 / 6.948 | 14.562 / 15.205 | 19.654 / 19.471 | -8.7% (regression) |
+| schema-read | 7,378.8 / 7,388.1 | 3.506 / 3.491 | 12.581 / 12.74 | 18.047 / 18.134 | +0.1% |
+| write | 4,009.7 / 3,981.23 | 7.185 / 7.22 | 15.275 / 15.494 | 20.889 / 21.218 | -0.5% |
+
+Five workloads missed the throughput tolerance. Cached-check and lookup p99
+increased by 10.3% and 13.3% respectively. The runtime tracing change was reverted
+under Plan 81's recovery rule. The functional implementation and tests remain
+at `ccf81b7`.

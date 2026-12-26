@@ -52,7 +52,7 @@ each store read with its duration and row count. An operator can go from "p99 is
 
 - [x] Milestone 1. Verify HTTP route histograms from Plan 83 on the current server.
 - [x] Milestone 2. Verify per-permission measurements and tenant isolation before tracing.
-- [x] Milestone 3. Traces contain one child span per real store read, and nothing changes when
+- [ ] Milestone 3. Traces contain one child span per real store read, and nothing changes when
       telemetry is disabled.
 - [ ] Milestone 4. The server passes with telemetry off and on. Guides and an ADR
       record the metric and span contract.
@@ -88,8 +88,20 @@ did not eliminate the regression. These probes isolate the cost to store tracing
 A [bounded background publisher](../../en-server/loadbench/results/mp13-tracing-publisher-control.json)
 preserved span parenting, results and cache behavior in the live recovery test.
 It still regressed direct checks by 8.3%, nested checks by 10.2%, lookup by
-7.6% and last-key checks by 7.1%. The experiment was removed. A full isolated
-comparison of `ccf81b7` against `9873777` is queued after the current benchmarks.
+7.6% and last-key checks by 7.1%. The experiment was removed.
+
+The full [isolated comparison](../../en-server/loadbench/results/mp13-tracing-before-on-isolated-paired.json)
+of `ccf81b7` against `9873777` ran without competing benchmark processes and
+confirmed the throughput regression. Nested checks were 15.8% slower and lookup
+was 13.7% slower. Direct checks, cached checks and last-key checks also exceeded
+the 3% tolerance. Lookup and cached-check p99 increased past 10%. The comparison
+recorded zero request errors and the collector refused no spans. Following this
+plan's recovery rule, the store-tracing runtime changes were reverted. The
+verified tracing implementation and its tests remain at `ccf81b7`.
+[Tracing performance and collector configuration](../../en-server/loadbench/results/mp13-tracing-performance.md)
+
+After the rollback, the runtime source matched `cb549fa`, the accepted metrics
+candidate. Both metrics suites, the Servant suite and all three server suites passed.
 
 
 ## Surprises & Discoveries

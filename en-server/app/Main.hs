@@ -48,14 +48,13 @@ import Network.Wai.Handler.WarpTLS qualified as WarpTLS
 import Observability (newRequestLogger)
 import OpenTelemetry.Instrumentation.Servant (openTelemetryServantMiddleware)
 import OpenTelemetry.Instrumentation.Servant.Internal (HasEndpoint (..))
-import OpenTelemetry.Trace.Core qualified as OTel
 import Relay.Pagination.Servant (RelayPage)
 import Servant.API qualified as Servant
 import System.Environment (getArgs, lookupEnv)
 import System.Exit (ExitCode (ExitFailure), exitSuccess, exitWith)
 import System.IO (BufferMode (BlockBuffering, LineBuffering), hSetBuffering, stderr, stdout)
 import System.Posix.Signals (Handler (Catch), installHandler, sigHUP, sigINT, sigTERM)
-import Telemetry (instrumentationLibrary, withTelemetry)
+import Telemetry (withTelemetry)
 import Tenant
   ( LoadedSchema (..),
     Runner (..),
@@ -253,7 +252,7 @@ usage = do
     ]
   exitWith (ExitFailure 2)
 
--- | Start telemetry, build the stack, and serve until SIGTERM or SIGINT.
+-- | Build the stack, start telemetry, and serve until SIGTERM or SIGINT.
 --
 -- Without @EN_TENANTS@ there is one implicit stack, and the request path is exactly the
 -- one en-server has always had: telemetry, then 'authMiddleware' over the configured keys,
@@ -263,18 +262,17 @@ runServe serverConfig = do
   let shared = serverConfig ^. #shared
   -- One logger for the process: its lock serializes writes to the one stdout.
   requestLogger <- newRequestLogger
-  withTelemetry (shared ^. #telemetry) \(tracerProvider, otelMiddleware) -> do
-    let tracer = (\provider -> OTel.makeTracer provider instrumentationLibrary OTel.tracerOptions) <$> tracerProvider
-        servantTelemetryMiddleware =
-          maybe id (\provider -> openTelemetryServantMiddleware provider servedProxy) tracerProvider
-    case serverConfig ^. #tenancy of
-      SingleStore tenantConfig -> do
-        metrics <- newMetrics
-        bracket (buildStack shared tracer metrics Nothing tenantConfig) releaseStack \stack -> do
+  case serverConfig ^. #tenancy of
+    SingleStore tenantConfig -> do
+      metrics <- newMetrics
+      bracket (buildStack shared metrics Nothing tenantConfig) releaseStack \stack ->
+        withTelemetry (shared ^. #telemetry) \(tracerProvider, otelMiddleware) -> do
           application <- legacyApplication shared (requestLogger Nothing) metrics stack
           printServingLines shared stack (tenantConfig ^. #biscuit)
           installReloadHandler [stack]
-          let -- Outermost first. The WAI telemetry layer creates and attaches the server
+          let servantTelemetryMiddleware =
+                maybe id (\provider -> openTelemetryServantMiddleware provider servedProxy) tracerProvider
+              -- Outermost first. The WAI telemetry layer creates and attaches the server
               -- span; the Servant layer directly inside it annotates that span with the
               -- matched route. Authentication remains outside the stack's rate limiter so
               -- buckets are per verified caller; the request logger inside the stack is
@@ -287,13 +285,16 @@ runServe serverConfig = do
                   $ application
           withMaintenance shared [stack] $
             serve (shared ^. #tls) (shared ^. #port) wrappedApp
-      Tenants tenants metricsKeys ->
-        withSlots shared tracer requestLogger (NonEmpty.toList tenants) \slots -> do
-          rejectSharedDatastores slots
+    Tenants tenants metricsKeys ->
+      withSlots shared requestLogger (NonEmpty.toList tenants) \slots -> do
+        rejectSharedDatastores slots
+        withTelemetry (shared ^. #telemetry) \(tracerProvider, otelMiddleware) -> do
           printTenantServingLines shared slots metricsKeys
           installSlotReloadHandler slots
           (livenessProbe, readinessProbe) <- slotProbes slots
-          let -- Every configured key, paired with the application of its tenant's slot. The
+          let servantTelemetryMiddleware =
+                maybe id (\provider -> openTelemetryServantMiddleware provider servedProxy) tracerProvider
+              -- Every configured key, paired with the application of its tenant's slot. The
               -- key that authenticates a request is the only thing that selects a tenant.
               --
               -- An operator's scrape key is paired with every tenant's metrics, rendered
@@ -310,7 +311,7 @@ runServe serverConfig = do
                 otelMiddleware
                   . servantTelemetryMiddleware
                   $ tenantAuthMiddleware (probesApplication livenessProbe readinessProbe) routes
-          withSlotWorkers shared tracer slots $
+          withSlotWorkers shared slots $
             serve (shared ^. #tls) (shared ^. #port) wrappedApp
 
 -- | Open one slot per tenant, in declaration order, and release every pool afterwards.
@@ -320,15 +321,14 @@ runServe serverConfig = do
 -- starts unavailable; its worker ('runSlot') keeps trying.
 withSlots ::
   SharedConfig ->
-  Maybe OTel.Tracer ->
   (Maybe Text.Text -> Wai.Middleware) ->
   [(TenantName, TenantConfig)] ->
   ([TenantSlot] -> IO a) ->
   IO a
-withSlots shared tracer requestLogger tenants action =
+withSlots shared requestLogger tenants action =
   foldr
     ( \(name, config) inner opened ->
-        bracket (openSlot shared tracer requestLogger name config) releaseSlot \slot ->
+        bracket (openSlot shared requestLogger name config) releaseSlot \slot ->
           inner (opened <> [slot])
     )
     action
@@ -362,10 +362,10 @@ rejectSharedDatastores slots = do
 
 -- | Run each slot's worker beside the action: maintenance for an available tenant, recovery
 -- then maintenance for an unavailable one. Cancelled when `serve` returns.
-withSlotWorkers :: SharedConfig -> Maybe OTel.Tracer -> [TenantSlot] -> IO () -> IO ()
-withSlotWorkers shared tracer slots action =
+withSlotWorkers :: SharedConfig -> [TenantSlot] -> IO () -> IO ()
+withSlotWorkers shared slots action =
   foldr
-    (\slot inner -> withAsync (runSlot shared tracer slots slot) \_worker -> inner)
+    (\slot inner -> withAsync (runSlot shared slots slot) \_worker -> inner)
     action
     slots
 

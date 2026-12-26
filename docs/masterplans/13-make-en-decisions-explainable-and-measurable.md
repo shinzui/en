@@ -130,7 +130,7 @@ The console-side decisions that motivated this work are
 |---|-------|------|-----------|-----------|--------|
 | 1 | Explain a check decision in the engine | [docs/plans/79](../plans/79-explain-a-check-decision-in-the-engine.md) | None | None | Complete |
 | 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | In Progress |
-| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) milestones 1–3 for implementation, completion for acceptance | EP-2 | In Progress |
+| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) milestones 1–3 for implementation, completion for acceptance | EP-2 | Blocked |
 | 4 | Serve the active schema as a structured model | [docs/plans/82](../plans/82-serve-the-active-schema-as-a-structured-model.md) | None | None | In Progress |
 
 
@@ -230,10 +230,11 @@ Plan 83 also passed the sequential schema-read check and completed its metrics
 gate. Its sequential throughput spread was 65.6% on that workload. The paired
 evidence remained within 3% for all workloads. [Metrics sequential comparison](../../en-server/loadbench/results/mp13-metrics-compatible-sequential.json)
 
-The initial telemetry-enabled comparison against `9873777` completed with zero
-request errors and regressed four workloads. EP-3 reduced context work on the
-store path. The short probes still showed a slowdown. A full rerun of the revised
-build is queued without competing benchmarks.
+The isolated telemetry-enabled rerun against `9873777` confirmed a throughput
+regression with store tracing. Five workloads exceeded the 3% tolerance, with
+nested checks down 15.8% and lookup down 13.7%. EP-3 reverted the store-tracing
+runtime changes under its recovery rule. Its functional implementation remains
+at `ccf81b7` and the shared metrics are complete.
 [Tracing performance and collector configuration](../../en-server/loadbench/results/mp13-tracing-performance.md)
 
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
