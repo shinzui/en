@@ -17,6 +17,11 @@ provenance:
       at: 2026-12-26T05:50:15Z
       mode: "update"
       note: "Render only on demand and verify existing routes with ADR 11"
+    - model: "gpt-6.2-sol"
+      harness: "codex-cli"
+      at: 2026-12-26T06:14:25Z
+      mode: "implement"
+      note: "Implement the structured schema snapshot, wire contract and reload verification"
 ---
 
 # Serve the active schema as a structured model
@@ -41,9 +46,13 @@ To see it, run a server and request that path; the built-in demo schema returns 
 
 ## Progress
 
-- [ ] Milestone 1: `GET /v1/schema/model` returns the active model, is covered by tests and the
+- [x] Milestone 1: `GET /v1/schema/model` returns the active model, is covered by tests and the
       OpenAPI document, and follows a schema reload.
 - [ ] Milestone 2: `en-client` exposes it, the guides describe it and existing routes pass the A/B gate.
+
+The core, Servant and tenant suites and the seven-workload smoke test passed.
+The Haskell client and example build. The A/B gate remains open, with the
+schema candidate and driver preserved under `.dev/loadbench/mp13-schema/`.
 
 
 ## Surprises & Discoveries

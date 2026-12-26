@@ -7,6 +7,7 @@ module En.Schema.Render
   ( renderMarkdown,
     renderMermaid,
     renderReachabilityMermaid,
+    renderCaveatPredicate,
   )
 where
 
@@ -17,6 +18,7 @@ import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
+import Data.Time.Format.ISO8601 (iso8601Show)
 import En.Prelude
 import En.Reachability
   ( EntryKind (..),
@@ -27,10 +29,15 @@ import En.Reachability
   )
 import En.Schema
   ( AllowedSubject (..),
+    CaveatCompare (..),
     CaveatDefinition (..),
     CaveatName (..),
+    CaveatOperand (..),
     CaveatParameterName (..),
     CaveatParameterType (..),
+    CaveatPredicate (..),
+    CaveatSource (..),
+    CaveatValue (..),
     ObjectType (..),
     Relation (..),
     RelationName (..),
@@ -170,6 +177,49 @@ renderParameterType =
     ParameterInteger -> "integer"
     ParameterTimestamp -> "timestamp"
     ParameterEnum values -> "enum[" <> Text.intercalate ", " (Set.toAscList (Set.fromList values)) <> "]"
+
+-- | Render a caveat for display. Parenthesize composite children to preserve
+-- the grouping of the model under both conjunction and negation.
+renderCaveatPredicate :: CaveatPredicate -> Text
+renderCaveatPredicate = render
+  where
+    render = \case
+      PredTrue -> "true"
+      PredCompare comparison left right -> operand left <> " " <> operator comparison <> " " <> operand right
+      PredAnd [] -> "true"
+      PredAnd terms -> Text.intercalate " & " (map grouped terms)
+      PredOr [] -> "!true"
+      PredOr terms -> Text.intercalate " | " (map grouped terms)
+      PredNot term -> "!(" <> render term <> ")"
+      PredMember value choices ->
+        operand value <> " in [" <> Text.intercalate ", " (map literal choices) <> "]"
+
+    grouped term@PredAnd {} = "(" <> render term <> ")"
+    grouped term@PredOr {} = "(" <> render term <> ")"
+    grouped term = render term
+
+    operand = \case
+      OperandParam FromContext name -> "context." <> parameterNameText name
+      OperandParam FromPayload name -> "payload." <> parameterNameText name
+      OperandLiteral value -> literal value
+
+    operator = \case
+      CmpEq -> "=="
+      CmpNe -> "!="
+      CmpLt -> "<"
+      CmpLe -> "<="
+      CmpGt -> ">"
+      CmpGe -> ">="
+
+    literal = \case
+      ValueText text -> quoted text
+      ValueBool True -> "true"
+      ValueBool False -> "false"
+      ValueInteger integer -> Text.pack (show integer)
+      ValueTimestamp time -> "timestamp(" <> quoted (Text.pack (iso8601Show time)) <> ")"
+      ValueEnum name -> "enum(" <> quoted name <> ")"
+
+    quoted = Text.pack . show
 
 renderRewrite :: Rewrite -> Text
 renderRewrite =

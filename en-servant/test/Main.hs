@@ -47,13 +47,16 @@ import En.LookupSubjects qualified as LookupSubjects
 import En.Postgres.Revision (tokenMetadataFromPayload)
 import En.Prelude hiding (List, UTCTime, at)
 import En.Revision (ConsistencyToken (..), DatastoreId (..), SchemaHash (..))
-import En.Schema (ObjectType (..), RelationName (..), validateSchema)
+import En.Schema (ObjectType (..), RelationName (..), unValidSchema, validateSchema)
+import En.Schema qualified as Schema
 import En.Servant.API
-  ( BatchCheckPairWire (..),
+  ( AllowedSubjectWire (..),
+    BatchCheckPairWire (..),
     BatchCheckRequestWire (..),
     BatchCheckResponseWire (..),
     CaveatContextWire (..),
     CaveatObligationWire (..),
+    CaveatParameterWire (..),
     CaveatPayloadWire (..),
     CaveatValueWire (..),
     ChangeKindWire (..),
@@ -91,7 +94,12 @@ import En.Servant.API
     ReadRelationshipsRequestWire (..),
     RelationshipFilterWire (..),
     RelationshipPageResult (..),
+    RewriteWire (..),
+    SchemaCaveatWire (..),
     SchemaInfoWire (..),
+    SchemaModelWire (..),
+    SchemaObjectWire (..),
+    SchemaRelationWire (..),
     StepOutcomeWire (..),
     SubjectRelationFilterWire (..),
     SubjectWire (..),
@@ -115,6 +123,7 @@ import En.Servant.API
     mintGrantHandler,
     readRelationshipsHandler,
     schemaHandler,
+    schemaModelHandler,
     watchHandler,
     writeTuplesHandler,
   )
@@ -195,6 +204,20 @@ main = do
     "batch endpoint returns decisions in order"
     (Right (EnOk BatchCheckResponseWire {decisions = [AllowedWire, DeniedWire], checkedAt = testCheckedAt}))
     =<< runHandler (batch request)
+
+  model <- runHandler (schemaModelHandler env) >>= either (fail . show) pure
+  let expectedSchema = unValidSchema (testActiveSchema ^. #validSchema)
+      expectedTypes =
+        [(name, [rel | RelationName rel <- Map.keys relations]) | (ObjectType name, relations) <- Map.toAscList (expectedSchema ^. #objectTypes)]
+      expectedCaveats = [name | Schema.CaveatName name <- Map.keys (expectedSchema ^. #caveats)]
+  assertEqual
+    "the structured model exposes all object types and relations"
+    expectedTypes
+    [(name, map (view #name) relations) | SchemaObjectWire {name, relations} <- model ^. #objectTypes]
+  assertEqual
+    "the structured model exposes all caveats"
+    expectedCaveats
+    (map (view #name) (model ^. #caveats))
 
   denied <- postJson application "/v1/explain-check" (encode deniedRequest)
   assertEqual "denied explanation succeeds" 200 (statusCode (simpleStatus denied))
@@ -794,6 +817,20 @@ toJsonMatchesToSchema = do
   conforms "ChangeKindWire" TouchWire
   conforms "TupleChangeWire" TupleChangeWire {kind = TouchWire, tuple = tuple}
   conforms "WatchResponseWire" WatchResponseWire {changes = [TupleChangeWire {kind = TouchWire, tuple = tuple}], cursor = "c", checkedAt = "tok"}
+  conforms "SchemaModelWire" $
+    SchemaModelWire
+      "hash"
+      [ SchemaObjectWire
+          "space"
+          [SchemaRelationWire "owner" True [AllowedSubjectWire "user" Nothing False] StoredRewriteWire]
+      ]
+      [SchemaCaveatWire "condition" [CaveatParameterWire "kind" "enum" (Just ["entry"]), CaveatParameterWire "enabled" "bool" Nothing] "true"]
+  conforms "RewriteWire/relation" (RelationRewriteWire "member")
+  conforms "RewriteWire/arrow" (ArrowRewriteWire "team" "member")
+  conforms "RewriteWire/union" (UnionRewriteWire [StoredRewriteWire])
+  conforms "RewriteWire/intersection" (IntersectionRewriteWire [StoredRewriteWire])
+  conforms "RewriteWire/exclusion" (ExclusionRewriteWire StoredRewriteWire (RelationRewriteWire "banned"))
+  conforms "RewriteWire/caveated" (CaveatedRewriteWire "condition" (RelationRewriteWire "owner"))
   conforms "SchemaInfoWire" SchemaInfoWire {source = "object user {}\n", hash = "fnv1a64:abc", origin = "builtin-demo", loadedAt = noon}
   conforms "PreconditionWire" (TupleMustExistWire tupleFilter)
   conforms "WriteTuplesRequestWire" WriteTuplesRequestWire {tuples = [tuple], deletes = Nothing, preconditions = Nothing}
@@ -1162,7 +1199,7 @@ openApiDocumentTests = do
 
   assertEqual
     "openapi document lists exactly the served operations"
-    (List.sort (["/v1/schema"] <> Set.toList problemDetailsExemptions <> postPaths))
+    (List.sort (["/v1/schema", "/v1/schema/model"] <> Set.toList problemDetailsExemptions <> postPaths))
     (List.sort (objectKeys (document `at` "paths")))
 
   mapM_
@@ -1263,6 +1300,7 @@ openApiDocumentTests = do
           (operation `at` "security")
     )
     ( ("GET /v1/schema", document `at` "paths" `at` "/v1/schema" `at` "get")
+        : ("GET /v1/schema/model", document `at` "paths" `at` "/v1/schema/model" `at` "get")
         : [ ("POST " <> path, document `at` "paths" `at` Key.fromText path `at` "post")
           | path <- postPaths
           ]

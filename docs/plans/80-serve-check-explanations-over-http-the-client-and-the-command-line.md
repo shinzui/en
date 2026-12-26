@@ -57,15 +57,16 @@ currently ignores.
 
 - [x] Milestone 1: `POST /v1/explain-check` explains a denied check over a real HTTP round trip,
       is described in the OpenAPI document, and accepts a read-only key.
-- [ ] Milestone 2: `en-client` exposes `explainCheck`, and `en-server explain` prints the same
+- [x] Milestone 2: `en-client` exposes `explainCheck`, and `en-server explain` prints the same
       decision and tree as text or JSON.
 - [ ] Milestone 3: `/v1/expand` uses the configured budget, and guides and the capability catalog
       describe explanations. The final server passes the routing performance gate.
 
 The HTTP, Haskell client, CLI and expand changes are implemented. The in-process
 HTTP round trip, OpenAPI conformance, middleware suite, example build and
-seven-workload smoke test passed. The live tenant assertions and fixed-binary
-A/B gate are in progress. The frozen files are under `.dev/loadbench/mp13-explain/`
+seven-workload smoke test passed. The tenant suite passed, including the two
+credential scopes and live HTTP-to-CLI parity. The fixed-binary A/B is running
+for the server from commit `d6a6bfa`. The frozen files are under `.dev/loadbench/mp13-explain/`
 with their SHA-256 digests.
 
 

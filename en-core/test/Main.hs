@@ -134,7 +134,7 @@ import En.Schema
   )
 import En.Schema.Builder qualified as Schema
 import En.Schema.Parse qualified as SchemaParse
-import En.Schema.Render (renderMarkdown, renderMermaid, renderReachabilityMermaid)
+import En.Schema.Render (renderCaveatPredicate, renderMarkdown, renderMermaid, renderReachabilityMermaid)
 import En.Schema.TH (mkValidSchema, schema)
 import En.SchemaCheck
   ( OrphanReason (..),
@@ -767,6 +767,21 @@ main = do
   assertEqual "expand renders one child per conjunct, not one per row" (Just 2) (fmap length (treeConjuncts branchExpansion))
   assertEqual "expand keeps a multi-row conjunct whole, as a union of its rows" (Just [2, 1]) (fmap (fmap branchWidth) (treeConjuncts branchExpansion))
   testRecursiveLookup
+  let contextOperand = OperandParam FromContext (CaveatParameterName "level")
+      payloadOperand = OperandParam FromPayload (CaveatParameterName "limit")
+      choice = PredMember contextOperand [ValueInteger 1, ValueInteger 2]
+      equal = PredCompare CmpEq contextOperand payloadOperand
+      unequal = PredCompare CmpNe contextOperand payloadOperand
+      predicate = PredAnd [PredOr [equal, unequal], PredNot choice, PredTrue]
+  assertEqual
+    "render caveat Boolean composition and operands"
+    "(context.level == payload.limit | context.level != payload.limit) & !(context.level in [1, 2]) & true"
+    (renderCaveatPredicate predicate)
+  flip traverse_ [(CmpLt, "<"), (CmpLe, "<="), (CmpGt, ">"), (CmpGe, ">=")] \(comparison, symbol) ->
+    assertEqual
+      "render caveat comparison"
+      ("context.level " <> symbol <> " payload.limit")
+      (renderCaveatPredicate (PredCompare comparison contextOperand payloadOperand))
   testExplain
   pure ()
 

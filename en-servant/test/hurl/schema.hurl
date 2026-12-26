@@ -15,3 +15,17 @@ HTTP 200
 [Asserts]
 header "Content-Type" contains "application/json"
 jsonpath "$.hash" startsWith "fnv1a64:"
+
+GET {{base_url}}/v1/schema/model
+X-En-Api-Key: {{api_key}}
+HTTP 200
+[Asserts]
+jsonpath "$.hash" isString
+jsonpath "$.objectTypes[?(@.name == 'user')]" count == 1
+jsonpath "$.objectTypes[?(@.name == 'space')]" count == 1
+jsonpath "$.caveats" isCollection
+
+GET {{base_url}}/v1/schema/model
+HTTP 401
+[Asserts]
+jsonpath "$.code" == "unauthenticated"

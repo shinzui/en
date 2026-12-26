@@ -28,6 +28,7 @@ module En.Schema
     CaveatContext (..),
     ValidSchema,
     unValidSchema,
+    rewriteContainsThis,
     validate,
     validateSchema,
     schemaHash,

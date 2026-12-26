@@ -17,6 +17,7 @@ interface:
   - En.Servant.Seam
   - En.Servant.OpenApi
   - en-openapi
+  - GET /v1/schema/model
 evidence:
   - kind: test
     resource: en-servant/test/Main.hs
@@ -53,3 +54,7 @@ WAI `Application`. The `en-openapi` executable regenerates `docs/api/openapi.jso
 - Versioning is by path prefix (`/v1`) only; there is no content negotiation on version.
 - The API type is transport plumbing. It performs no authentication — that lives in
   [the standalone server](standalone-authorization-server.md) or in the host.
+
+Read `GET /v1/schema/model` to get the active schema as a structured JSON model,
+including rewrite trees and caveat definitions. It shares the hash reported by
+`GET /v1/schema` and follows schema reloads.

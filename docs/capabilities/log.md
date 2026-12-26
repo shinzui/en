@@ -1,6 +1,9 @@
 # Capability Catalog Log
 
 ## 2026-12-26
+
+* **Update**: Describe the structured model endpoint and its shared active schema snapshot.
+
 * **New**: Add check explanations in the engine, HTTP API, client and offline CLI.
 
 ## 2026-11-27

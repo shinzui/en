@@ -96,11 +96,13 @@ import En.Effect.TupleStore (TupleStore)
 import En.Error (EnError)
 import En.Prelude hiding (allOf, children, element)
 import En.Servant.API
-  ( BatchCheckPairWire,
+  ( AllowedSubjectWire,
+    BatchCheckPairWire,
     BatchCheckRequestWire,
     BatchCheckResponseWire,
     CaveatContextWire,
     CaveatObligationWire,
+    CaveatParameterWire,
     CaveatPayloadWire,
     CaveatValueWire,
     ChangeKindWire,
@@ -136,7 +138,12 @@ import En.Servant.API
     ReadProfileWire,
     ReadRelationshipsRequestWire,
     RelationshipFilterWire,
+    RewriteWire,
+    SchemaCaveatWire,
     SchemaInfoWire,
+    SchemaModelWire,
+    SchemaObjectWire,
+    SchemaRelationWire,
     StepOutcomeWire,
     SubjectRelationFilterWire,
     SubjectWire,
@@ -776,6 +783,67 @@ instance ToSchema ExpandTreeWire where
             ("state", state),
             ("checkedAt", textRef)
           ]
+
+instance ToSchema SchemaModelWire where
+  declareNamedSchema _ = do
+    types <- arrayOf <$> declareSchemaRef (Proxy @SchemaObjectWire)
+    caveats <- arrayOf <$> declareSchemaRef (Proxy @SchemaCaveatWire)
+    pure $
+      NamedSchema (Just "SchemaModelWire") $
+        objectSchema [("hash", textRef), ("objectTypes", types), ("caveats", caveats)]
+
+instance ToSchema SchemaObjectWire where
+  declareNamedSchema _ = do
+    relations <- arrayOf <$> declareSchemaRef (Proxy @SchemaRelationWire)
+    pure $
+      NamedSchema (Just "SchemaObjectWire") $
+        objectSchema [("name", textRef), ("relations", relations)]
+
+instance ToSchema SchemaRelationWire where
+  declareNamedSchema _ = do
+    subjects <- arrayOf <$> declareSchemaRef (Proxy @AllowedSubjectWire)
+    rewrite <- declareSchemaRef (Proxy @RewriteWire)
+    pure $
+      NamedSchema (Just "SchemaRelationWire") $
+        objectSchema [("name", textRef), ("directlyAssignable", primitive OpenApiBoolean), ("allowedSubjects", subjects), ("rewrite", rewrite)]
+
+instance ToSchema AllowedSubjectWire where
+  declareNamedSchema _ =
+    pure $
+      NamedSchema (Just "AllowedSubjectWire") $
+        objectSchema [("objectType", textRef), ("relation", nullable textRef), ("wildcard", primitive OpenApiBoolean)]
+
+instance ToSchema RewriteWire where
+  declareNamedSchema _ = do
+    rewrite <- declareSchemaRef (Proxy @RewriteWire)
+    let variant name fields = objectSchema (("kind", literal name) : fields)
+    pure $
+      sumSchema
+        "RewriteWire"
+        [ variant "stored" [],
+          variant "relation" [("relation", textRef)],
+          variant "arrow" [("through", textRef), ("relation", textRef)],
+          variant "union" [("children", arrayOf rewrite)],
+          variant "intersection" [("children", arrayOf rewrite)],
+          variant "exclusion" [("base", rewrite), ("subtract", rewrite)],
+          variant "caveated" [("caveat", textRef), ("inner", rewrite)]
+        ]
+
+instance ToSchema SchemaCaveatWire where
+  declareNamedSchema _ = do
+    parameters <- arrayOf <$> declareSchemaRef (Proxy @CaveatParameterWire)
+    pure $
+      NamedSchema (Just "SchemaCaveatWire") $
+        objectSchema [("name", textRef), ("parameters", parameters), ("predicate", textRef)]
+
+instance ToSchema CaveatParameterWire where
+  declareNamedSchema _ =
+    pure $
+      sumSchema
+        "CaveatParameterWire"
+        [ objectSchema [("name", textRef), ("type", textEnum ["text", "bool", "integer", "timestamp"])],
+          objectSchema [("name", textRef), ("type", literal "enum"), ("values", arrayOf textRef)]
+        ]
 
 instance ToSchema ExplainCheckResponseWire where
   declareNamedSchema _ = do

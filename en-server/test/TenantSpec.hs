@@ -444,10 +444,20 @@ reloadTest = testCaseSteps "a schema reload swaps one tenant and invalidates onl
     beforeA <- schemaInfo a
     beforeB <- schemaInfo b
 
+    oldModel <- requestWith a [] "GET" "/v1/schema/model" Nothing >>= expectStatus 200
+    assertEqual "source and model initially share a hash" (fst beforeA) =<< field "hash" oldModel
+    requestWith (a {secret = ""}) [] "GET" "/v1/schema/model" Nothing >>= expectProblem 401 "unauthenticated"
+
     step "append a relation to alpha's schema and send SIGHUP"
     appendFile (alphaSchemaPath fixture) "object folder {\n  relation viewer: user\n  permission view = viewer\n}\n"
     signalServer (server fixture) sigHUP
     afterA <- awaitSchemaChange a beforeA
+    newModel <- requestWith a [("X-En-Api-Key", Text.encodeUtf8 (secret a))] "GET" "/v1/schema/model" Nothing >>= expectStatus 200
+    assertEqual "source and model change hashes together" (fst afterA) =<< field "hash" newModel
+    newTypes <- field @[Value] "objectTypes" newModel >>= traverse (field @Text "name")
+    assertBool "the reloaded schema contains folder" ("folder" `elem` newTypes)
+    oldTypes <- field @[Value] "objectTypes" oldModel >>= traverse (field @Text "name")
+    assertBool "the earlier schema omitted folder" ("folder" `notElem` oldTypes)
 
     step "beta's schema, load time and tokens are untouched"
     afterB <- schemaInfo b

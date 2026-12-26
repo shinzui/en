@@ -53,7 +53,8 @@ data EnClient = EnClient
     --     the decision is not Allowed and 404 when minting is disabled.
     mintGrant :: MintGrantRequestWire -> ClientM MintGrantResult,
     -- | Not an 'EnResult': @GET \/v1\/schema@ has no failure alternative to return into.
-    readSchema :: ClientM SchemaInfoWire
+    readSchema :: ClientM SchemaInfoWire,
+    readSchemaModel :: ClientM SchemaModelWire
   }
 
 -- | Built from servant's 'genericClient', which derives one client function per field of
@@ -81,7 +82,8 @@ enClient =
       expand,
       watch,
       mintGrant,
-      readSchema
+      readSchema,
+      readSchemaModel
     }
   where
     api = genericClient :: EnApi (AsClientT ClientM)
@@ -104,6 +106,7 @@ enClient =
     lookupSubjects = lookups ^. #lookupSubjects
     expand = expands ^. #expand
     readSchema = schema ^. #readSchema
+    readSchemaModel = schema ^. #readSchemaModel
 
 -- | Ask for a read at least as fresh as a previous response's @checkedAt@.
 --

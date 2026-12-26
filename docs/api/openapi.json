@@ -1,6 +1,32 @@
 {
   "components": {
     "schemas": {
+      "AllowedSubjectWire": {
+        "properties": {
+          "objectType": {
+            "type": "string"
+          },
+          "relation": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wildcard": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "objectType",
+          "relation",
+          "wildcard"
+        ],
+        "type": "object"
+      },
       "BatchCheckPairWire": {
         "properties": {
           "object": {
@@ -91,6 +117,56 @@
           "missingContext"
         ],
         "type": "object"
+      },
+      "CaveatParameterWire": {
+        "oneOf": [
+          {
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "text",
+                  "bool",
+                  "integer",
+                  "timestamp"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "enum"
+                ],
+                "type": "string"
+              },
+              "values": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "values"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "CaveatPayloadWire": {
         "properties": {
@@ -1580,6 +1656,172 @@
         ],
         "type": "object"
       },
+      "RewriteWire": {
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "stored"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "relation"
+                ],
+                "type": "string"
+              },
+              "relation": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "relation"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "arrow"
+                ],
+                "type": "string"
+              },
+              "relation": {
+                "type": "string"
+              },
+              "through": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "through",
+              "relation"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "children": {
+                "items": {
+                  "$ref": "#/components/schemas/RewriteWire"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "enum": [
+                  "union"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "children"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "children": {
+                "items": {
+                  "$ref": "#/components/schemas/RewriteWire"
+                },
+                "type": "array"
+              },
+              "kind": {
+                "enum": [
+                  "intersection"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "children"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "base": {
+                "$ref": "#/components/schemas/RewriteWire"
+              },
+              "kind": {
+                "enum": [
+                  "exclusion"
+                ],
+                "type": "string"
+              },
+              "subtract": {
+                "$ref": "#/components/schemas/RewriteWire"
+              }
+            },
+            "required": [
+              "kind",
+              "base",
+              "subtract"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "caveat": {
+                "type": "string"
+              },
+              "inner": {
+                "$ref": "#/components/schemas/RewriteWire"
+              },
+              "kind": {
+                "enum": [
+                  "caveated"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "caveat",
+              "inner"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "SchemaCaveatWire": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/CaveatParameterWire"
+            },
+            "type": "array"
+          },
+          "predicate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "parameters",
+          "predicate"
+        ],
+        "type": "object"
+      },
       "SchemaInfoWire": {
         "description": "source is the verbatim schema text the server loaded, not a rendering of the compiled model. origin is the file it came from, or builtin-demo. hash is the fingerprint every consistency token is stamped with: when it changes, every token minted under the old one is refused. There is no checkedAt — this reads no tuples.",
         "properties": {
@@ -1601,6 +1843,75 @@
           "hash",
           "origin",
           "loadedAt"
+        ],
+        "type": "object"
+      },
+      "SchemaModelWire": {
+        "properties": {
+          "caveats": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaCaveatWire"
+            },
+            "type": "array"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "objectTypes": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaObjectWire"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "hash",
+          "objectTypes",
+          "caveats"
+        ],
+        "type": "object"
+      },
+      "SchemaObjectWire": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaRelationWire"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "relations"
+        ],
+        "type": "object"
+      },
+      "SchemaRelationWire": {
+        "properties": {
+          "allowedSubjects": {
+            "items": {
+              "$ref": "#/components/schemas/AllowedSubjectWire"
+            },
+            "type": "array"
+          },
+          "directlyAssignable": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rewrite": {
+            "$ref": "#/components/schemas/RewriteWire"
+          }
+        },
+        "required": [
+          "name",
+          "directlyAssignable",
+          "allowedSubjects",
+          "rewrite"
         ],
         "type": "object"
       },
@@ -3880,6 +4191,31 @@
               "application/json;charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/SchemaInfoWire"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/schema/model": {
+      "get": {
+        "operationId": "getV1SchemaModel",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json;charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaModelWire"
                 }
               }
             },

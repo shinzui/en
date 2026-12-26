@@ -330,6 +330,13 @@ The response carries no `checkedAt`. Every other read on the API reports the tup
 snapshot it was evaluated at; this one reads no tuples and names no revision. `loadedAt` is
 the freshness handle for this endpoint.
 
+Use `GET /v1/schema/model` when a program needs the active schema as JSON.
+It returns the same hash, alongside object types, relations, assignability,
+allowed subjects, rewrite trees and caveat definitions. A schema reload
+updates the source and the model together. Both endpoints accept either API
+key header. The Haskell client exposes the structured read as
+`EnClient.readSchemaModel`.
+
 ### Changing the schema
 
 A schema edit does not touch the relationships already in the store. Dropping a relation
