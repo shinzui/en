@@ -53,6 +53,8 @@ To see it, run a server and request that path; the built-in demo schema returns 
 The core, Servant and tenant suites and the seven-workload smoke test passed.
 The Haskell client and example build. The A/B gate remains open, with the
 schema candidate and driver preserved under `.dev/loadbench/mp13-schema/`.
+The frozen server is from `6f5852f`. The live Hurl schema suite passed. One
+read of the structured benchmark fixture model returned 1,038 bytes in 0.703 ms.
 
 
 ## Surprises & Discoveries

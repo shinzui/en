@@ -67,7 +67,10 @@ HTTP round trip, OpenAPI conformance, middleware suite, example build and
 seven-workload smoke test passed. The tenant suite passed, including the two
 credential scopes and live HTTP-to-CLI parity. The fixed-binary A/B is running
 for the server from commit `d6a6bfa`. The frozen files are under `.dev/loadbench/mp13-explain/`
-with their SHA-256 digests.
+with their SHA-256 digests. Against the later frozen schema candidate
+(`6f5852f`), the live explanation Hurl file passed. A wide diagnostic request
+took 62.3 ms wall time and returned a truncated tree with the grant. Its measured
+check took 26.5 ms in four store reads returning 2,001 rows.
 
 
 ## Surprises & Discoveries

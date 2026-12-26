@@ -21,8 +21,8 @@ X-En-Api-Key: {{api_key}}
 HTTP 200
 [Asserts]
 jsonpath "$.hash" isString
-jsonpath "$.objectTypes[?(@.name == 'user')]" count == 1
-jsonpath "$.objectTypes[?(@.name == 'space')]" count == 1
+jsonpath "$.objectTypes[?(@.name == 'user')].name" == "user"
+jsonpath "$.objectTypes[?(@.name == 'space')].name" == "space"
 jsonpath "$.caveats" isCollection
 
 GET {{base_url}}/v1/schema/model
