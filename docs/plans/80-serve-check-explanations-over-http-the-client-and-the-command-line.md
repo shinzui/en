@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-6"
     harness: "claude-code"
     at: 2026-12-25T22:39:11Z
+  revisions:
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-26T05:03:25Z
+      mode: "update"
+      note: "Locate the explain-check route label before and after the Plan 83 move"
 ---
 
 # Serve check explanations over HTTP, the client and the command line
@@ -103,8 +109,8 @@ handlers. `en-servant/src/En/Expand/Api.hs` is the closest model for the new one
   isolated authorization models a server can host.
 - `en-server/app/Middleware.hs` decides in `isWriteRequest` which routes need a read-write key.
   Only paths under `relationships` count as writes, so the new route needs no change there.
-- `en-server/app/Metrics.hs` labels requests by path from `knownPaths`; unlisted paths become
-  `other`.
+- `knownPaths` groups unlisted routes under `other`. [Plan 83](83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
+  moves it from `en-server/app/Metrics.hs` to `en-metrics/src/En/Metrics.hs`.
 
 Relevant decisions: [ADR 9](../adr/0009-tenancy-is-a-property-of-the-standalone-host.md) keeps
 `en-servant` unaware of tenants.
@@ -170,7 +176,8 @@ Add OpenAPI schemas (the node type is recursive, as `ExpandNodeWire` already is)
 the path in `sharedPostPaths`, and `explains.hurl`, added to both lists in `run.sh`. Cover an
 allowed check, a denied check and an unknown permission (`400 unknown_relation`). In
 `en-server/test/MiddlewareSpec.hs`, assert that a read-only key may call the route. Add
-`explain-check` to `knownPaths` unless plan 81 has already done so.
+`explain-check` to the current `knownPaths`. If the package exists, run `cabal test en-metrics-tests`
+to check the new route against the OpenAPI path list.
 
 ### Milestone 2: client and command line
 
@@ -260,3 +267,5 @@ At the end these exist: `En.Explain.Api` with `ExplainRoutes`, `ExplainCheckResp
 `explainCheckHandler`; `EnClient.explainCheck`; and the `explain` subcommand. The consumer that most
 depends on this contract is `mori://shinzui/en-ui`, through a regenerated
 `mori://shinzui/en-ts-client`.
+
+**Revision note (2026-12-26).** Track the route label across the Plan 83 package move without adding a prerequisite.

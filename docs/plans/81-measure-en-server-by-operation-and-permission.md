@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-6"
     harness: "claude-code"
     at: 2026-12-25T22:39:11Z
+  revisions:
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-26T05:03:25Z
+      mode: "update"
+      note: "Consume Plan 83 metrics and keep tracing and final integration verification here"
 ---
 
 # Measure en-server by operation and permission
@@ -23,24 +29,19 @@ Record friction met while implementing in the friction-log bundle as it occurs (
 
 ## Purpose / Big Picture
 
-An operator who suspects En is slow can today compute only a mean latency per HTTP path from
-`/metrics`. With OpenTelemetry enabled, the web instrumentation also exports
-`http.server.request.duration` per route over OTLP, but that needs a collector, its smallest bucket is
-5 ms, and it names no permission. A mean
-hides the slow tail, four operations share the label `other`, and nothing says which permission is
-expensive or whether the time went to PostgreSQL.
+[Plan 83](83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) supplies
+request and engine histograms through the optional `en-metrics` library. They identify
+a slow operation and permission. An operator still needs to see where the time goes.
 
-After this plan, `GET /metrics` supports percentiles for every operation and, for checks and
-lookups, for each object type and permission. With OpenTelemetry enabled, a request's trace shows
+After this plan, with OpenTelemetry enabled, a request's trace shows
 each store read with its duration and row count. An operator can go from "p99 is high" to "it is
 `view` on `document`" to "it reads 40,000 rows of `document#viewer`".
 
 
 ## Progress
 
-- [ ] Milestone 1: every served route has its own `path` label, and request durations are a
-      Prometheus histogram.
-- [ ] Milestone 2: checks and lookups are measured by object type and permission.
+- [ ] Milestone 1. Verify HTTP route histograms from Plan 83 on the current server.
+- [ ] Milestone 2. Verify per-permission measurements and tenant isolation before tracing.
 - [ ] Milestone 3: traces contain one child span per real store read, and nothing changes when
       telemetry is disabled.
 - [ ] Milestone 4: the A/B gate passes, and guides and an ADR record the metric and span contract.
@@ -54,6 +55,10 @@ each store read with its duration and row count. An operator can go from "p99 is
 
 ## Decision Log
 
+- Decision: Verify Plan 83's metrics here and add tracing only in the standalone host.
+  Rationale: [IR-3](../improvement-requests/publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
+  requires embedding hosts to share the Prometheus implementation.
+  Date: 2026-12-26
 - Decision: Keep the hand-written Prometheus renderer and add histograms to it.
   Rationale: a histogram is a fixed array of counters. The renderer already handles per-tenant
   merging, which a client library's global registry would complicate.
@@ -85,20 +90,18 @@ each store read with its duration and row count. An operator can go from "p99 is
 
 ## Context and Orientation
 
-`en-server` is the standalone HTTP service. The files involved are all in `en-server/app/`:
+`en-server` is the standalone HTTP service. Begin after Plan 83 has passed its server and performance checks.
 
-- `Metrics.hs` holds the metrics. `metricsMiddleware` wraps every request and adds its duration to a
-  map keyed by path group and status class. `pathGroup` and `knownPaths` choose the label.
-  `knownPaths` lacks `lookup-subjects`, `watch`, `grants` and `schema`. `render` prints the
-  Prometheus text format, in which every sample of a metric **family** must be contiguous and the
-  family declared once, even across tenants.
-- `Tenant.hs` builds a **tenant stack**: the pool, caches and `Env` for one database. A server
+- `en-metrics/src/En/Metrics.hs` holds the host-created registry, path classifier, HTTP
+  middleware, scrape renderer and `instrumentEnv` wrapper. A metric family is a group
+  of samples with a common name. All tenants share one declaration per family.
+- `en-server/app/Tenant.hs` builds a **tenant stack**: the pool, caches and `Env` for one database. A server
   without tenants has exactly one. `buildRuntime` defines `checkOperation`,
   `lookupWithDeadlineOperation` and `lookupSubjectsWithDeadlineOperation`, and `runAppIO`, which
   layers the PostgreSQL store, the optional tuple-read cache and the consistency store.
-- `Telemetry.hs` owns the OpenTelemetry lifecycle. `withTelemetry` supplies a tracer provider when
+- `en-server/app/Telemetry.hs` owns the OpenTelemetry lifecycle. `withTelemetry` supplies a tracer provider when
   `EN_TELEMETRY_ENABLED` is true, and `Nothing` otherwise.
-- `Observability.hs` writes request logs and sets the `en.tenant` span attribute.
+- `en-server/app/Observability.hs` writes request logs and sets the `en.tenant` span attribute.
 - `en-server/test/MiddlewareSpec.hs` tests metric output and shows how to capture spans with an
   in-memory processor.
 
@@ -120,48 +123,25 @@ Constraints from existing decisions:
 
 ## Plan of Work
 
-### Milestone 1: complete paths and real percentiles
+### Milestone 1. Verify the route histograms
 
-Before editing, record the commit and build the baseline binary for the gate (see Concrete Steps).
+Check the acceptance evidence in [Plan 83](83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
+and run the consumer and server suites below before and after the tracing changes.
+That plan implements both milestones. Keep one recorder and renderer in `en-metrics`.
+The route test covers all OpenAPI paths, including `explain-check` if present.
+Request counts keep their path and status labels. Duration histograms preserve
+`_sum` and `_count`, and `_count` equals the cumulative `+Inf` bucket.
 
-Add the missing labels, including `explain-check` from
-`docs/plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md` if that plan
-has landed. Add a test that reads every path from the generated OpenAPI document and fails if any
-maps to `other`, so the set cannot fall behind again. Existing label values do not change;
-requests previously counted under `other` move to their own label, which belongs in the commit body.
+### Milestone 2. Verify the operation measurements
 
-Replace the sum-and-count record with a histogram: a strict count per bucket plus the sum. Use upper
-bounds in seconds of 0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5
-and `+Inf`. Checks are often under a millisecond and lookups can take seconds. Durations stay
-exact in the sum; only buckets round.
-
-Accept when a scripted set of durations renders the expected cumulative buckets, `_count` equals
-the `+Inf` bucket, and the existing tenant tests pass.
-
-### Milestone 2: which permission is slow
-
-Add two families:
-
-| Metric | Type | Labels |
-| --- | --- | --- |
-| `en_engine_duration_seconds` | histogram | `operation`, `object_type`, `permission` |
-| `en_engine_results_total` | counter | `operation`, `object_type`, `permission`, `result` |
-
-`operation` is `check`, `lookup` or `lookup_subjects`. For checks `result` is `allowed`, `denied`,
-`conditional` or `error`; for lookups it is `ok` or `error`. Time spent minting a grant counts
-as a `check`, because it runs one.
-
-Record them by wrapping the three operations where `buildRuntime` puts them into the `Env`, so
-`en-servant` is untouched. Today both callers of `newMetrics` in `Tenant.hs` run after `buildRuntime`
-(`legacyApplication` and `openSlot`). Create the registry first and pass it into `buildRuntime`,
-including the call that rebuilds a stack after a storage failure, which must reuse the slot's
-existing registry. Record failures as `error` and
-rethrow them unchanged. Resolve labels against the `ReachabilityGraph` each operation receives; a
-reload can then add permissions without a restart. `LookupRequest` names the object type
-directly, and `LookupSubjectsRequest` through its object.
-
-Accept when a check of a defined permission appears under its own labels, a check of an invented
-permission appears as `unknown`, and two tenants' samples stay separate.
+The wrapper measures `check`, `lookup` and `lookup_subjects` in
+`en_engine_duration_seconds` by `operation`, `object_type` and `permission`.
+`en_engine_results_total` adds `result` with `allowed`, `denied`, `conditional`
+or `error` for checks and `ok` or `error` for lookups. A grant uses a check.
+The supplied graph determines the label pair on every call, including after reload.
+An undefined pair yields two `unknown` labels. Failures propagate unchanged.
+Require separate tenant samples, including after stack recovery. If this proof fails,
+fix the shared implementation before adding spans.
 
 ### Milestone 3: where the time goes
 
@@ -171,9 +151,13 @@ spans named `en.store.probe`, `en.store.read_relation` and `en.store.read_revers
 `db.system.name`, `en.object_type`, `en.relation` and `en.rows`. Place it between the PostgreSQL
 interpreter and the tuple-read cache in `runAppIO`, so a cache hit produces no span.
 
-Also set `en.object_type`, `en.permission` and `en.result` on the server span from Milestone 2's
-wrapper. Pass a `Maybe Tracer` from `withTelemetry` to the stack builder. With `Nothing`, do not
-install the interposer at all, so the disabled path runs the same code as today.
+Set `en.object_type`, `en.permission` and `en.result` on the server span in a
+server-only wrapper around the instrumented environment. Factor the pure label and
+result selection out of `En.Metrics` for reuse if necessary. Never count an operation
+twice or install OpenTelemetry in the library. In `en-server/app/Main.hs` bring
+stack and slot construction inside `withTelemetry` so a `Maybe Tracer` can reach
+each stack builder, including recovery. With `Nothing`, omit the tracing wrapper
+and interposer entirely. The metrics wrapper remains active.
 
 Accept with an in-memory span processor: one check over PostgreSQL yields store spans that are
 children of the server span; a repeated check with the tuple-read cache enabled yields none; and
@@ -185,39 +169,48 @@ Run the A/B gate with telemetry disabled, the default. If a workload regresses, 
 rather than the tolerance; the likely causes are contention on one `IORef` and label construction
 per request. Keep the result file under `en-server/loadbench/results/`.
 
-Rewrite "Metrics" and "OpenTelemetry" in `docs/user/service-and-operations.md`, removing the
-statements that there are no histograms. In `docs/user/production-deployment-and-performance.md`, add
-a short "Finding a slow permission" procedure with example Prometheus queries, ending with
-`en-server explain` if plan 80 has landed. Record an ADR for the label and attribute rules.
+Update the OpenTelemetry section of `docs/user/service-and-operations.md`. Extend
+the slow-permission procedure in `docs/user/production-deployment-and-performance.md`
+with store spans and `en-server explain` if Plan 80 has landed. Extend Plan 83's
+metrics ADR with the span attribute rules.
 
 
 ## Concrete Steps
 
-From the repository root, inside the development shell. First, before any edit:
+From the repository root, inside the development shell. Preserve the
+ADR 11 binary from Plan 83. Record the candidate revision separately.
 
 ```bash
-en-server/loadbench/build-baseline.sh "$(git rev-parse HEAD)"
+test -x .dev/loadbench/en-server-baseline || en-server/loadbench/build-baseline.sh 09a7d6b
+test "$(cat .dev/loadbench/baseline.sha)" = "$(git rev-parse 09a7d6b)"
 ```
 
 During the work:
 
 ```bash
 cabal build en-server
+cabal test en-metrics-tests en-metrics-histogram-tests
 cabal test en-server-middleware-test en-server-config-tests en-server-tenant-tests
 just loadbench-smoke
 nix fmt
 ```
 
-For the gate, copy the finished candidate binary to a fixed path first, so a rebuild cannot replace
-it during the run, then:
+With telemetry disabled, compare fixed copies of the final executable and load generator.
 
 ```bash
-cp "$(cabal list-bin en-server:exe:en-server)" .dev/loadbench/en-server-candidate
-just loadbench-ab .dev/loadbench/en-server-baseline .dev/loadbench/en-server-candidate
+base=.dev/loadbench/en-server-baseline
+candidate=.dev/loadbench/en-server-plan81
+bench=.dev/loadbench/en-server-loadbench-plan81
+out=en-server/loadbench/results/store-tracing
+cp "$(cabal list-bin en-server:exe:en-server)" "$candidate"
+cp "$(cabal list-bin en-server:exe:en-server-loadbench)" "$bench"
+"$bench" ab --baseline "$base" --candidate "$candidate" --rounds 3 --json "$out-paired.json"
+"$bench" ab --baseline "$base" --candidate "$candidate" --rounds 3 --candidate-tenants 2 --json "$out-tenants.json"
+"$bench" ab --baseline "$base" --candidate "$candidate" --rounds 3 --sequential --json "$out-sequential.json"
 ```
 
-ADR 11 records that a full gate takes about 20 minutes. Expect `RESULT: PASS`. ADR 11 also explains
-why `schema-read` must be judged by the sequential design.
+Expect both paired runs to report `RESULT: PASS`. Judge `schema-read` by its sequential
+row, which must pass. Shared limits obscure this route in the paired comparison.
 
 Inspect the output of a local server with:
 
@@ -249,17 +242,21 @@ Use the trailers `MasterPlan:`, `ExecPlan:` and
 ## Idempotence and Recovery
 
 Metrics are in memory and reset on restart. The benchmark creates and removes its own temporary
-databases, so it can be rerun. Each milestone can be reverted on its own. If the gate fails for
-Milestone 2 only, Milestones 1 and 3 can ship while it is reworked.
+databases, so it can be rerun. If tracing regresses performance, revert the tracing changes while retaining
+the independently verified Plan 83 metrics.
 
 
 ## Interfaces and Dependencies
 
-No prerequisite plan. `en-server` already depends on `hs-opentelemetry-api` 1.0, whose
+[Plan 83](83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) must be
+complete before this work starts. `en-server` already depends on `hs-opentelemetry-api` 1.0, whose
 `OpenTelemetry.Trace.Core` provides `inSpan''`, `addAttribute` and `makeTracer`. Confirm the versions
 and signatures in the source located by `mori registry show iand675/hs-opentelemetry --full`.
 
-The metric names, labels and buckets above are the contract other tools rely on, including
+The metric names, labels and buckets in Plan 83 are the contract other tools rely on, including
 `mori://shinzui/en-ui`, which reads `/metrics` for its health page, and
 `mori://shinzui/kikan-en/okf/improvement-requests/concepts/IR-14`, which asks a second host to serve
 the same families.
+
+**Revision note (2026-12-26).** Plan 83 now provides the metrics for IR-3. Keep the tracing
+integration and its final performance proof here.

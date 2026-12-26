@@ -10,6 +10,12 @@ provenance:
     model: "claude-opus-5-6"
     harness: "claude-code"
     at: 2026-12-25T22:39:11Z
+  revisions:
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-26T05:03:25Z
+      mode: "update"
+      note: "Schedule the shared metrics library before standalone tracing for IR-3"
 ---
 
 # Make en decisions explainable and measurable
@@ -58,12 +64,14 @@ with subject and object identifiers; explaining `lookup`; per-permission attribu
 The work divides by the question it answers. Explanation is one capability with two layers: an
 engine function any embedding application can call (EP-1), and the surfaces that expose it (EP-2).
 They are separate because EP-1 carries the correctness risk and is provable in `en-core` with
-no server, while EP-2 is wire contract, client and command line. Measurement (EP-3) concerns only
-the standalone host. The structured schema (EP-4) is a small independent read.
+no server, while EP-2 is wire contract, client and command line. The structured
+schema (EP-4) is a small independent read.
 
-Metrics and tracing were considered as two plans. They were merged because both wrap the same
-operations in `en-server/app/Tenant.hs` and both change the request path, so they share one
-performance gate.
+[Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
+delivers the optional metrics library and its adoption by the standalone server for
+[IR-3](../improvement-requests/publish-the-metrics-code-as-a-library-other-hosts-can-use.md).
+It is a standalone prerequisite. EP-3 verifies the measurements and adds tracing in
+the standalone host. Each change to the request path gets its own performance comparison.
 
 Three design decisions shape the children:
 
@@ -78,7 +86,9 @@ Three design decisions shape the children:
    effects and `budget` reaches that host with a dependency update and no wiring.
 3. **Telemetry remains the host's responsibility**, as
    [ADR 5](../adr/0005-telemetry-configuration-and-provider-lifetimes-belong-to-the-standalone-host.md)
-   decided. Libraries gain no tracer and no metrics registry.
+   decided. An optional `en-metrics` package provides explicit registries.
+   Hosts create and own them. No library installs a global registry or tracer, and
+   `en-core`, `en-postgres` and `en-servant` gain no instrumentation dependency.
 
 Other relevant decisions:
 
@@ -102,22 +112,19 @@ The console-side decisions that motivated this work are
 |---|-------|------|-----------|-----------|--------|
 | 1 | Explain a check decision in the engine | [docs/plans/79](../plans/79-explain-a-check-decision-in-the-engine.md) | None | None | Not Started |
 | 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | Not Started |
-| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | None | EP-2 | Not Started |
+| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) | EP-2 | Blocked |
 | 4 | Serve the active schema as a structured model | [docs/plans/82](../plans/82-serve-the-active-schema-as-a-structured-model.md) | None | None | Not Started |
 
 
 ## Dependency Graph
 
 EP-2 needs EP-1 complete: it serializes EP-1's `Explanation` type and prints it with EP-1's text
-renderer. No other hard dependency exists.
+renderer. EP-3 requires completion of Plan 83, including the shared operation wrapper,
+server integration and ADR 11 comparison. Plan 83 can
+start immediately. EP-4 can be done at any time.
 
-EP-3 benefits from EP-2 landing first only because the new route then already exists when the
-metric path labels are completed. If EP-3 lands first, EP-2 adds its own label (see Integration
-Points). EP-4 can be done at any time.
-
-The recommended order is EP-1, EP-2, EP-4, EP-3. The first two answer the most important
-question, and a readable command-line explanation tests the design before any console is
-built on it. EP-3 goes last because its performance gate should measure the final request path.
+The recommended child order is EP-1, EP-2, EP-4, EP-3. EP-2 lets EP-3 verify the new
+route in its final integration run. EP-3 can proceed without EP-2 once Plan 83 passes.
 
 
 ## Integration Points
@@ -133,28 +140,30 @@ the expectations in `en-servant/test/Main.hs` and the Hurl suite. The changes ar
 Whichever plan lands second regenerates the OpenAPI document with `just openapi` rather than
 merging it by hand.
 
-**Metric path labels.** `knownPaths` in `en-server/app/Metrics.hs` is a hand-written set. EP-3 owns
-it and adds a test that every route in the served API has a label. Until EP-3 lands, EP-2
-adds `explain-check` itself. EP-4's route is under `schema`, which EP-3 adds.
+**Metric path labels.** EP-2 adds `explain-check` to `knownPaths` wherever it lives
+when the route lands. Plan 83 moves that set from `en-server/app/Metrics.hs` to
+`en-metrics/src/En/Metrics.hs`, covers all OpenAPI paths in a consumer test and
+adds the `schema` group that covers EP-4.
 
-**The performance gate.** Only EP-3 changes the path of existing requests, and it owns the A/B run.
-EP-2 and EP-4 add routes and run `just loadbench-smoke`.
+**The performance gate.** Plan 83 and EP-3 each compare their final executable against
+the preserved ADR 11 baseline. EP-2 and EP-4 add routes and run `just loadbench-smoke`.
 
 **Downstream consumers.** `mori://shinzui/kikan-en` mounts `EnAPI`, so its served API and generated
-OpenAPI document gain the new routes when it updates En. It runs its own host rather than
-`en-server` and serves no `/metrics`, so EP-3 does not reach it.
-`mori://shinzui/kikan-en/okf/improvement-requests/concepts/IR-14` asks it to adopt EP-3's metric names.
-EP-3's code lives in the `en-server` executable; if Kikan-En asks for a shared library instead, decide
-that before EP-3 starts. `mori://shinzui/en-ts-client` is
+OpenAPI document gain the new routes when it updates En. Its host will adopt the shared
+library separately under
+`mori://shinzui/kikan-en/plans/17-serve-prometheus-metrics-by-route-and-permission`
+for `mori://shinzui/kikan-en/okf/improvement-requests/concepts/IR-14`. `mori://shinzui/en-ts-client` is
 generated from a pinned En commit. Updating those repositories is follow-up work there.
 
 **ADRs expected.** EP-1 records that explanation is a separate diagnostic evaluation which never
-alters the check path. EP-3 records which labels En's metrics and spans may carry.
+alters the check path. Plan 83 records metric labels and registry ownership.
+EP-3 extends that decision with the span attributes.
 
 
 ## Progress
 
-Planned on 2026-12-25. No child plan has started. EP-1, EP-3 and EP-4 are ready.
+Planned on 2026-12-25. No child plan has started. EP-1 and EP-4 are ready.
+EP-2 awaits EP-1. EP-3 awaits the independent Plan 83.
 
 - [ ] Integration gate: against one running `en-server`, a denied check is explained over HTTP
       and by `en-server explain` with the same decision and the same tree; the explained
@@ -174,6 +183,9 @@ Planned on 2026-12-25. No child plan has started. EP-1, EP-3 and EP-4 are ready.
 
 ## Decision Log
 
+- Decision: Move metrics delivery to Plan 83 before EP-3.
+  Rationale: IR-3 requires two hosts to use the same implementation from the first histogram.
+  Date: 2026-12-26
 - Decision: Build the provider side in En before building the console.
   Rationale: a console over today's API could show who has access but not why someone was
   refused, and could show only mean latency from `/metrics`. Those are the console's two main purposes.
@@ -192,3 +204,5 @@ Planned on 2026-12-25. No child plan has started. EP-1, EP-3 and EP-4 are ready.
 ## Outcomes & Retrospective
 
 (To be filled during and after implementation.)
+
+**Revision note (2026-12-26).** Separated shared metrics from standalone tracing to accommodate IR-3.

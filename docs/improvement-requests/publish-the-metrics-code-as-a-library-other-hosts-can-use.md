@@ -9,6 +9,7 @@ generated:
   at: "2026-12-26T04:46:58Z"
 requestId: IR-3
 status: proposed
+targetPlan: docs/plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md
 origin: mori://shinzui/kikan-en
 originPlan: mori://shinzui/kikan-en/plans/17-serve-prometheus-metrics-by-route-and-permission
 acceptanceCriteria:
