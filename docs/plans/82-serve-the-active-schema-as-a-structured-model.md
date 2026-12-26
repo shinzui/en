@@ -65,8 +65,10 @@ passed all seven workloads with zero errors. Throughput ranged from −0.7% for
 cached checks to +2.5% for writes. The first corrected two-tenant run stopped
 before measuring round two because the reference failed to bind its port.
 [Startup failure](../../en-server/loadbench/results/mp13-schema-tenants-bind-failure.txt)
-The sequential comparison started. A two-tenant retry with the same frozen
-binaries and settings is queued after it.
+The [sequential comparison](../../en-server/loadbench/results/mp13-schema-sequential.json)
+then passed all seven workloads with zero errors. The required `schema-read`
+row recorded +4.7% throughput, 9.9% throughput spread and −1.1% p99 latency.
+The two-tenant retry is using the same frozen binaries and settings.
 
 
 ## Surprises & Discoveries
@@ -98,8 +100,8 @@ databases when comparing against `09a7d6b`.
 
 The active model route, Haskell client and schema-reload tests work.
 [IR-4](../improvement-requests/stabilize-the-preserved-baseline-performance-gate.md)
-resolved the fixture issue tracked by FRIC-11. The corrected benchmark has
-passed its first comparison against the frozen candidate.
+resolved the fixture issue tracked by FRIC-11. The corrected benchmark passed
+the single-store and sequential comparisons against the frozen candidate.
 
 
 ## Context and Orientation
