@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+* **Update**: FRIC-9 resolved: Exercise the reporting with invalid fixture credentials and with deliberately constrained fixture pool acquisition.
+
+
 * **Addition**: FRIC-9 records slowdown tooling friction with mori://shinzui/en: The paired load benchmark loses store diagnostics on a failed request
 
 

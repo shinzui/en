@@ -67,7 +67,8 @@ HTTP round trip, OpenAPI conformance, middleware suite, example build and
 seven-workload smoke test passed. The tenant suite passed, including the two
 credential scopes and live HTTP-to-CLI parity. The fixed-binary A/B is running
 for the server from commit `d6a6bfa`. The frozen files are under `.dev/loadbench/mp13-explain/`
-with their SHA-256 digests. Against the later frozen schema candidate
+with their SHA-256 digests. In a detached fixture build, reverting the expand
+handler made the budget assertion fail with `ExpandExhaustedWire`. Against the later frozen schema candidate
 (`6f5852f`), the live explanation Hurl file passed. A wide diagnostic request
 took 62.3 ms wall time and returned a truncated tree with the grant. Its measured
 check took 26.5 ms in four store reads returning 2,001 rows.
@@ -79,7 +80,12 @@ check took 26.5 ms in four store reads returning 2,001 rows.
 stopped during round two after one write returned HTTP 503. The benchmark
 could not identify the failing binary or show its captured stderr. Track that
 diagnostic gap in [FRIC-9](../friction-log/9-the-paired-load-benchmark-loses-store-diagnostics-on-a-failed-request.md).
-The retry uses the same references, candidate and settings.
+[The retry](../../en-server/loadbench/results/mp13-explain-second-paired.txt)
+stopped during round two with a 503 on `check-last-key`. Both attempts used the
+same reference, candidate and settings. The load driver now identifies the
+failing side and prints recent captured server diagnostics after an error.
+Deliberately constrained fixture pool acquisition reproduced a 503 and confirmed
+that the driver reports the server's connection error.
 
 
 ## Decision Log

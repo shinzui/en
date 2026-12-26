@@ -6,12 +6,17 @@ generated:
   by: "codex-cli/gpt-6.2-sol"
   at: "2026-12-26T06:19:31Z"
 frictionId: FRIC-9
-status: logged
+status: "resolved"
 impact: slowdown
 kind: tooling
 origin: "mori://shinzui/en"
 affects: "mori://shinzui/en"
 plan: "docs/plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md"
+resolution: "The load driver now reports the failing side and captured store diagnostics before rejecting the comparison."
+amended:
+  - by: "codex-cli/gpt-6.2-sol"
+    at: "2026-12-26T06:37:44Z"
+    change: "Exercise the reporting with invalid fixture credentials and with deliberately constrained fixture pool acquisition."
 ---
 # The paired load benchmark loses store diagnostics on a failed request
 

@@ -310,15 +310,7 @@ measureRoundIn bench topology o binary overrides url = do
             Right () -> pure ()
             Left err -> die' ("workload " <> Text.unpack (name w) <> " does not measure what it claims: " <> Text.unpack err)
         result <- runWorkload settings target' w
-        when (errors result > 0) $
-          die'
-            ( "workload "
-                <> Text.unpack (name w)
-                <> " had "
-                <> show (errors result)
-                <> " failed request(s); the round is invalid. First error: "
-                <> Text.unpack (fromMaybe "" (firstError result))
-            )
+        requireSuccessfulWorkload binary running result
         pure result
   let order = Map.fromList (zip (map name workloads) [0 :: Int ..])
   pure (sortOn (\r -> Map.findWithDefault 0 r.workload order) (concat measured))
@@ -429,22 +421,33 @@ measurePairedRound bench o base cand = do
               [ LoadGroup {label = which, groupWorkload = w, target = target', groupThreads = threads settings}
               | (which, target') <- zip ["baseline", "candidate"] targets
               ]
-          forM_ results \result ->
-            when (errors result > 0) $
-              die'
-                ( "workload "
-                    <> Text.unpack (name w)
-                    <> " had "
-                    <> show (errors result)
-                    <> " failed request(s); the round is invalid. First error: "
-                    <> Text.unpack (fromMaybe "" (firstError result))
-                )
           case results of
-            [baseResult, candResult] -> pure (baseResult, candResult)
+            [baseResult, candResult] -> do
+              requireSuccessfulWorkload "baseline" baseRunning baseResult
+              requireSuccessfulWorkload "candidate" candRunning candResult
+              pure (baseResult, candResult)
             _ -> die' "runGroups returned the wrong number of results"
   let order = Map.fromList (zip (map name workloads) [0 :: Int ..])
       sorted = sortOn (\(b, _) -> Map.findWithDefault 0 b.workload order) (concat measured)
   pure (map fst sorted, map snd sorted)
+
+-- | The client-facing problem is sanitized. Keep the failed side and a bounded
+-- sample of its diagnostics so an invalid run can be investigated.
+requireSuccessfulWorkload :: String -> RunningServer -> WorkloadResult -> IO ()
+requireSuccessfulWorkload side running result =
+  when (errors result > 0) do
+    output <- capturedLines running
+    let diagnostics = reverse (take 8 (reverse (filter (Text.isPrefixOf "stderr: en: ") output)))
+    die'
+      ( side
+          <> " workload "
+          <> Text.unpack result.workload
+          <> " had "
+          <> show (errors result)
+          <> " failed request(s); the round is invalid. First error: "
+          <> Text.unpack (fromMaybe "" (firstError result))
+          <> concatMap (("\n" <>) . Text.unpack) diagnostics
+      )
 
 abPaired :: Options -> IO ()
 abPaired o = do
