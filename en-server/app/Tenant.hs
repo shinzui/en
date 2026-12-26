@@ -78,6 +78,7 @@ import En.Effect.TupleStore qualified as TupleStore
 import En.Error (EnError)
 import En.Lookup qualified as Lookup
 import En.LookupSubjects qualified as LookupSubjects
+import En.Metrics (Metrics, Source (..), instrumentEnv, metricsMiddleware, metricsRoute, newMetrics, scrapeRoute)
 import En.Postgres.Database (Database, runDatabasePool, runSession)
 import En.Postgres.Datastore (resolveDatastoreIdSession)
 import En.Postgres.GrantGeneration qualified as GrantGeneration
@@ -104,7 +105,6 @@ import Hasql.Session (Session)
 import Hasql.Session qualified as Session
 import Hasql.Statement qualified as Statement
 import Maintenance (runMaintenanceLoop)
-import Metrics (Metrics, Source (..), metricsMiddleware, metricsRoute, newMetrics, scrapeRoute)
 import Middleware (rateLimitMiddleware)
 import Network.Wai qualified as Wai
 import Observability (requestIdMiddleware, tenantSpanMiddleware)
@@ -303,11 +303,11 @@ missingIdentity err =
       <> migrationHint
 
 -- | Open one datastore and build everything a request against it needs.
-buildStack :: SharedConfig -> Maybe TenantName -> TenantConfig -> IO TenantStack
-buildStack shared name tenantConfig = do
+buildStack :: SharedConfig -> Metrics -> Maybe TenantName -> TenantConfig -> IO TenantStack
+buildStack shared metrics name tenantConfig = do
   OpenedStore {loadedSchema, pool, consistency} <-
     openStore (toStdout . (prefixFor name <>)) (tenantConfig ^. #store)
-  buildRuntime shared name tenantConfig loadedSchema pool consistency
+  buildRuntime shared metrics name tenantConfig loadedSchema pool consistency
 
 -- | Every middleware between authentication and a servant application, outermost first:
 -- rate limiter, request id, the request logger (with whatever identity the caller adds),
@@ -328,9 +328,8 @@ newServingChain shared logger metrics route = do
 -- | Legacy mode's application: the one stack's servant application inside the serving
 -- chain, with its own metrics registry and a request logger that adds no identity. This
 -- is the request path en-server has always had.
-legacyApplication :: SharedConfig -> Wai.Middleware -> TenantStack -> IO Wai.Application
-legacyApplication shared requestLogger stack = do
-  metrics <- newMetrics
+legacyApplication :: SharedConfig -> Wai.Middleware -> Metrics -> TenantStack -> IO Wai.Application
+legacyApplication shared requestLogger metrics stack = do
   chain <- newServingChain shared requestLogger metrics (metricsRoute metrics (stack ^. #caches))
   pure (chain (stack ^. #servantApplication))
 
@@ -341,13 +340,14 @@ prefixFor = maybe "" (\(TenantName tenant) -> "[tenant " <> tenant <> "] ")
 -- | Everything a request needs, over a store that is already open and identified.
 buildRuntime ::
   SharedConfig ->
+  Metrics ->
   Maybe TenantName ->
   TenantConfig ->
   LoadedSchema ->
   Pool.Pool ->
   ConsistencyConfig ->
   IO TenantStack
-buildRuntime shared name tenantConfig loadedSchema pool config = do
+buildRuntime shared metrics name tenantConfig loadedSchema pool config = do
   let logPrefix = prefixFor name
       storeConfig = tenantConfig ^. #store
   loadedAt <- getCurrentTime
@@ -508,7 +508,7 @@ buildRuntime shared name tenantConfig loadedSchema pool config = do
         readinessProbe,
         -- Serves `appWithOpenApi`, not `app`: the former adds GET /v1/openapi.json and the
         -- ErrorFormatters that make body-parse and 404 errors speak the error envelope.
-        servantApplication = appWithOpenApiProbes serverEnv livenessProbe readinessProbe,
+        servantApplication = appWithOpenApiProbes (instrumentEnv metrics serverEnv) livenessProbe readinessProbe,
         caches =
           [ ("tuple_read", cacheStats tupleReadCache),
             ("decision", cacheStats decisionCache)
@@ -564,9 +564,10 @@ openSlot shared requestLogger name tenantConfig = do
       say = toStdout . (prefix <>)
       TenantName tenant = name
   schema <- loadStoreSchema say (tenantConfig ^. #store)
+  metrics <- newMetrics
   initial <-
     connectStore say (tenantConfig ^. #store) (pinFor name tenantConfig) schema >>= \case
-      Right (pool, consistency) -> Available <$> buildRuntime shared (Just name) tenantConfig schema pool consistency
+      Right (pool, consistency) -> Available <$> buildRuntime shared metrics (Just name) tenantConfig schema pool consistency
       Left (StoreMisconfigured message) -> configFailure (prefix <> message)
       Left (StoreUnavailable reason) -> do
         say ("UNAVAILABLE: " <> oneLine reason)
@@ -575,7 +576,6 @@ openSlot shared requestLogger name tenantConfig = do
   serving <- newIORef case initial of
     Available _ -> True
     Unavailable {} -> False
-  metrics <- newMetrics
   let unserved =
         TenantSlot
           { name,
@@ -640,7 +640,7 @@ runSlot shared slots slot =
                 )
               next
             Nothing -> do
-              stack <- buildRuntime shared (Just (slot ^. #name)) tenantConfig (slot ^. #loadedSchema) pool consistency
+              stack <- buildRuntime shared (slot ^. #metrics) (Just (slot ^. #name)) tenantConfig (slot ^. #loadedSchema) pool consistency
               atomicWriteIORef (slot ^. #serving) True
               atomicWriteIORef (slot ^. #state) (Available stack)
               slotSay slot "AVAILABLE"

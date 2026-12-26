@@ -12,6 +12,7 @@ stability: experimental
 since: unreleased
 packages:
   - en-server
+  - en-metrics
 interface:
   - en-server serve
 requires:
@@ -25,8 +26,8 @@ evidence:
     resource: en-server/app/Middleware.hs
     proves: "Constant-time API-key authentication from `Authorization: Bearer` or `X-En-Api-Key`, read-only keys rejected on write routes, exempt probe paths, and a token-bucket rate limiter keyed by caller."
   - kind: module
-    resource: en-server/app/Metrics.hs
-    proves: A Prometheus endpoint publishing per-path/per-status request counts and latency totals plus cache statistics.
+    resource: en-metrics/src/En/Metrics.hs
+    proves: A Prometheus endpoint publishing request counts, HTTP and permission latency histograms, engine outcomes and live cache statistics.
   - kind: test
     resource: en-server/test/TenantSpec.hs
     proves: "Two tenants in one process, each selected by its API key, cannot read, write, validate against or invalidate each other's state, and one tenant's storage fault leaves the other serving; the guide's two-tenant example starts and is isolated."

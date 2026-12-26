@@ -10,7 +10,7 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
 import En.Cache (CacheStats (..))
-import Metrics
+import En.Metrics
 import Middleware
 import Network.HTTP.Types (hAuthorization, hWWWAuthenticate, methodGet, methodPost, status200, status401, status403)
 import Network.Wai (Application, Request, Response, defaultRequest, pathInfo, rawPathInfo, requestHeaders, requestMethod, responseHeaders, responseLBS, responseStatus, responseToStream)

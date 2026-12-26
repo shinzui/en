@@ -56,6 +56,18 @@ in  Schema.Project::{
         , dependencies = [ Schema.Dependency.ByName "en-core" ]
         }
       , Schema.Package::{
+        , name = "en-metrics"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.Haskell
+        , path = Some "en-metrics"
+        , description = Some
+            "Optional host-owned Prometheus metrics and authorization operation histograms"
+        , dependencies =
+          [ Schema.Dependency.ByName "en-core"
+          , Schema.Dependency.ByName "en-servant"
+          ]
+        }
+      , Schema.Package::{
         , name = "en-server"
         , type = Schema.PackageType.Application
         , language = Schema.Language.Haskell
@@ -67,6 +79,7 @@ in  Schema.Project::{
           [ Schema.Dependency.ByName "en-core"
           , Schema.Dependency.ByName "en-postgres"
           , Schema.Dependency.ByName "en-migrations"
+          , Schema.Dependency.ByName "en-metrics"
           , Schema.Dependency.ByName "en-servant"
           ]
         }

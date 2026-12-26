@@ -39,7 +39,6 @@ executable en-server
   other-modules:
     Config
     Maintenance
-    Metrics
     Middleware
     Observability
     Telemetry
@@ -61,6 +60,7 @@ executable en-server
     effectful-core,
     en-biscuit,
     en-core,
+    en-metrics,
     en-postgres,
     en-servant,
     generic-lens >=2.2 && <2.4,
@@ -140,7 +140,6 @@ test-suite en-server-middleware-test
 
   main-is: MiddlewareSpec.hs
   other-modules:
-    Metrics
     Middleware
     Observability
 
@@ -150,6 +149,7 @@ test-suite en-server-middleware-test
     bytestring,
     containers,
     en-core,
+    en-metrics,
     en-servant,
     generic-lens,
     hs-opentelemetry-api >=1.0 && <1.1,

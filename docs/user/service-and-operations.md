@@ -624,8 +624,8 @@ existing Prometheus `/metrics` endpoint enabled.
 
 ### Metrics
 
-`GET /metrics` serves the Prometheus text exposition format. It is **not** exempt
-from authentication: give the scraper a read-only key.
+`GET /metrics` serves the Prometheus text exposition format. Give the
+standalone server's scraper a read-only API key.
 
 ```shell
 curl -sS -H "Authorization: Bearer $EN_API_KEY" localhost:8080/metrics
@@ -634,29 +634,58 @@ curl -sS -H "Authorization: Bearer $EN_API_KEY" localhost:8080/metrics
 | Metric | Type | Labels |
 | --- | --- | --- |
 | `en_http_requests_total` | counter | `path`, `status` |
-| `en_http_request_duration_seconds_sum` | counter | `path`, `status` |
-| `en_http_request_duration_seconds_count` | counter | `path`, `status` |
+| `en_http_request_duration_seconds` | histogram | `path`, `status` |
+| `en_engine_duration_seconds` | histogram | `operation`, `object_type`, `permission` |
+| `en_engine_results_total` | counter | `operation`, `object_type`, `permission`, `result` |
 | `en_cache_hits_total` | counter | `cache` |
 | `en_cache_misses_total` | counter | `cache` |
 | `en_cache_inserts_total` | counter | `cache` |
 | `en_cache_evictions_total` | counter | `cache` |
 
-`path` is the route below the version prefix (`check`, `batch-check`, `lookup`,
-`expand`, `relationships`, `openapi.json`, `healthz`, `readyz`, `metrics`), or
-`other` for anything unrecognized — so a caller cannot mint unbounded time series
-by requesting random paths. `status` is the status class (`2xx`, `4xx`, `5xx`).
-`cache` is `decision` or `tuple_read`; both report zeros while the corresponding
-cache is disabled.
+Histogram buckets add an `le` label to the base labels. The existing HTTP
+`_sum` and `_count` samples are still available for mean latency. Calculate
+p50, p95 and p99 from the rate of the cumulative buckets.
 
-Divide `..._duration_seconds_sum` by `..._duration_seconds_count` for mean latency.
-There are no histograms, so there are no quantiles; if you need them, the counters
-are cheap to replace with `prometheus-client`.
+`path` groups known routes by their first segment below `/v1`. Both schema
+endpoints use `schema`, probes use `health`, and anything unrecognized uses
+`other`. `lookup-subjects`, `watch`, `grants` and `schema` now have their
+own groups. `status` is the HTTP status class, such as `2xx` or `5xx`.
 
-In tenant mode every sample carries a `tenant` label, a tenant's key sees only its own
-tenant, and `en_tenant_available` reports each tenant; see "Serving several tenants".
+Engine metrics measure a single `check`, `lookup` or `lookup_subjects`
+invocation, including cache hits. A grant contributes a check. Batch checks
+contribute HTTP measurements. Undefined schema pairs use `unknown` for both
+`object_type` and `permission`. A check result is `allowed`, `denied`,
+`conditional` or `error`. A lookup result is `ok` or `error`.
 
-All counters are in-process and reset when the process restarts, which is what
-Prometheus expects. They are per-replica: aggregate across replicas at query time.
+In tenant mode every sample adds a `tenant` label. Each tenant key sees its own
+registry. The operator scrape includes all tenants and their
+`en_tenant_available` gauges. Registries are in-process and reset on restart.
+The cache counters are read live at scrape time.
+
+Hosts embedding En can allocate one registry from `en-metrics` and share it
+across listeners. Wrap the existing environment at the point where the host
+builds its En application. For example, with `authorizeHost`, `cacheReaders`,
+`env` and `hostApplication` supplied by the host:
+
+```haskell
+import En.Metrics
+import En.Servant.API (app)
+import Network.Wai (pathInfo)
+
+registry <- newMetrics
+let classify request
+      | pathInfo request == ["v1", "admin", "checks"] = Just "admin/checks"
+      | otherwise = Nothing
+    instrumentedEn = app (instrumentEnv registry env)
+    observe = metricsMiddlewareWith registry classify
+    scrape = authorizeHost . metricsRoute registry cacheReaders
+    enListener = observe (scrape instrumentedEn)
+    hostListener = observe (scrape hostApplication)
+```
+
+Use route labels from a fixed table. Both listeners share the same request
+counts and engine measurements. The host's authorization middleware controls
+who can scrape.
 
 ### Background maintenance
 

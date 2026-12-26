@@ -27,6 +27,7 @@ import En.Effect.TupleStore (PageState (..), StoreCursor, TuplePage (..), TupleS
 import En.Effect.TupleStore qualified as TupleStore
 import En.Error (EnError (..))
 import En.Explain qualified as Explain
+import En.Metrics (newMetrics, scrapeResponse)
 import En.Postgres.Database (Database, runDatabasePool)
 import En.Postgres.Revision (ConsistencyConfig (..), runConsistencyStorePostgres)
 import En.Postgres.TupleStore (runTupleStorePostgres)
@@ -40,7 +41,6 @@ import En.Servant.OpenApi (probesApplication, servedProxy)
 import En.Tuple (CaveatContext, ObjectRef, Subject, Tuple)
 import Hasql.Pool qualified as Pool
 import Maintenance (describeMaintenance, runMaintenanceLoop)
-import Metrics (scrapeResponse)
 import Middleware (ApiKey (..), AuthConfig (..), TenantRoute (..), authMiddleware, describeRateLimit, scrapeOnly, tenantAuthMiddleware)
 import Network.Wai qualified as Wai
 import Network.Wai.Handler.Warp qualified as Warp
@@ -263,10 +263,11 @@ runServe serverConfig = do
   -- One logger for the process: its lock serializes writes to the one stdout.
   requestLogger <- newRequestLogger
   case serverConfig ^. #tenancy of
-    SingleStore tenantConfig ->
-      bracket (buildStack shared Nothing tenantConfig) releaseStack \stack ->
+    SingleStore tenantConfig -> do
+      metrics <- newMetrics
+      bracket (buildStack shared metrics Nothing tenantConfig) releaseStack \stack ->
         withTelemetry (shared ^. #telemetry) \(tracerProvider, otelMiddleware) -> do
-          application <- legacyApplication shared (requestLogger Nothing) stack
+          application <- legacyApplication shared (requestLogger Nothing) metrics stack
           printServingLines shared stack (tenantConfig ^. #biscuit)
           installReloadHandler [stack]
           let servantTelemetryMiddleware =

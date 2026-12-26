@@ -11,6 +11,7 @@ let
     "en-client"
     "en-example"
     "en-server"
+    "en-metrics"
   ];
 in
 final: _prev:

@@ -205,13 +205,14 @@ EP-3 extends that decision with the span attributes.
 ## Progress
 
 EP-1 is complete. EP-2 passed the functional suites and is running its
-performance gate against the frozen server. EP-4 is in progress. EP-3 awaits
-the independent Plan 83.
+performance gate against a frozen server. EP-4 passed its functional suites
+and awaits its performance gate. Plan 83 passed the metrics and server suites
+and awaits its performance gate. EP-3 remains blocked on Plan 83.
 
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
       telemetry configurations after all routes and instrumentation land.
-- [ ] Integration gate: against one running `en-server`, a denied check is explained over HTTP
+- [x] Integration gate: against one running `en-server`, a denied check is explained over HTTP
       and by `en-server explain` with the same decision and the same tree; the explained
       permission appears in the per-permission metrics after an ordinary check of it; and
       every relation the explanation names is present in `GET /v1/schema/model`.
@@ -253,7 +254,11 @@ the independent Plan 83.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The frozen metrics candidate passed the live functional integration gate. The
+HTTP request and offline CLI returned the same denied decision and identical
+tree, the structured model included all 334 relation references from the tree,
+and an ordinary check produced the corresponding denied result and duration
+bucket for `space/view`. The final performance comparison is still open.
 
 **Revision note (2026-12-26).** Separated shared metrics from standalone tracing to accommodate IR-3.
 

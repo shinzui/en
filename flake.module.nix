@@ -11,6 +11,7 @@
         "en-client"
         "en-example"
         "en-server"
+        "en-metrics"
       ];
 
       sharedExtension = inputs.haskell-nix.lib.mkChannelExtension {

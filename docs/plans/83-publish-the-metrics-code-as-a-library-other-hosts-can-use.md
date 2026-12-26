@@ -16,6 +16,11 @@ provenance:
       at: 2026-12-26T05:50:15Z
       mode: "update"
       note: "Verify cache hits and measure default histogram overhead with recording active"
+    - model: "gpt-6.2-sol"
+      harness: "codex-cli"
+      at: 2026-12-26T06:21:32Z
+      mode: "implement"
+      note: "Implement shared metrics, standalone adoption and acceptance tests"
 ---
 
 # Publish the metrics code as a library other hosts can use
@@ -43,16 +48,27 @@ consumer, external uploads, tracing and new metrics beyond Plan 81 are outside t
 
 ## Progress
 
-- [ ] Milestone 1. An independent consumer can share or isolate registries, label requests and scrape live cache counters without a credential.
-- [ ] Milestone 2. HTTP and engine measurements share one histogram implementation, and wrapping an existing environment preserves results and errors.
-- [ ] Milestone 3. The standalone server uses the library exclusively and preserves authentication, tenant isolation and recovery.
+- [x] Milestone 1. An independent consumer can share or isolate registries, label requests and scrape live cache counters without a credential.
+- [x] Milestone 2. HTTP and engine measurements share one histogram implementation, and wrapping an existing environment preserves results and errors.
+- [x] Milestone 3. The standalone server uses the library exclusively and preserves authentication, tenant isolation and recovery.
 - [ ] Milestone 4. The final server passes the preserved-baseline comparison and hosts can reproduce the documented integration.
+
+Both library suites, the Servant and three server suites, and the standalone
+smoke run passed. The standalone server uses the shared package. Preserve the
+frozen candidate and driver under `.dev/loadbench/mp13-metrics/`. ADR 11's paired
+and sequential comparisons are still required.
 
 
 ## Surprises & Discoveries
 
 
 ## Decision Log
+
+- Decision: Use separate atomic maps for HTTP and engine observations. Store
+  an engine operation's histogram and result counts together in its map entry.
+  Rationale: Scraping can observe matching engine counts, while HTTP completion
+  does not contend on the engine map.
+  Date: 2026-12-26
 
 - Decision: Implement the metrics portions of Plan 81 in the optional library first.
   Rationale: Both hosts need the same measurements. Plan 81 can reuse the label
@@ -65,6 +81,13 @@ consumer, external uploads, tracing and new metrics beyond Plan 81 are outside t
 
 
 ## Outcomes & Retrospective
+
+The shared renderer emits both histogram families on an OpenTelemetry-disabled
+server. The tenant tests prove that the scrape follows the authenticated
+registry, keeps its pre-recovery HTTP samples, and records engine measurements
+after recovery. The public suite verified identical store reads with and without
+the wrapper, including a cache hit. [ADR 15](../adr/0015-metric-registries-belong-to-the-host.md)
+records registry ownership and label rules.
 
 
 ## Context and Orientation

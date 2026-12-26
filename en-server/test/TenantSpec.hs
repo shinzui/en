@@ -798,9 +798,11 @@ metricsScopeTest = testCaseSteps "a tenant's key scrapes its tenant, the operato
 
     step "calling only beta leaves alpha's counters unchanged"
     before <- requestCounts a
+    engineBefore <- filter ("en_engine_" `Text.isPrefixOf`) <$> scrapeLines a
     _ <- replicateM 3 (check b fullyConsistent ("team", "t1", "membership", "bob") >>= expectStatus 200)
     after <- requestCounts a
     assertEqual "alpha's request counters" before after
+    assertEqual "alpha's engine measurements" engineBefore =<< (filter ("en_engine_" `Text.isPrefixOf`) <$> scrapeLines a)
 
     step "the operator's scrape has both tenants, each family declared once"
     opsScrape <- scrapeLines ops
@@ -810,6 +812,15 @@ metricsScopeTest = testCaseSteps "a tenant's key scrapes its tenant, the operato
     forM_ ["alpha", "beta"] \tenant -> do
       assertBool (Text.unpack tenant <> "'s check") (any (("en_http_requests_total{path=\"check\",status=\"2xx\",tenant=\"" <> tenant <> "\"}") `Text.isPrefixOf`) opsScrape)
       assertBool (Text.unpack tenant <> "'s gauge") (("en_tenant_available{tenant=\"" <> tenant <> "\"} 1") `elem` opsScrape)
+      let labels = "operation=\"check\",object_type=\"team\",permission=\"membership\""
+          suffix = ",tenant=\"" <> tenant <> "\"} "
+          expected = if tenant == "alpha" then "1" else "4"
+      assertBool "tenant histogram infinity bucket" $
+        ("en_engine_duration_seconds_bucket{" <> labels <> ",le=\"+Inf\"" <> suffix <> expected) `elem` opsScrape
+      assertBool "tenant histogram count" $
+        ("en_engine_duration_seconds_count{" <> labels <> suffix <> expected) `elem` opsScrape
+      assertBool "tenant check result" $
+        ("en_engine_results_total{" <> labels <> ",result=\"denied\"" <> suffix <> expected) `elem` opsScrape
 
     step "the operator's key may call nothing else"
     check ops fullyConsistent ("team", "t1", "membership", "ann") >>= expectProblem 403 "permission_denied"
@@ -862,6 +873,15 @@ unavailableAtStartupObservedTest = testCaseSteps "a tenant unavailable from star
       alphaScrape <- scrapeLines a
       assertBool "the 503 is counted" ("en_http_requests_total{path=\"check\",status=\"5xx\",tenant=\"alpha\"} 1" `elem` alphaScrape)
       assertBool "the gauge is 0" ("en_tenant_available{tenant=\"alpha\"} 0" `elem` alphaScrape)
+      assertBool "the pre-engine 503 has no engine sample" (not (any ("en_engine_results_total{" `Text.isPrefixOf`) alphaScrape))
+      setDatabaseAccepting (alphaPostgres fixture) "en_alpha" True
+      awaitCondition 30 "alpha to recover its stack" $
+        elem "en_tenant_available{tenant=\"alpha\"} 1" <$> scrapeLines a
+      _ <- check a fullyConsistent ("team", "t1", "membership", "ann") >>= expectStatus 200
+      recovered <- scrapeLines a
+      assertBool "the original 503 count survives recovery" ("en_http_requests_total{path=\"check\",status=\"5xx\",tenant=\"alpha\"} 1" `elem` recovered)
+      assertBool "a recovered engine uses the original registry" $
+        "en_engine_results_total{operation=\"check\",object_type=\"team\",permission=\"membership\",result=\"denied\",tenant=\"alpha\"} 1" `elem` recovered
 
 -- | Without @EN_TENANTS@ the request log line has exactly today's fields and @/metrics@
 -- exactly today's families, with no tenant label.
@@ -889,14 +909,22 @@ legacyObservabilityTest = testCaseSteps "legacy mode logs and exposes exactly wh
       assertEqual
         "metric families"
         [ "# TYPE en_http_requests_total counter",
-          "# TYPE en_http_request_duration_seconds_sum counter",
-          "# TYPE en_http_request_duration_seconds_count counter",
+          "# TYPE en_http_request_duration_seconds histogram",
+          "# TYPE en_engine_duration_seconds histogram",
+          "# TYPE en_engine_results_total counter",
           "# TYPE en_cache_hits_total counter",
           "# TYPE en_cache_misses_total counter",
           "# TYPE en_cache_inserts_total counter",
           "# TYPE en_cache_evictions_total counter"
         ]
         (filter ("# TYPE " `Text.isPrefixOf`) scrape)
+      assertBool "existing duration sum sample" (any ("en_http_request_duration_seconds_sum{path=\"check\",status=\"2xx\"}" `Text.isPrefixOf`) scrape)
+      assertBool "existing duration count sample" ("en_http_request_duration_seconds_count{path=\"check\",status=\"2xx\"} 1" `elem` scrape)
+      requestWith (client {secret = ""}) [] "GET" "/metrics" Nothing >>= expectProblem 401 "unauthenticated"
+      (status, body) <- requestWith (client {secret = ""}) [("X-En-Api-Key", Text.encodeUtf8 (secret client))] "GET" "/metrics" Nothing
+      assertEqual "api-key header can scrape" 200 status
+      assertBool "api-key header reads the request histogram" $
+        "en_http_request_duration_seconds_bucket{path=\"check\",status=\"2xx\",le=\"+Inf\"} 1" `elem` Text.lines (Text.decodeUtf8 (LazyByteString.toStrict body))
       assertEqual "lines with a tenant label" [] (filter ("tenant=" `Text.isInfixOf`) scrape)
 
 -- | The one request log line whose user agent is the marker, waiting for it: the line is

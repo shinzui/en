@@ -1,0 +1,87 @@
+cabal-version: 3.0
+name: en-metrics
+version: 0.1.0.0
+synopsis: Host-owned Prometheus metrics for en
+description:
+  An optional library providing request and authorization engine metrics, with
+  host-owned registries and Prometheus text exposition.
+
+license: MIT
+author: Nadeem Bitar
+maintainer: nadeem@gmail.com
+category: Web, Monitoring, Authorization
+
+common shared
+  default-language: GHC2024
+  default-extensions:
+    BlockArguments
+    DeriveAnyClass
+    DuplicateRecordFields
+    OverloadedLabels
+    OverloadedStrings
+
+  ghc-options:
+    -Wall
+    -Wcompat
+    -Widentities
+    -Wincomplete-record-updates
+    -Wincomplete-uni-patterns
+    -Wpartial-fields
+    -Wredundant-constraints
+    -Werror=missing-fields
+
+library
+  import: shared
+  hs-source-dirs: src
+  exposed-modules: En.Metrics
+  other-modules: En.Metrics.Histogram
+  build-depends:
+    base >=4.19 && <5,
+    bytestring,
+    containers,
+    effectful-core,
+    en-core,
+    en-servant,
+    generic-lens,
+    http-types,
+    servant-health,
+    text,
+    wai,
+
+test-suite en-metrics-tests
+  import: shared
+  type: exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is: Main.hs
+  build-depends:
+    aeson,
+    base,
+    bytestring,
+    containers,
+    effectful-core,
+    en-core,
+    en-metrics,
+    en-servant,
+    generic-lens,
+    http-types,
+    tasty,
+    tasty-hunit,
+    text,
+    wai,
+    wai-extra,
+
+test-suite en-metrics-histogram-tests
+  import: shared
+  type: exitcode-stdio-1.0
+  hs-source-dirs:
+    test-histogram
+    src
+
+  main-is: Main.hs
+  other-modules: En.Metrics.Histogram
+  build-depends:
+    base,
+    containers,
+    tasty,
+    tasty-hunit,
+    text,

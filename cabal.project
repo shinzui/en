@@ -4,6 +4,7 @@ packages:
   en-migrations
   en-postgres
   en-servant
+  en-metrics
   en-server
   en-client
   en-example

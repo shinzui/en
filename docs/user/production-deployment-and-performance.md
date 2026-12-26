@@ -492,11 +492,22 @@ and shares subproblem work within the request. It does not yet use the
 cross-request decision cache directly. It still benefits from the optimized
 revision and tuple-read caches when those are enabled.
 
-If using embedded mode, cache ownership belongs to the host service. Be careful
-not to create subtly different cache semantics in every caller. The library
-exposes cache statistics for embedded instrumentation; the standalone server
-currently logs cache configuration at startup but does not expose a metrics
-endpoint.
+In embedded mode, the host owns its caches and can pass live cache statistics
+to `en-metrics`. The standalone server exposes those statistics at `/metrics`
+alongside HTTP and engine latency histograms.
+
+To find slow checks, estimate p99 engine latency in seconds for each
+object type and permission. Use `0.50` or `0.95` for the median or p95.
+
+```promql
+histogram_quantile(0.99,
+  sum by (le, object_type, permission)
+    (rate(en_engine_duration_seconds_bucket{operation="check"}[5m])))
+```
+
+Include `tenant` in the grouping to keep separate series when scraping
+several tenants together. Use [an explanation](queries-and-writes.md#explaining-a-check)
+to examine the store cost of a specific check.
 
 ## Materialized Authorization Indexes
 
