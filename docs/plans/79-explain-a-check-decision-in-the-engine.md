@@ -17,6 +17,11 @@ provenance:
       at: 2026-12-26T05:50:15Z
       mode: "update"
       note: "Preserve ordinary check read counts and bound diagnostic store work"
+    - model: "gpt-6.2-sol"
+      harness: "codex-cli"
+      at: 2026-12-26T06:00:25Z
+      mode: "implement"
+      note: "Implement the engine profiler, bounded tree, renderer and equivalence checks"
 ---
 
 # Explain a check decision in the engine
@@ -54,17 +59,21 @@ The function is proven by tests. No server is involved; HTTP and command-line ac
 
 ## Progress
 
-- [ ] Milestone 1: `explain` returns the engine's own decision and a cost profile, measured
+- [x] Milestone 1: `explain` returns the engine's own decision and a cost profile, measured
       without any change to `En.Check`.
-- [ ] Milestone 2: `explain` returns the decision tree, and an equivalence test shows that the
+- [x] Milestone 2: `explain` returns the decision tree, and an equivalence test shows that the
       tree never contradicts `check` across every rewrite form.
-- [ ] Milestone 3: the tree stays bounded and useful on wide and cyclic data, and
+- [x] Milestone 3: the tree stays bounded and useful on wide and cyclic data, and
       `renderExplanation` prints it.
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+The store's exact probe API returns an unpaged list. The diagnostic pass
+prioritizes matching subjects within its bounded forward scan and uses bounded
+reverse reads to put direct group memberships ahead of other nested groups. An
+unread page continuation counts as one omission because the cursor carries no
+remaining count.
 
 
 ## Decision Log
@@ -91,7 +100,17 @@ The function is proven by tests. No server is involved; HTTP and command-line ac
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The engine returns the real check verdict, the store profile for that check, and
+the separate diagnostic tree from the same revision. The two core suites passed.
+Equivalence covered 36,864 questions across 1,024 distinct tuple sets. Replacing
+the diagnostic union with intersection made the complete-tree assertion fail in
+world 1. Restoring union restored agreement. Tests also cover exact rendered
+text, cycles, a broken skipped branch, store-error propagation, the granting
+group at the end of a 2,000-group relation, and no reads beyond 5,000 diagnostic
+rows. The ordinary check code and existing read-count assertions are unchanged.
+
+[ADR 14](../adr/0014-check-explanations-use-a-separate-diagnostic-evaluation.md)
+records the boundary between authorization and diagnostics.
 
 
 ## Context and Orientation

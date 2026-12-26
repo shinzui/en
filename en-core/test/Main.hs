@@ -157,6 +157,7 @@ import En.Tuple
     Tuple (..),
     TupleCaveat (..),
   )
+import ExplainEquivalence (testExplain)
 import PreludeProbe qualified
 import RecursiveLookup (testRecursiveLookup)
 
@@ -766,6 +767,7 @@ main = do
   assertEqual "expand renders one child per conjunct, not one per row" (Just 2) (fmap length (treeConjuncts branchExpansion))
   assertEqual "expand keeps a multi-row conjunct whole, as a union of its rows" (Just [2, 1]) (fmap (fmap branchWidth) (treeConjuncts branchExpansion))
   testRecursiveLookup
+  testExplain
   pure ()
 
 sampleTuple :: Tuple

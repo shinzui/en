@@ -181,6 +181,19 @@ Results:
 At HTTP or handler boundaries, fail closed unless the caller can complete the
 context and retry.
 
+### Explaining a check
+
+An embedding application can call `En.Explain.explain` with the same subject,
+permission, object, consistency and context as a check. Pass its evaluation
+budget and `defaultExplainLimits`. The result includes the decision, its snapshot
+token, the rule tree, and a profile of the ordinary engine's store reads, rows
+and time. Use `En.Explain.renderExplanation` for readable text.
+
+The profile bypasses the decision cache and includes any tuple-read cache the
+host installed. A separate pass builds the tree at the same snapshot. When a
+limit cuts the tree short, use the returned decision field as the authorization
+answer.
+
 ## Lookup
 
 `lookup` lists objects of one object type that a subject can reach with a

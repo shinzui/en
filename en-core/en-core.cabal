@@ -54,6 +54,7 @@ library
     En.Effect.TupleStore
     En.Error
     En.Expand
+    En.Explain
     En.Lookup
     En.LookupSubjects
     En.Prelude
@@ -92,6 +93,7 @@ test-suite en-core-interface-tests
   hs-source-dirs: test
   main-is: Main.hs
   other-modules:
+    ExplainEquivalence
     PreludeProbe
     RecursiveLookup
 
