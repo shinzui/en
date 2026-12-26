@@ -59,3 +59,6 @@ These short diagnostic runs cover two workloads under a local collector. The
 full [ADR 11 comparison](mp13-tracing-performance.md#isolated-confirmation)
 remains the acceptance evidence. It measured throughput losses of 15.8% for
 nested checks and 13.7% for lookup. Store tracing remains rolled back.
+
+The [follow-up optimization trials](mp13-tracing-optimization.md) compare the
+recording and batch stages directly and measure the faster exporter over HTTP.

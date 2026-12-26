@@ -109,6 +109,13 @@ measured cost for nested checks. Recording spans and batching them made up
 most of the additional lookup CPU time. Store tracing remains rolled back
 pending a candidate that passes the full performance gate.
 
+The [optimization trials](../../en-server/loadbench/results/mp13-tracing-optimization.md)
+confirmed separate lookup costs for span recording and batching. A faster
+Protobuf encoder recovered much of the lost nested-check throughput, and the
+direct PostgreSQL tracing hook preserved the trace contract in the fixture
+tests. Both prototypes still missed the 3% throughput tolerance against
+`9873777` in short nested-check and lookup comparisons.
+
 
 ## Surprises & Discoveries
 

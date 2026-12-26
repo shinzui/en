@@ -251,6 +251,10 @@ attributed most of the extra nested-check CPU to Protobuf conversion and encodin
 and most of the lookup CPU increase to span recording and batching. EP-3 still
 needs a tracing candidate that passes the performance gate.
 
+The [store-tracing optimization trials](../../en-server/loadbench/results/mp13-tracing-optimization.md)
+improved nested-check throughput with a faster encoder. Both prototypes still
+missed the throughput tolerance against `9873777` in the two-workload probe.
+
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
       telemetry configurations after all routes and instrumentation land.
