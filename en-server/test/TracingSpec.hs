@@ -36,7 +36,7 @@ import OpenTelemetry.Util (appendOnlyBoundedCollectionSize)
 import ServerHarness (createMigratedDatabase, runDatabaseScript, withPostgres)
 import Test.Tasty (TestTree)
 import Test.Tasty.HUnit (assertBool, assertFailure, testCase, (@?=))
-import Tracing (storeTracer, tracedTupleStore)
+import Tracing (tracedTupleStore)
 
 tracingTest :: TestTree
 tracingTest = testCase "PostgreSQL tracing records uncached reads and sanitizes failures" $
@@ -67,7 +67,7 @@ tracingTest = testCase "PostgreSQL tracing records uncached reads and sanitizes 
       provider <- OTel.createTracerProvider [processor] OTel.emptyTracerProviderOptions {OTel.tracerProviderOptionsIdGenerator = defaultIdGenerator}
       meter <- getMeter noopMeterProvider "en-test"
       telemetry <- newOpenTelemetryWaiMiddleware' provider meter
-      let tracer = storeTracer provider (OTel.InstrumentationLibrary "en-test" "" "" emptyAttributes)
+      let tracer = OTel.makeTracer provider (OTel.InstrumentationLibrary "en-test" "" "" emptyAttributes) OTel.tracerOptions
       revision <- runStore headRevision >>= either (fail . show) pure
       let readStore =
             (,,)

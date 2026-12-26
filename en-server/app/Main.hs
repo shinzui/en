@@ -81,7 +81,6 @@ import Tenant
     toStdout,
   )
 import Text.Read (readMaybe)
-import Tracing (storeTracer)
 
 -- RelayPage only parses query parameters before delegating to the terminal route, so
 -- OpenTelemetry discovers the same method and path as it does without the combinator.
@@ -265,7 +264,7 @@ runServe serverConfig = do
   -- One logger for the process: its lock serializes writes to the one stdout.
   requestLogger <- newRequestLogger
   withTelemetry (shared ^. #telemetry) \(tracerProvider, otelMiddleware) -> do
-    let tracer = (`storeTracer` instrumentationLibrary) <$> tracerProvider
+    let tracer = (\provider -> OTel.makeTracer provider instrumentationLibrary OTel.tracerOptions) <$> tracerProvider
         servantTelemetryMiddleware =
           maybe id (\provider -> openTelemetryServantMiddleware provider servedProxy) tracerProvider
     case serverConfig ^. #tenancy of

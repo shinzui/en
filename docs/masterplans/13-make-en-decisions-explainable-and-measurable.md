@@ -223,6 +223,11 @@ zero errors after the fixture fix. The remaining comparisons use the frozen
 reference and the documented settings for each reference revision.
 [Plan 83 single-store comparison](../../en-server/loadbench/results/mp13-metrics-compatible-paired.json)
 
+The initial telemetry-enabled comparison against `9873777` completed with zero
+request errors and regressed four workloads. EP-3 reduced context work on the
+store path and is measuring the revised implementation.
+[Initial tracing comparison](../../en-server/loadbench/results/mp13-tracing-before-on-paired.json)
+
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
       telemetry configurations after all routes and instrumentation land.

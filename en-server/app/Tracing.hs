@@ -1,12 +1,12 @@
 {-# LANGUAGE OverloadedLists #-}
 
 -- | OpenTelemetry spans owned by the standalone host.
-module Tracing (storeTracer, tracedTupleStore, traceEnv) where
+module Tracing (tracedTupleStore, traceEnv) where
 
 import Data.Generics.Labels ()
 import Effectful (Eff, IOE, (:>))
 import Effectful.Dispatch.Dynamic (interpose, passthrough)
-import Effectful.Exception (onException)
+import Effectful.Exception (bracket, onException)
 import En.Effect.TupleStore (TuplePage (..), TupleStore (..), UsersetQuery (..))
 import En.Lookup (LookupRequest)
 import En.LookupSubjects (LookupSubjectsRequest)
@@ -19,40 +19,36 @@ import OpenTelemetry.Context qualified as OTel.Context
 import OpenTelemetry.Context.ThreadLocal (getContext)
 import OpenTelemetry.Trace.Core qualified as OTel
 
--- | Store failures can include bound query values in their messages. Only the
--- fixed error status from 'tracedTupleStore' is recorded on these spans.
-storeTracer :: OTel.TracerProvider -> OTel.InstrumentationLibrary -> OTel.Tracer
-storeTracer provider scope =
-  OTel.makeTracer
-    provider
-    scope
-    OTel.tracerOptions
-      { OTel.tracerExceptionHandlerOptions = [const (Just (OTel.ExceptionResponse OTel.IgnoredException mempty))]
-      }
-
 -- | Install immediately above the PostgreSQL interpreter so cached reads do
 -- not reach it. A read outside a recording request has no span to attach to.
 tracedTupleStore :: forall es a. (TupleStore :> es, IOE :> es) => OTel.Tracer -> Eff es a -> Eff es a
-tracedTupleStore tracer = interpose \env operation ->
-  let forward = passthrough env operation
-   in case operation of
-        ProbeTuples _ object relation _ ->
-          traceRead "en.store.probe" (object ^. #objectType) relation length forward
-        ReadObjectRelation _ object relation _ _ ->
-          traceRead "en.store.read_relation" (object ^. #objectType) relation countRows forward
-        ReadStartingWithUser _ UsersetQuery {queryType, queryRelation} ->
-          traceRead "en.store.read_reverse" queryType queryRelation countRows forward
-        _ -> forward
+tracedTupleStore tracer action =
+  withRequestSpan action \context _ ->
+    interpose
+      ( \env operation ->
+          let forward = passthrough env operation
+           in case operation of
+                ProbeTuples _ object relation _ ->
+                  traceRead context "en.store.probe" (object ^. #objectType) relation length forward
+                ReadObjectRelation _ object relation _ _ ->
+                  traceRead context "en.store.read_relation" (object ^. #objectType) relation countRows forward
+                ReadStartingWithUser _ UsersetQuery {queryType, queryRelation} ->
+                  traceRead context "en.store.read_reverse" queryType queryRelation countRows forward
+                _ -> forward
+      )
+      action
   where
     countRows TuplePage {rows} = length rows
 
-    traceRead :: Text -> ObjectType -> RelationName -> (b -> Int) -> Eff es b -> Eff es b
-    traceRead name (ObjectType objectType) (RelationName relation) count action =
-      withRequestSpan action \_ ->
-        OTel.inSpan'' tracer name arguments \span' -> do
-          result <- action `onException` OTel.setStatus span' (OTel.Error "store read failed")
-          OTel.addAttribute span' "en.rows" (count result)
-          pure result
+    -- These are leaf spans. The parent context is captured once for the whole
+    -- store run. End each span on all exits and report a fixed failure status
+    -- because a database exception can contain bound query values.
+    traceRead :: OTel.Context.Context -> Text -> ObjectType -> RelationName -> (b -> Int) -> Eff es b -> Eff es b
+    traceRead context name (ObjectType objectType) (RelationName relation) count readStore =
+      bracket (OTel.createSpanWithoutCallStack tracer context name arguments) (`OTel.endSpan` Nothing) \span' -> do
+        result <- readStore `onException` OTel.setStatus span' (OTel.Error "store read failed")
+        OTel.addAttribute span' "en.rows" (count result)
+        pure result
       where
         arguments =
           OTel.defaultSpanArguments
@@ -95,7 +91,7 @@ traceEnv env@Env {checkOperation, lookupWithDeadlineOperation, lookupSubjectsWit
 annotateOperation ::
   (IOE :> es) => ReachabilityGraph -> ObjectType -> RelationName -> (a -> Text) -> Eff es a -> Eff es a
 annotateOperation graph objectType permission resultLabel action =
-  withRequestSpan action \span' -> do
+  withRequestSpan action \_ span' -> do
     let (typeLabel, permissionLabel) = operationLabels graph objectType permission
         record result =
           OTel.addAttributes
@@ -108,11 +104,11 @@ annotateOperation graph objectType permission resultLabel action =
     record (resultLabel result)
     pure result
 
-withRequestSpan :: (IOE :> es) => Eff es a -> (OTel.Span -> Eff es a) -> Eff es a
+withRequestSpan :: (IOE :> es) => Eff es a -> (OTel.Context.Context -> OTel.Span -> Eff es a) -> Eff es a
 withRequestSpan action traced = do
   context <- getContext
   case OTel.Context.lookupSpan context of
     Nothing -> action
     Just span' -> do
       recording <- OTel.isRecording span'
-      if recording then traced span' else action
+      if recording then traced context span' else action

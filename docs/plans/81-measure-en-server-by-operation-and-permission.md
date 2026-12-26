@@ -67,7 +67,16 @@ telemetry-disabled reference run on the same database.
 The frozen server passed the upgrade test from `09a7d6b` and all 20 Hurl requests
 with telemetry enabled. Its OTLP output confirmed the `ok` result on both lookup
 routes and `unknown` labels with `error` for a check of an undefined permission.
-The telemetry-enabled paired performance comparison against `9873777` is underway.
+The first [telemetry-enabled comparison](../../en-server/loadbench/results/mp13-tracing-before-on-paired.json)
+of `9873777` and `0fc784b` completed three measured single-store rounds with zero
+request errors. Throughput regressed for direct checks (−6.4%), nested checks
+(−10.8%), lookup (−11.8%) and last-key checks (−6.8%). The collector accepted and
+exported 5,817,197 spans by its final-round snapshot with zero refused spans.
+The performance gate remains open.
+
+The revised interposer captures the recording request's parent context once per
+store run and creates direct child spans without installing them as the current
+context. The PostgreSQL span tests and live tenant recovery proof passed again.
 
 
 ## Surprises & Discoveries
@@ -75,8 +84,8 @@ The telemetry-enabled paired performance comparison against `9873777` is underwa
 - Found while planning: `mori://shinzui/hasql-opentelemetry` requires `hs-opentelemetry-api` below
   0.4, while `en-server` uses 1.0. Database spans cannot come from it yet.
 - The OpenTelemetry span helper records a caught exception's message by default.
-  The store tracer sets a fixed error status and suppresses the exception event
-  because a store error may include private query values.
+  Store read spans record a fixed error status without an exception event because
+  a store error may include private query values.
 
 
 ## Decision Log
@@ -333,7 +342,8 @@ the independently verified Plan 83 metrics.
 1–3 supply the shared metrics and server integration for this work. Completing
 this plan requires Plan 83 to pass its performance gate. `en-server` already
 depends on `hs-opentelemetry-api` 1.0, whose
-`OpenTelemetry.Trace.Core` provides `inSpan''`, `addAttribute` and `makeTracer`. Confirm the versions
+`OpenTelemetry.Trace.Core` provides `createSpanWithoutCallStack`, `endSpan`,
+`addAttribute` and `makeTracer`. Confirm the versions
 and signatures in the source located by `mori registry show iand675/hs-opentelemetry --full`.
 
 The metric names, labels and buckets in Plan 83 are the contract other tools rely on, including
