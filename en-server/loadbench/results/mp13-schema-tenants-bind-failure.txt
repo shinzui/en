@@ -1,0 +1,20 @@
+warm-up round 1 (discarded): baseline and candidate together
+round 1/3: baseline and candidate together
+round 2/3: baseline and candidate together
+en-server-loadbench: Uncaught exception ghc-internal:GHC.Internal.IO.Exception.IOException:
+
+user error (en-server exited with ExitFailure 1 before becoming ready; output:
+stderr: en-server-baseline: Uncaught exception ghc-internal:GHC.Internal.IO.Exception.IOException:
+stderr: 
+stderr: Network.Socket.bind: resource busy (Address already in use)
+stderr: 
+stderr: While handling Network.Socket.bind: resource busy (Address already in use)
+stderr: 
+stderr: HasCallStack backtrace:
+stderr:   throwIO, called at ./Control/Concurrent/Async/Internal.hs:222:7 in sync-2.2.6-fa8c6895:Control.Concurrent.Async.Internal
+stderr: 
+)
+
+HasCallStack backtrace:
+  throwIO, called at test-support/ServerHarness.hs:410:9 in en-server-0.1.0.0-inplace-en-server-loadbench:ServerHarness
+

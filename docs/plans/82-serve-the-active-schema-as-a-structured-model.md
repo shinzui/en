@@ -62,7 +62,11 @@ read of the structured benchmark fixture model returned 1,038 bytes in 0.703 ms.
 
 The [corrected single-store comparison](../../en-server/loadbench/results/mp13-schema-paired.json)
 passed all seven workloads with zero errors. Throughput ranged from −0.7% for
-cached checks to +2.5% for writes. The two-tenant and sequential checks remain open.
+cached checks to +2.5% for writes. The first corrected two-tenant run stopped
+before measuring round two because the reference failed to bind its port.
+[Startup failure](../../en-server/loadbench/results/mp13-schema-tenants-bind-failure.txt)
+The sequential comparison started. A two-tenant retry with the same frozen
+binaries and settings is queued after it.
 
 
 ## Surprises & Discoveries
