@@ -67,3 +67,6 @@ Five workloads missed the throughput tolerance. Cached-check and lookup p99
 increased by 10.3% and 13.3% respectively. The runtime tracing change was reverted
 under Plan 81's recovery rule. The functional implementation and tests remain
 at `ccf81b7`.
+
+The [CPU profile](mp13-tracing-profile.md) uses paired controls to estimate the
+cost of recording, batching, Protobuf conversion and HTTP export separately.

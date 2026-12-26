@@ -246,6 +246,11 @@ runtime changes under its recovery rule. Its functional implementation remains
 at `ccf81b7` and the shared metrics are complete.
 [Tracing performance and collector configuration](../../en-server/loadbench/results/mp13-tracing-performance.md)
 
+The [store-tracing CPU profile](../../en-server/loadbench/results/mp13-tracing-profile.md)
+attributed most of the extra nested-check CPU to Protobuf conversion and encoding,
+and most of the lookup CPU increase to span recording and batching. EP-3 still
+needs a tracing candidate that passes the performance gate.
+
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
       telemetry configurations after all routes and instrumentation land.

@@ -103,6 +103,12 @@ verified tracing implementation and its tests remain at `ccf81b7`.
 After the rollback, the runtime source matched `cb549fa`, the accepted metrics
 candidate. Both metrics suites, the Servant suite and all three server suites passed.
 
+The [store-tracing CPU profile](../../en-server/loadbench/results/mp13-tracing-profile.md)
+completed on 2026-12-26. Protobuf conversion and encoding were the largest
+measured cost for nested checks. Recording spans and batching them made up
+most of the additional lookup CPU time. Store tracing remains rolled back
+pending a candidate that passes the full performance gate.
+
 
 ## Surprises & Discoveries
 
