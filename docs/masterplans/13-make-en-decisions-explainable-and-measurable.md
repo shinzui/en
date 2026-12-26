@@ -218,13 +218,13 @@ tenant produced three child spans on the first nested check and none on the
 cache hit. Its decisions and cache counts matched a telemetry-disabled run.
 [Tracing integration evidence](../../en-server/loadbench/results/mp13-tracing-integration.json)
 
-After the fixture fix, Plan 83's three-round single-store and two-tenant
-comparisons passed all seven workloads with zero errors. EP-2's single-store
-comparison also passed. The remaining comparisons use the frozen reference and
+After the fixture fix, Plan 83 and EP-2 each passed their three-round single-store
+and two-tenant comparisons with zero errors. The remaining comparisons use the frozen reference and
 the documented settings for each reference revision.
 [Metrics single-store](../../en-server/loadbench/results/mp13-metrics-compatible-paired.json) ·
 [Metrics two-tenant](../../en-server/loadbench/results/mp13-metrics-compatible-tenants.json) ·
-[Explanation single-store](../../en-server/loadbench/results/mp13-explain-paired.json)
+[Explanation single-store](../../en-server/loadbench/results/mp13-explain-paired.json) ·
+[Explanation two-tenant](../../en-server/loadbench/results/mp13-explain-tenants.json)
 
 The initial telemetry-enabled comparison against `9873777` completed with zero
 request errors and regressed four workloads. EP-3 reduced context work on the

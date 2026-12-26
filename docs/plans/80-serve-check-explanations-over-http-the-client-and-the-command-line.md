@@ -74,9 +74,9 @@ took 62.3 ms wall time and returned a truncated tree with the grant. Its measure
 check took 26.5 ms in four store reads returning 2,001 rows.
 
 The [corrected single-store comparison](../../en-server/loadbench/results/mp13-explain-paired.json)
-against `09a7d6b` passed all seven workloads with zero errors. The two-tenant
-comparison with the same fixed binaries is underway. The sequential schema-read
-check remains open.
+against `09a7d6b` and the [two-tenant comparison](../../en-server/loadbench/results/mp13-explain-tenants.json)
+passed all seven workloads with zero errors. The lowest two-tenant throughput
+ratio was −1.9% for lookup. The sequential schema-read check remains open.
 
 
 ## Surprises & Discoveries
