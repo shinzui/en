@@ -48,11 +48,11 @@ To see it, run a server and request that path; the built-in demo schema returns 
 
 - [x] Milestone 1: `GET /v1/schema/model` returns the active model, is covered by tests and the
       OpenAPI document, and follows a schema reload.
-- [ ] Milestone 2: `en-client` exposes it, the guides describe it and existing routes pass the A/B gate.
+- [x] Milestone 2: `en-client` exposes it, the guides describe it and existing routes pass the A/B gate.
 
 The core, Servant and tenant suites and the seven-workload smoke test passed.
-The Haskell client and example build. The A/B gate remains open, with the
-schema candidate and driver preserved under `.dev/loadbench/mp13-schema/`.
+The Haskell client and example build. The schema candidate is preserved under
+`.dev/loadbench/mp13-schema/`.
 [The first paired comparison](../../en-server/loadbench/results/mp13-schema-first-paired.txt)
 stopped without a verdict after the preserved `09a7d6b` baseline logged three
 connection errors during the write workload in round three. See
@@ -68,7 +68,10 @@ before measuring round two because the reference failed to bind its port.
 The [sequential comparison](../../en-server/loadbench/results/mp13-schema-sequential.json)
 then passed all seven workloads with zero errors. The required `schema-read`
 row recorded +4.7% throughput, 9.9% throughput spread and −1.1% p99 latency.
-The two-tenant retry is using the same frozen binaries and settings.
+The [two-tenant retry](../../en-server/loadbench/results/mp13-schema-tenants.json)
+used the same frozen binaries and settings and passed all seven workloads with
+zero errors. Its throughput changes ranged from −0.3% for nested checks to
++1.8% for writes.
 
 
 ## Surprises & Discoveries
@@ -100,8 +103,8 @@ databases when comparing against `09a7d6b`.
 
 The active model route, Haskell client and schema-reload tests work.
 [IR-4](../improvement-requests/stabilize-the-preserved-baseline-performance-gate.md)
-resolved the fixture issue tracked by FRIC-11. The corrected benchmark passed
-the single-store and sequential comparisons against the frozen candidate.
+resolved the fixture issue tracked by FRIC-11. The frozen candidate passed the
+single-store and two-tenant comparisons and the sequential schema-read check.
 
 
 ## Context and Orientation
