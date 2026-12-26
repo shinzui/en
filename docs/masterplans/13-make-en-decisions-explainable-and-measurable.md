@@ -230,7 +230,7 @@ The initial telemetry-enabled comparison against `9873777` completed with zero
 request errors and regressed four workloads. EP-3 reduced context work on the
 store path. The short probes still showed a slowdown. A full rerun of the revised
 build is queued without competing benchmarks.
-[Initial tracing comparison](../../en-server/loadbench/results/mp13-tracing-before-on-paired.json)
+[Tracing performance and collector configuration](../../en-server/loadbench/results/mp13-tracing-performance.md)
 
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
