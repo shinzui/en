@@ -59,7 +59,7 @@ currently ignores.
       is described in the OpenAPI document, and accepts a read-only key.
 - [x] Milestone 2: `en-client` exposes `explainCheck`, and `en-server explain` prints the same
       decision and tree as text or JSON.
-- [ ] Milestone 3: `/v1/expand` uses the configured budget, and guides and the capability catalog
+- [x] Milestone 3: `/v1/expand` uses the configured budget, and guides and the capability catalog
       describe explanations. The final server passes the routing performance gate.
 
 The HTTP, Haskell client, CLI and expand changes are implemented. The in-process
@@ -76,7 +76,11 @@ check took 26.5 ms in four store reads returning 2,001 rows.
 The [corrected single-store comparison](../../en-server/loadbench/results/mp13-explain-paired.json)
 against `09a7d6b` and the [two-tenant comparison](../../en-server/loadbench/results/mp13-explain-tenants.json)
 passed all seven workloads with zero errors. The lowest two-tenant throughput
-ratio was −1.9% for lookup. The sequential schema-read check remains open.
+ratio was −1.9% for lookup. The required `schema-read` row in the
+[sequential comparison](../../en-server/loadbench/results/mp13-explain-sequential.json)
+passed with +7.1% throughput, 51.8% throughput spread and zero request errors.
+The sequential report also flagged `check-nested` (−7.5%) and `check-last-key`
+(−4.4%). ADR 11 uses the passing paired results for those workloads.
 
 
 ## Surprises & Discoveries
@@ -119,6 +123,10 @@ that the driver reports the server's connection error.
 
 
 ## Outcomes & Retrospective
+
+The explanation route, CLI and Haskell client all use the same decision and
+reasoning tree. The fixed candidate passed the routing performance gate after
+the fixture repair restored the preserved reference's index access.
 
 The capability index now declares its existing OKF version. Profile enforcement
 passes for all 26 capabilities. [FRIC-8](../friction-log/8-capability-profile-validation-requires-bundle-version-metadata.md)

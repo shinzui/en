@@ -129,7 +129,7 @@ The console-side decisions that motivated this work are
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 1 | Explain a check decision in the engine | [docs/plans/79](../plans/79-explain-a-check-decision-in-the-engine.md) | None | None | Complete |
-| 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | In Progress |
+| 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | Complete |
 | 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) milestones 1–3 for implementation, completion for acceptance | EP-2 | Blocked |
 | 4 | Serve the active schema as a structured model | [docs/plans/82](../plans/82-serve-the-active-schema-as-a-structured-model.md) | None | None | In Progress |
 
@@ -229,6 +229,10 @@ the documented settings for each reference revision.
 Plan 83 also passed the sequential schema-read check and completed its metrics
 gate. Its sequential throughput spread was 65.6% on that workload. The paired
 evidence remained within 3% for all workloads. [Metrics sequential comparison](../../en-server/loadbench/results/mp13-metrics-compatible-sequential.json)
+
+EP-2 also passed the required sequential schema-read row and completed its gate.
+The sequential report flagged two other workloads, whose paired comparisons
+passed. [Explanation sequential comparison](../../en-server/loadbench/results/mp13-explain-sequential.json)
 
 The isolated telemetry-enabled rerun against `9873777` confirmed a throughput
 regression with store tracing. Five workloads exceeded the 3% tolerance, with
