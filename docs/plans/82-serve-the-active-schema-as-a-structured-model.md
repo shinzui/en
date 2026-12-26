@@ -60,10 +60,17 @@ connection errors during the write workload in round three. See
 The frozen server is from `6f5852f`. The live Hurl schema suite passed. One
 read of the structured benchmark fixture model returned 1,038 bytes in 0.703 ms.
 
+The [corrected single-store comparison](../../en-server/loadbench/results/mp13-schema-paired.json)
+passed all seven workloads with zero errors. Throughput ranged from −0.7% for
+cached checks to +2.5% for writes. The two-tenant and sequential checks remain open.
+
 
 ## Surprises & Discoveries
 
-(None yet.)
+The preserved executable lost index access against the fixture after migration
+0003. The benchmark now restores the historical access paths on all fixture
+databases when comparing against `09a7d6b`.
+[Fixture diagnosis](../../en-server/loadbench/results/mp13-legacy-index-fixture.md)
 
 
 ## Decision Log
@@ -85,10 +92,10 @@ read of the structured benchmark fixture model returned 1,038 bytes in 0.703 ms.
 
 ## Outcomes & Retrospective
 
-The active model route, Haskell client and schema-reload tests work. The
-performance gate is blocked by the preserved baseline's connection errors.
-FRIC-11 was promoted to
-[IR-4](../improvement-requests/stabilize-the-preserved-baseline-performance-gate.md).
+The active model route, Haskell client and schema-reload tests work.
+[IR-4](../improvement-requests/stabilize-the-preserved-baseline-performance-gate.md)
+resolved the fixture issue tracked by FRIC-11. The corrected benchmark has
+passed its first comparison against the frozen candidate.
 
 
 ## Context and Orientation

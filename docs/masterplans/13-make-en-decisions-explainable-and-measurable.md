@@ -234,6 +234,9 @@ EP-2 also passed the required sequential schema-read row and completed its gate.
 The sequential report flagged two other workloads, whose paired comparisons
 passed. [Explanation sequential comparison](../../en-server/loadbench/results/mp13-explain-sequential.json)
 
+EP-4 passed its single-store comparison with zero errors. The two-tenant and
+sequential comparisons are in progress. [Schema single-store](../../en-server/loadbench/results/mp13-schema-paired.json)
+
 The isolated telemetry-enabled rerun against `9873777` confirmed a throughput
 regression with store tracing. Five workloads exceeded the 3% tolerance, with
 nested checks down 15.8% and lookup down 13.7%. EP-3 reverted the store-tracing
