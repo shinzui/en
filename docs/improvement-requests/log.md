@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-12-26
+* **Addition**: Propose IR-3 from mori://shinzui/kikan-en: publish the metrics code as a library, so an embedding host serves the same families as en-server from the same code. To be decided before docs/plans/81-measure-en-server-by-operation-and-permission.md starts.
+
 ## 2026-11-27
 * **Update**: Complete IR-1 with middleware, tenant and Hurl evidence, both OpenAPI authentication schemes, and the documented curl.
 
