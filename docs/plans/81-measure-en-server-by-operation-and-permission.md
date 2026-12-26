@@ -63,7 +63,7 @@ verified that cached reads add no spans. An invalid PostgreSQL snapshot returned
 the same error with either stack. The trace recorded only the fixed failure
 status, with no exception event or row count. The standalone server passed a nested
 check after tenant recovery with the same result and cache accounting as the
-telemetry-disabled reference run on the same database.
+same binary with telemetry disabled on that database.
 The frozen server passed the upgrade test from `09a7d6b` and all 20 Hurl requests
 with telemetry enabled. Its OTLP output confirmed the `ok` result on both lookup
 routes and `unknown` labels with `error` for a check of an undefined permission.
@@ -77,6 +77,13 @@ The performance gate remains open.
 The revised interposer captures the recording request's parent context once per
 store run and creates direct child spans without installing them as the current
 context. The PostgreSQL span tests and live tenant recovery proof passed again.
+
+Short three-round probes at 32 threads used four measured seconds per workload.
+The [metrics-only candidate](../../en-server/loadbench/results/mp13-tracing-metrics-control.json)
+passed against `9873777` with OpenTelemetry enabled. The [parent-context change](../../en-server/loadbench/results/mp13-tracing-leaf-control.json)
+still regressed nested checks by 9.4% and lookup by 10.1%. [Constructing the spans
+with completed row counts](../../en-server/loadbench/results/mp13-tracing-completed-control.json)
+did not eliminate the regression. These probes isolate the cost to store tracing.
 
 
 ## Surprises & Discoveries
