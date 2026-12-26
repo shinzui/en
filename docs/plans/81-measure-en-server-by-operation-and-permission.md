@@ -59,7 +59,9 @@ each store read with its duration and row count. An operator can go from "p99 is
 
 The two metrics suites, Servant suite and three server suites passed. The
 in-memory processor exercised all three span types against real PostgreSQL and
-verified that cached reads add no spans. The standalone server passed a nested
+verified that cached reads add no spans. An invalid PostgreSQL snapshot returned
+the same error with either stack. The trace recorded only the fixed failure
+status, with no exception event or row count. The standalone server passed a nested
 check after tenant recovery with the same result and cache accounting as the
 telemetry-disabled reference run on the same database.
 The frozen server passed the upgrade test from `09a7d6b` and all 20 Hurl requests

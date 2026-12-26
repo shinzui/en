@@ -4,6 +4,7 @@ module TracingSpec (tracingTest) where
 
 import Control.Exception (bracket)
 import Control.Monad (forM, void)
+import Data.Either (isLeft)
 import Data.IORef (modifyIORef', newIORef, readIORef, writeIORef)
 import Data.List (sort)
 import Data.Text (Text)
@@ -17,12 +18,12 @@ import En.Error (EnError)
 import En.Postgres.Database (Database, runDatabaseConnection)
 import En.Postgres.Revision (ConsistencyConfig (..))
 import En.Postgres.TupleStore (runTupleStorePostgres)
-import En.Revision (DatastoreId (..), SchemaHash (..))
+import En.Revision (DatastoreId (..), Revision (..), SchemaHash (..))
 import En.Schema (ObjectType (..), RelationName (..))
 import En.Tuple (ObjectRef (..), Subject (..))
 import Hasql.Connection qualified as Connection
 import Hasql.Connection.Settings qualified as Settings
-import Network.HTTP.Types (status200)
+import Network.HTTP.Types (status200, status503)
 import Network.Wai (defaultRequest, responseLBS)
 import Network.Wai.Internal (ResponseReceived (..))
 import OpenTelemetry.Attributes (emptyAttributes, lookupAttribute, toAttribute)
@@ -31,13 +32,14 @@ import OpenTelemetry.Metric.Core (getMeter, noopMeterProvider)
 import OpenTelemetry.Processor.Span (FlushResult (..), ShutdownResult (..), SpanProcessor (..))
 import OpenTelemetry.Trace.Core qualified as OTel
 import OpenTelemetry.Trace.Id.Generator.Default (defaultIdGenerator)
+import OpenTelemetry.Util (appendOnlyBoundedCollectionSize)
 import ServerHarness (createMigratedDatabase, runDatabaseScript, withPostgres)
 import Test.Tasty (TestTree)
 import Test.Tasty.HUnit (assertBool, assertFailure, testCase, (@?=))
 import Tracing (storeTracer, tracedTupleStore)
 
 tracingTest :: TestTree
-tracingTest = testCase "PostgreSQL reads are request children and cache hits skip store spans" $
+tracingTest = testCase "PostgreSQL tracing records uncached reads and sanitizes failures" $
   withPostgres \postgres -> do
     url <- createMigratedDatabase postgres "tracing"
     runDatabaseScript
@@ -108,3 +110,25 @@ tracingTest = testCase "PostgreSQL reads are request children and cache hits ski
       traceStats <- cacheStats tracedCache
       traceStats @?= CacheStats {hits = 3, misses = 3, inserts = 3, evictions = 0}
       cacheStats plainCache >>= (@?= traceStats)
+
+      let failedRead = probeTuples (Revision "private-invalid-snapshot") object relation [subject]
+      failure <- runStore failedRead
+      assertBool "the invalid snapshot fails at the store" (isLeft failure)
+      writeIORef spans []
+      void $
+        telemetry
+          ( \_ respond -> do
+              runStore (tracedTupleStore tracer failedRead) >>= (@?= failure)
+              respond (responseLBS status503 [] "")
+          )
+          defaultRequest
+          (const (pure ResponseReceived))
+      failureTrace <- readIORef spans
+      case failureTrace of
+        [_, child] -> do
+          body <- readIORef (OTel.spanHot child)
+          OTel.hotName body @?= "en.store.probe"
+          OTel.hotStatus body @?= OTel.Error "store read failed"
+          appendOnlyBoundedCollectionSize (OTel.hotEvents body) @?= 0
+          lookupAttribute (OTel.hotAttributes body) "en.rows" @?= Nothing
+        _ -> assertFailure "the failed read did not produce a request span and a store span"
