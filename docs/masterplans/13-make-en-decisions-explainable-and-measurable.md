@@ -204,10 +204,10 @@ EP-3 extends that decision with the span attributes.
 
 ## Progress
 
-EP-1 is complete. EP-2 passed the functional suites and is running its
-performance gate against a frozen server. EP-4 passed its functional suites
-and awaits its performance gate. Plan 83 passed the metrics and server suites
-and awaits its performance gate. EP-3 remains blocked on Plan 83.
+EP-1 is complete. EP-2, EP-4 and Plan 83 passed their functional suites.
+Store errors invalidated the EP-2 and Plan 83 comparisons. EP-4 is running
+its comparison with the revised benchmark diagnostics. EP-3 remains blocked
+on Plan 83's performance acceptance.
 
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
@@ -220,6 +220,12 @@ and awaits its performance gate. EP-3 remains blocked on Plan 83.
 
 ## Surprises & Discoveries
 
+- The ADR 11 run stopped on HTTP 503 store errors in both EP-2 and Plan 83.
+  [FRIC-9](../friction-log/9-the-paired-load-benchmark-loses-store-diagnostics-on-a-failed-request.md)
+  led to a benchmark diagnostic change. With the revised driver, the Plan 83
+  run identified the preserved baseline as the source of three connection errors
+  in the write workload, recorded in
+  [FRIC-10](../friction-log/10-the-preserved-performance-reference-returns-store-errors-at-benchmark-load.md).
 - Found while planning: `expandHandler` in `en-servant/src/En/Expand/Api.hs` calls `Expand.expand`,
   which uses the default evaluation budget, instead of `expandWithBudget` with the configured
   one. An operator who changes the evaluation bounds does not affect `/v1/expand`. EP-2 fixes it.

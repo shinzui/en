@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+* **Addition**: FRIC-10 records blocked environment friction with mori://shinzui/en: The preserved performance reference returns store errors at benchmark load
+
+
 * **Update**: FRIC-9 resolved: Exercise the reporting with invalid fixture credentials and with deliberately constrained fixture pool acquisition.
 
 

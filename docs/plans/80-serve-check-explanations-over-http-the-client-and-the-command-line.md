@@ -82,7 +82,10 @@ could not identify the failing binary or show its captured stderr. Track that
 diagnostic gap in [FRIC-9](../friction-log/9-the-paired-load-benchmark-loses-store-diagnostics-on-a-failed-request.md).
 [The retry](../../en-server/loadbench/results/mp13-explain-second-paired.txt)
 stopped during round two with a 503 on `check-last-key`. Both attempts used the
-same reference, candidate and settings. The load driver now identifies the
+same reference, candidate and settings.
+[The two-tenant comparison](../../en-server/loadbench/results/mp13-explain-tenant-paired.txt)
+also stopped with store errors, reporting two failed writes in round three.
+The load driver now identifies the
 failing side and prints recent captured server diagnostics after an error.
 Deliberately constrained fixture pool acquisition reproduced a 503 and confirmed
 that the driver reports the server's connection error.

@@ -56,7 +56,12 @@ consumer, external uploads, tracing and new metrics beyond Plan 81 are outside t
 Both library suites, the Servant and three server suites, and the standalone
 smoke run passed. The standalone server uses the shared package. Preserve the
 frozen candidate and driver under `.dev/loadbench/mp13-metrics/`. ADR 11's paired
-and sequential comparisons are still required.
+and sequential comparisons are still required. The
+[first paired run](../../en-server/loadbench/results/mp13-metrics-first-paired.txt)
+ended before a verdict because the preserved `09a7d6b` executable logged
+connection errors while serving three write requests. See
+[FRIC-10](../friction-log/10-the-preserved-performance-reference-returns-store-errors-at-benchmark-load.md).
+The Nix package build and Mori manifest validation passed.
 
 
 ## Surprises & Discoveries

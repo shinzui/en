@@ -437,7 +437,7 @@ requireSuccessfulWorkload :: String -> RunningServer -> WorkloadResult -> IO ()
 requireSuccessfulWorkload side running result =
   when (errors result > 0) do
     output <- capturedLines running
-    let diagnostics = reverse (take 8 (reverse (filter (Text.isPrefixOf "stderr: en: ") output)))
+    let diagnostics = reverse (take 24 (reverse output))
     die'
       ( side
           <> " workload "
