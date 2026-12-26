@@ -42,6 +42,18 @@ links:
   - mori://shinzui/en/plans/81-measure-en-server-by-operation-and-permission
   - mori://shinzui/en/masterplans/13-make-en-decisions-explainable-and-measurable
   - mori://shinzui/kikan-en/okf/improvement-requests/concepts/IR-14
+reviews:
+  - kind: model
+    reviewer: process:codex-cli
+    reviewed_at: "2026-12-26T07:31:41Z"
+    document_timestamp: "2026-12-26T04:46:58Z"
+    scope: content-and-metadata
+    outcome: commented
+    provider: openai
+    model: gpt-6.2-sol
+    effort: unspecified
+    context: >-
+      Verified the public library and standalone functional criteria. The performance criterion remains open because the preserved server returned pool acquisition errors during the comparison.
 ---
 
 # Publish the metrics code as a library other hosts can use

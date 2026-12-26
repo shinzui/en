@@ -2,6 +2,12 @@
 
 ## 2026-12-26
 
+* **Update**: FRIC-11 promoted: Track intermittent pool acquisition failures on the preserved performance reference.
+
+
+* **Update**: FRIC-10 promoted: Track intermittent pool acquisition failures on the preserved performance reference.
+
+
 * **Addition**: FRIC-11 records blocked environment friction with mori://shinzui/en: Schema model comparison lost a round to reference connection errors
 
 

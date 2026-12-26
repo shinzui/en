@@ -85,7 +85,10 @@ read of the structured benchmark fixture model returned 1,038 bytes in 0.703 ms.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The active model route, Haskell client and schema-reload tests work. The
+performance gate is blocked by the preserved baseline's connection errors.
+FRIC-11 was promoted to
+[IR-4](../improvement-requests/stabilize-the-preserved-baseline-performance-gate.md).
 
 
 ## Context and Orientation

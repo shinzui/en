@@ -64,8 +64,11 @@ connection errors while serving three write requests. See
 The Nix package build and Mori manifest validation passed. A three-round
 [baseline-only control](../../en-server/loadbench/results/mp13-reference-control-paired.json)
 passed all seven workload ratios with zero errors. The isolated metrics
-retry uses the same server executables and settings and keeps multiline
-connection diagnostics.
+retry used the same server executables and settings, without other benchmark
+runs. It stopped in round three when the baseline write workload returned five
+503 responses. The multiline diagnostics identified a pool acquisition timeout
+for each. [The retry transcript](../../en-server/loadbench/results/mp13-metrics-isolated-paired.txt)
+is preserved. The performance gate and IR-3 remain open.
 
 
 ## Surprises & Discoveries
@@ -96,7 +99,9 @@ server. The tenant tests prove that the scrape follows the authenticated
 registry, keeps its pre-recovery HTTP samples, and records engine measurements
 after recovery. The public suite verified identical store reads with and without
 the wrapper, including a cache hit. [ADR 15](../adr/0015-metric-registries-belong-to-the-host.md)
-records registry ownership and label rules.
+records registry ownership and label rules. FRIC-10 was promoted to
+[IR-4](../improvement-requests/stabilize-the-preserved-baseline-performance-gate.md)
+to track the baseline acquisition timeouts.
 
 
 ## Context and Orientation

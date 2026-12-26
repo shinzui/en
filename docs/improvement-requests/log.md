@@ -1,6 +1,12 @@
 # Bundle Update Log
 
 ## 2026-12-26
+
+* **Update**: Record implementation evidence for IR-3 and verify the proposed benchmark recovery criteria for IR-4.
+
+
+* **Addition**: Propose IR-4 to investigate and stabilize the preserved baseline performance gate.
+
 * **Addition**: Propose IR-3 from mori://shinzui/kikan-en: publish the metrics code as a library, so an embedding host serves the same families as en-server from the same code. To be decided before docs/plans/81-measure-en-server-by-operation-and-permission.md starts.
 
 ## 2026-11-27
