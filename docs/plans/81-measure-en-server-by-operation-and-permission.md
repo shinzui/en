@@ -17,6 +17,11 @@ provenance:
       at: 2026-12-26T05:03:25Z
       mode: "update"
       note: "Consume Plan 83 metrics and keep tracing and final integration verification here"
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-26T05:50:15Z
+      mode: "update"
+      note: "Compare traced and untraced operation costs and preserve a pre-initiative reference"
 ---
 
 # Measure en-server by operation and permission
@@ -44,7 +49,8 @@ each store read with its duration and row count. An operator can go from "p99 is
 - [ ] Milestone 2. Verify per-permission measurements and tenant isolation before tracing.
 - [ ] Milestone 3: traces contain one child span per real store read, and nothing changes when
       telemetry is disabled.
-- [ ] Milestone 4: the A/B gate passes, and guides and an ADR record the metric and span contract.
+- [ ] Milestone 4. The server passes with telemetry off and on. Guides and an ADR
+      record the metric and span contract.
 
 
 ## Surprises & Discoveries
@@ -157,17 +163,22 @@ result selection out of `En.Metrics` for reuse if necessary. Never count an oper
 twice or install OpenTelemetry in the library. In `en-server/app/Main.hs` bring
 stack and slot construction inside `withTelemetry` so a `Maybe Tracer` can reach
 each stack builder, including recovery. With `Nothing`, omit the tracing wrapper
-and interposer entirely. The metrics wrapper remains active.
+and interposer entirely. Select the untraced stack at construction and recovery so
+no read checks a flag, consults a tracer, counts rows or constructs attributes for
+tracing. The metrics wrapper remains active. With tracing enabled, use the result
+already returned by each store call. Never fetch more data for a span.
 
 Accept with an in-memory span processor: one check over PostgreSQL yields store spans that are
 children of the server span; a repeated check with the tuple-read cache enabled yields none; and
-no attribute contains an object or subject id.
+no attribute contains an object or subject id. Compare the underlying read counts
+and cache hits for the same requests on untraced and traced stacks. Require identical
+counts and decisions, including after a tenant recovers.
 
 ### Milestone 4: gate and documentation
 
-Run the A/B gate with telemetry disabled, the default. If a workload regresses, reduce the cost
-rather than the tolerance; the likely causes are contention on one `IORef` and label construction
-per request. Keep the result file under `en-server/loadbench/results/`.
+Run the default and enabled comparisons below. Preserve the settings and data
+under `en-server/loadbench/results/`. Investigate contention, repeated label lookups
+and per-read attribute allocation on a slowdown. Keep the sampling policy fixed.
 
 Update the OpenTelemetry section of `docs/user/service-and-operations.md`. Extend
 the slow-permission procedure in `docs/user/production-deployment-and-performance.md`
@@ -195,22 +206,54 @@ just loadbench-smoke
 nix fmt
 ```
 
-With telemetry disabled, compare fixed copies of the final executable and load generator.
+Set `run=store-tracing` and follow [ADR 11's gate](../adr/0011-request-path-changes-are-judged-by-an-a-b-against-a-preserved-baseline-binary.md#running-the-gate)
+against `09a7d6b` with telemetry disabled. Keep Plan 83's histograms and operation
+wrapper active. Reuse those exact candidate and load generator copies below.
+
+### Performance with OpenTelemetry
+
+Compare against `9873777`, which already exports request spans and includes the
+server changes that landed since ADR 11. Build this extra reference once in a
+clean detached worktree using the same development shell and build settings.
+Keep it separate from the ADR 11 baseline. On reuse set `reference` to the same path and
+verify its saved revision. Stop on any error or mismatch.
 
 ```bash
-base=.dev/loadbench/en-server-baseline
-candidate=.dev/loadbench/en-server-plan81
-bench=.dev/loadbench/en-server-loadbench-plan81
-out=en-server/loadbench/results/store-tracing
-cp "$(cabal list-bin en-server:exe:en-server)" "$candidate"
-cp "$(cabal list-bin en-server:exe:en-server-loadbench)" "$bench"
-"$bench" ab --baseline "$base" --candidate "$candidate" --rounds 3 --json "$out-paired.json"
-"$bench" ab --baseline "$base" --candidate "$candidate" --rounds 3 --candidate-tenants 2 --json "$out-tenants.json"
-"$bench" ab --baseline "$base" --candidate "$candidate" --rounds 3 --sequential --json "$out-sequential.json"
+reference=$PWD/.dev/loadbench/en-server-before-mp13
+source_dir=.dev/loadbench/before-mp13
+(
+  set -e
+  git worktree add --detach "$source_dir" 9873777
+  cd "$source_dir"
+  cabal build en-server:exe:en-server
+  cp "$(cabal list-bin en-server:exe:en-server)" "$reference"
+  git rev-parse HEAD > "$reference.sha"
+  cd - >/dev/null
+  git worktree remove "$source_dir"
+)
+test "$(cat "$reference.sha")" = "$(git rev-parse 9873777)"
 ```
 
-Expect both paired runs to report `RESULT: PASS`. Judge `schema-read` by its sequential
-row, which must pass. Shared limits obscure this route in the paired comparison.
+For the combined MasterPlan gate, first repeat the three ADR 11 benchmark commands
+with this reference, `out=en-server/loadbench/results/$run-before-off` and the
+original disabled settings. For this milestone and the combined gate, repeat the
+three commands with the following settings. Keep `reference` pointed at the extra
+binary. Use a local collector with capacity for both servers as described in
+[OpenTelemetry](../user/service-and-operations.md#opentelemetry). The benchmark
+starts each server with a minimal environment, so pass these settings explicitly.
+
+```bash
+out=en-server/loadbench/results/$run-before-on
+settings=(--server-env EN_TELEMETRY_ENABLED=true
+          --server-env OTEL_SERVICE_NAME=en
+          --server-env OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+          --server-env OTEL_SEMCONV_STABILITY_OPT_IN=http)
+```
+
+Verify the collector receives server spans from both builds and store spans
+from the candidate. An absent or overloaded collector invalidates the comparison.
+Record its configuration and the workload results. Reuse this evidence at final
+integration only if the measured builds and settings are unchanged.
 
 Inspect the output of a local server with:
 
@@ -236,7 +279,13 @@ Use the trailers `MasterPlan:`, `ExecPlan:` and
 - Requests naming thousands of invented permissions add at most one label pair per operation.
 - A trace of a nested check shows its store reads beneath the server span.
 - No metric label or span attribute contains an object or subject id.
-- The A/B gate passes with telemetry disabled.
+- With telemetry off and again with it on, require zero errors, passing paired
+  comparisons in single-store and two-tenant modes and a passing sequential
+  `schema-read` row. Record both revisions, throughput and latency percentiles.
+  Keep the milestone open if either configuration regresses. At final integration
+  repeat any comparison that flags a `p99_ms` regression in the JSON, using the
+  sequential result for `schema-read`. A second flag on the same workload blocks
+  MasterPlan completion even if the throughput verdict passes.
 
 
 ## Idempotence and Recovery
@@ -260,3 +309,7 @@ the same families.
 
 **Revision note (2026-12-26).** Plan 83 now provides the metrics for IR-3. Keep the tracing
 integration and its final performance proof here.
+
+**Revision note (2026-12-26).** Test the disabled path and measure the cost to
+operators who already export traces, using the same binaries for final integration
+when possible.

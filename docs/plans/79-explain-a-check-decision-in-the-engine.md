@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-6"
     harness: "claude-code"
     at: 2026-12-25T22:39:11Z
+  revisions:
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-26T05:50:15Z
+      mode: "update"
+      note: "Preserve ordinary check read counts and bound diagnostic store work"
 ---
 
 # Explain a check decision in the engine
@@ -132,8 +138,9 @@ Relevant decisions: [ADR 3](../adr/0003-the-in-memory-store-is-for-tests-and-dem
 the in-memory store mirrors production reads and is for tests.
 [ADR 7](../adr/0007-generic-lens-labels-are-en-s-record-access-idiom.md) sets the
 `value ^. #field` record style. [ADR 11](../adr/0011-request-path-changes-are-judged-by-an-a-b-against-a-preserved-baseline-binary.md)
-requires a benchmark gate for request-path changes; this plan avoids the need for one by not
-changing `En.Check`.
+requires a benchmark gate for request-path changes. Keep the new module outside
+every existing execution path. Ordinary checks must never allocate a profile or tree,
+read a diagnostic clock, install the explanation interposer or run a second evaluation.
 
 
 ## Plan of Work
@@ -188,6 +195,12 @@ reaching either, stop descending, mark remaining nodes `NotExplored`, count omit
 their parent, and set `truncated`. These are constants in `defaultExplainLimits`, never request
 input, for the reason `En.Budget` gives: a caller who can raise a bound can amplify load.
 
+Enforce the limits as work proceeds. Cap each forward and reverse page request at
+the remaining row allowance and stop fetching when either allowance runs out.
+Test with a counting store on a relation larger than 5,000 rows. Isolate the tree
+pass from the real check and assert that it issues no further reads after truncation.
+Building the whole tree and trimming the response would still overload the store.
+
 Truncation must not hide a common answer. For stored tuples, emit rows naming the subject
 first. Then use `readStartingWithUser`, as the engine does, to find nested groups that contain the
 subject directly, and visit those before the rest.
@@ -235,7 +248,10 @@ The plan is accepted when all of these hold:
 - A denied explanation names every branch that could have granted access, or says it is truncated.
 - An allowed explanation contains the stored tuple that grants access.
 - A conditional explanation names the caveat and its missing context keys.
-- `en-core/src/En/Check.hs` is unchanged.
+- `en-core/src/En/Check.hs` is unchanged. Keep the existing read-count tests in
+  `en-core/test/Main.hs` passing unchanged. A wide direct grant still takes one probe
+  and the nested-group fixture still takes three reads. Only `explain` performs
+  the bounded second pass.
 
 
 ## Idempotence and Recovery
@@ -311,3 +327,6 @@ renderExplanation :: Explanation -> Text
 ```
 
 This plan has no prerequisite.
+
+**Revision note (2026-12-26).** Protect ordinary check costs and test that explanation
+limits bound store work as well as output.

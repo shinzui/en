@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-6"
     harness: "claude-code"
     at: 2026-12-25T22:39:12Z
+  revisions:
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-26T05:50:15Z
+      mode: "update"
+      note: "Render only on demand and verify existing routes with ADR 11"
 ---
 
 # Serve the active schema as a structured model
@@ -37,7 +43,7 @@ To see it, run a server and request that path; the built-in demo schema returns 
 
 - [ ] Milestone 1: `GET /v1/schema/model` returns the active model, is covered by tests and the
       OpenAPI document, and follows a schema reload.
-- [ ] Milestone 2: `en-client` exposes it, and the user guide and capability catalog describe it.
+- [ ] Milestone 2: `en-client` exposes it, the guides describe it and existing routes pass the A/B gate.
 
 
 ## Surprises & Discoveries
@@ -88,10 +94,10 @@ a named condition with typed parameters. The types are in `en-core/src/En/Schema
   `en-servant/test/hurl/` tests the existing route against a running server.
 - `en-client/src/En/Client.hs` is the Haskell client.
 
-Of the existing ADRs, only
-[ADR 13](../adr/0013-en-accepts-its-api-key-in-x-en-api-key-beside-bearer.md) applies: the route is
-protected and advertises both credential headers. Any valid key can already read the schema text, so
-the route discloses nothing new.
+[ADR 13](../adr/0013-en-accepts-its-api-key-in-x-en-api-key-beside-bearer.md) requires
+the route to advertise both credential headers and accept either. Any valid key
+can already read the schema text. [ADR 11](../adr/0011-request-path-changes-are-judged-by-an-a-b-against-a-preserved-baseline-binary.md#running-the-gate)
+applies because this changes routing for the in-memory schema read.
 
 
 ## Plan of Work
@@ -101,7 +107,9 @@ the route discloses nothing new.
 Export `rewriteContainsThis` from `En.Schema`, and add `renderCaveatPredicate :: CaveatPredicate ->
 Text` to `En.Schema.Render` with a test covering every constructor.
 
-Add the route and its wire types to `En.Schema.Api`. The response has this form:
+Add the route and its wire types to `En.Schema.Api`. Walk the schema and render
+predicates only in the new handler. Keep model conversion and encoding out of
+startup, reload, ordinary authorization and the existing `schemaHandler`. The response has this form:
 
 ```json
 {
@@ -178,6 +186,11 @@ just hurl
 curl -sS -H "Authorization: Bearer $EN_API_KEY" localhost:8080/v1/schema/model
 ```
 
+After smoke testing, set `run=schema-model` and run the
+[ADR 11 comparison](../adr/0011-request-path-changes-are-judged-by-an-a-b-against-a-preserved-baseline-binary.md#running-the-gate)
+on the final server. Record the revision and JSON paths here. Separately report
+the new route's elapsed time and response size on the fixture schema.
+
 Use the trailers `MasterPlan:`, `ExecPlan:` and
 `Intention: intention_01maqnjd1jemf91fk34z05rrrx` on every commit.
 
@@ -188,6 +201,9 @@ Use the trailers `MasterPlan:`, `ExecPlan:` and
 - `hash` equals the one returned by `GET /v1/schema`.
 - After a reload with `SIGHUP`, both routes report the new hash.
 - `GET /v1/schema` is byte-for-byte unchanged for the same schema.
+- Both three-round paired runs against `09a7d6b` pass, including two-tenant mode,
+  with zero errors. Require the sequential `schema-read` verdict to pass because
+  paired traffic can mask slower routing on this endpoint.
 - A request without a key gets `401`.
 
 
@@ -204,3 +220,6 @@ and `EnClient`; `SchemaModelWire` and its parts in `En.Schema.Api`; `renderCavea
 `En.Schema.Render`; and `rewriteContainsThis` exported from `En.Schema`. The main consumer is
 `mori://shinzui/en-ui`, which uses the model for its schema page and to offer valid choices when
 asking about access.
+
+**Revision note (2026-12-26).** Keep conversion on demand and measure the cost of
+routing existing requests after adding the model endpoint.

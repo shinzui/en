@@ -17,6 +17,11 @@ provenance:
       at: 2026-12-26T05:03:25Z
       mode: "update"
       note: "Locate the explain-check route label before and after the Plan 83 move"
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-26T05:50:15Z
+      mode: "update"
+      note: "Test short-circuiting and require the ADR 11 gate for explanation routing"
 ---
 
 # Serve check explanations over HTTP, the client and the command line
@@ -50,7 +55,7 @@ currently ignores.
 - [ ] Milestone 2: `en-client` exposes `explainCheck`, and `en-server explain` prints the same
       decision and tree as text or JSON.
 - [ ] Milestone 3: `/v1/expand` uses the configured budget, and guides and the capability catalog
-      describe explanations.
+      describe explanations. The final server passes the routing performance gate.
 
 
 ## Surprises & Discoveries
@@ -125,8 +130,12 @@ explanations are bounded trees rather than stored listings.
 
 Add `en-servant/src/En/Explain/Api.hs` with `ExplainRoutes`, wire types and `explainCheckHandler`,
 and mount it in `EnApi`. The request body is the existing `CheckRequestWire`, so any check can be
-explained by changing the URL. The response is as
-follows, shortened to one tree node and one read:
+explained by changing the URL. Invoke the profiler and tree evaluator only inside
+the new handler and CLI command. Leave `checkHandler` and its cache-aware
+`checkOperation` alone. In the HTTP tests use a counting store to show that a
+direct grant in the first branch of a `/v1/check` union takes one tuple probe and skips the other
+branches. Use the same input on the explanation route to show those branches.
+Here is a response shortened to one tree node and one read.
 
 ```json
 {
@@ -236,6 +245,12 @@ curl -sS -H "Authorization: Bearer $EN_API_KEY" -H 'Content-Type: application/js
 en-server explain --json --subject user:ann --permission view --object space:s1
 ```
 
+The router and expand handler change existing request paths. After the smoke test,
+set `run=explain-check` and follow [ADR 11's gate](../adr/0011-request-path-changes-are-judged-by-an-a-b-against-a-preserved-baseline-binary.md#running-the-gate)
+on the final executable. Keep the default metrics active. Record the revision and
+result paths here. Separately record elapsed time and profile counts for a wide
+explanation, including truncation. The standard workloads exercise existing routes.
+
 Use the trailers `MasterPlan:`, `ExecPlan:` and
 `Intention: intention_01maqnjd1jemf91fk34z05rrrx` on every commit.
 
@@ -247,6 +262,8 @@ Use the trailers `MasterPlan:`, `ExecPlan:` and
 - A read-only key succeeds, a missing key gets `401`, and an unknown permission gets `400`.
 - In tenant mode, a tenant's key explains only against that tenant's data. Add this case to
   `en-server/test/TenantSpec.hs`.
+- Both three-round paired runs against `09a7d6b` pass, including two-tenant mode,
+  with zero errors and a passing sequential `schema-read` row. Smoke alone is insufficient.
 - The expand budget test fails without the handler change and passes with it.
 - `en-example` builds without being edited, which shows that `Env` did not change.
 
@@ -269,3 +286,6 @@ depends on this contract is `mori://shinzui/en-ui`, through a regenerated
 `mori://shinzui/en-ts-client`.
 
 **Revision note (2026-12-26).** Track the route label across the Plan 83 package move without adding a prerequisite.
+
+**Revision note (2026-12-26).** Require evidence that adding the explanation route
+preserves ordinary check work and server throughput.

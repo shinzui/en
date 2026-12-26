@@ -10,6 +10,12 @@ provenance:
     model: "gpt-6.3-astra"
     harness: "codex-cli"
     at: 2026-12-26T05:00:42Z
+  revisions:
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-26T05:50:15Z
+      mode: "update"
+      note: "Verify cache hits and measure default histogram overhead with recording active"
 ---
 
 # Publish the metrics code as a library other hosts can use
@@ -151,6 +157,8 @@ passes independently and the old server still builds.
 Implement a pure accumulator in `en-metrics/src/En/Metrics/Histogram.hs`. Keep it private.
 Store strict integer counts and the sum of actual elapsed nanoseconds from a monotonic
 clock. Increment one bin per observation and add the counts cumulatively at scrape time.
+Format and escape labels at scrape time. Recording a sample must never scan the
+schema, snapshot the registry or wait for a scrape to finish rendering.
 A bucket labelled `le` counts observations less than or equal to its upper bound.
 Use the following exact label spellings in seconds for both duration families.
 
@@ -201,7 +209,11 @@ under `runErrorNoCallStack` and `runEff`. Use `en-example/src/En/Example/Host.hs
 a seeded viewer tuple. Run the same actions against the original and wrapped
 records on the same world. Include both lookups, a defined check, a missing permission,
 a deliberately thrown `StoreError` on a defined pair and an IO exception. Compare
-outcomes and failures, then inspect the scrape as specified below. Accept when both
+outcomes and failures, then inspect the scrape as specified below. Count original
+operation calls and store reads in both runs. Repeat a check at the same revision
+with a fresh tuple cache per run, following the cached probe test in `en-core/test/Main.hs`.
+Require identical read counts, one observation per wrapped call and no extra
+store access on a hit. Accept when both
 library suites pass including the boundary and failure cases.
 
 ### Milestone 3. Use the same registry for the engine and its HTTP application
@@ -318,7 +330,9 @@ okf validate docs/capabilities --profile docs/capabilities/profile.dhall --profi
 ```
 
 For Milestone 4, use fixed copies of the final server and load generator. Reuse the
-same baseline for all comparisons. The benchmark in `en-server/loadbench/Main.hs`
+same baseline for all comparisons. Leave both HTTP histograms and engine recording
+active even with OpenTelemetry disabled. Verify the candidate emits both families
+after a check before timing it. The benchmark in `en-server/loadbench/Main.hs`
 runs two servers at once in paired mode, swapping databases each round. Use the
 standard four cores per server and three measured rounds. Run each command separately
 so a failed comparison is visible. Keep JSON evidence under `en-server/loadbench/results/`.
@@ -349,7 +363,9 @@ For `schema-read` inspect the sequential row. The simultaneous servers share a l
 that obscures changes on this in-memory route. Require the sequential `schema-read`
 verdict to pass. Record any unrelated sequential regression separately. Use the
 existing verdict in `en-server/loadbench/Verdict.hs` unchanged. It compares paired
-throughput ratios against the larger of their relative spread and 3%.
+throughput ratios against the larger of their relative spread and 3%. Record
+throughput and p50/p95/p99 by workload, especially `check-cached` where extra
+recording work can dominate. Keep the gate open on errors or a regression.
 
 
 ## Validation and Acceptance
@@ -436,3 +452,6 @@ need their directly imported packages such as `aeson`, `tasty` and `tasty-hunit`
 Keep `en-core`, `en-postgres` and `en-servant` free of any dependency on `en-metrics`.
 Use the existing `En.Servant.Seam.Env` unchanged. No global registry, server
 configuration, provider or authentication package belongs in the library.
+
+**Revision note (2026-12-26).** Verify that recording preserves cache and store
+behavior and that the performance comparison includes every default measurement.

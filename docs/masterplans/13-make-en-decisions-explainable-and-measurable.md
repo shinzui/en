@@ -16,6 +16,11 @@ provenance:
       at: 2026-12-26T05:03:25Z
       mode: "update"
       note: "Schedule the shared metrics library before standalone tracing for IR-3"
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-26T05:50:15Z
+      mode: "update"
+      note: "Gate route changes and integrated throughput and tail latency against preserved servers with telemetry off and on"
 ---
 
 # Make en decisions explainable and measurable
@@ -46,8 +51,14 @@ After this initiative:
   need context, and what the real evaluation cost in store reads, rows and time.
 - An operator can get the same explanation on the command line, without a server or a UI.
 - `/metrics` answers p50/p95/p99 questions per operation, and per object type and permission for
-  checks and lookups. Traces show each store read.
+  checks and lookups. With OpenTelemetry enabled, traces show each store read.
 - A client can read the active schema as structured JSON instead of parsing the schema language.
+
+**Existing traffic must show no measurable slowdown.** Run the second evaluation
+only for explanations and render the schema model only when requested. Ordinary
+checks retain their short-circuiting, cache hits and store access patterns. Prove
+performance with the new Prometheus metrics active, both for default installations
+and for operators already using OpenTelemetry.
 
 These are the provider-side needs of a planned operator console, `mori://shinzui/en-ui`,
 whose initial specification is `mori://shinzui/en-ui/docs/initial-spec`. Everything here is useful
@@ -97,7 +108,7 @@ Other relevant decisions:
 - [ADR 9](../adr/0009-tenancy-is-a-property-of-the-standalone-host.md): `en-core` and `en-servant`
   stay unaware of tenants, and each tenant has its own metrics registry.
 - [ADR 11](../adr/0011-request-path-changes-are-judged-by-an-a-b-against-a-preserved-baseline-binary.md):
-  EP-3 changes the request path, so it is judged by an A/B against a preserved baseline.
+  routing, metrics and tracing all require comparison against a preserved executable.
 - [ADR 13](../adr/0013-en-accepts-its-api-key-in-x-en-api-key-beside-bearer.md): new protected
   operations advertise both credential headers.
 
@@ -145,8 +156,34 @@ when the route lands. Plan 83 moves that set from `en-server/app/Metrics.hs` to
 `en-metrics/src/En/Metrics.hs`, covers all OpenAPI paths in a consumer test and
 adds the `schema` group that covers EP-4.
 
-**The performance gate.** Plan 83 and EP-3 each compare their final executable against
-the preserved ADR 11 baseline. EP-2 and EP-4 add routes and run `just loadbench-smoke`.
+**Performance of existing operations.** EP-1 proves that ordinary checks do no
+explanation work. EP-2 and EP-4 change routing, Plan 83 adds always-on measurements
+and EP-3 changes tracing. Each of those four server changes must pass the
+[ADR 11 gate](../adr/0011-request-path-changes-are-judged-by-an-a-b-against-a-preserved-baseline-binary.md#running-the-gate)
+against `09a7d6b` before acceptance. Smoke tests check functionality only. Leave
+the actual metrics middleware and engine wrappers in place once installed. Record
+the cost of explicit diagnostic requests separately from ordinary traffic.
+
+**Cumulative comparison.** Whoever integrates the last change owns the final gate,
+even if EP-3 finishes early. Compare the combined server with a second fixed reference,
+`9873777`, the server at planning time. This catches losses that improvements
+since `09a7d6b` could mask. Keep both references.
+[Plan 81](../plans/81-measure-en-server-by-operation-and-permission.md#performance-with-opentelemetry)
+owns the build and telemetry settings for the second reference. Run the ADR 11 comparisons
+against it first with telemetry off, then with telemetry on for both binaries. Reuse
+evidence only for the identical binaries, settings and workloads.
+
+Require zero errors, passing paired runs in single-store and two-tenant modes, and
+a passing sequential `schema-read` row for each comparison. Report throughput and
+p50/p95/p99 by workload, including cached checks. ADR 11 uses the larger of
+measured noise and 3% as the throughput tolerance. Keep its verdict unchanged.
+
+At final integration also inspect the JSON `p99_ms` comparison for each workload
+(use the sequential row for `schema-read`). The benchmark flags increases above the
+larger of noise and 10%. Repeat any flagged comparison with the same binaries and
+settings. A repeated flag for the same workload blocks completion even if throughput
+passes. Preserve failed evidence and fix or withhold the change. Never move the
+baseline, loosen the verdict or disable a promised measurement to pass.
 
 **Downstream consumers.** `mori://shinzui/kikan-en` mounts `EnAPI`, so its served API and generated
 OpenAPI document gain the new routes when it updates En. Its host will adopt the shared
@@ -165,6 +202,9 @@ EP-3 extends that decision with the span attributes.
 Planned on 2026-12-25. No child plan has started. EP-1 and EP-4 are ready.
 EP-2 awaits EP-1. EP-3 awaits the independent Plan 83.
 
+- [ ] Performance gate. Link the combined candidate and reference revisions, settings,
+      JSON results and per-workload findings in Outcomes & Retrospective. Verify both
+      telemetry configurations after all routes and instrumentation land.
 - [ ] Integration gate: against one running `en-server`, a denied check is explained over HTTP
       and by `en-server explain` with the same decision and the same tree; the explained
       permission appears in the per-permission metrics after an ordinary check of it; and
@@ -183,6 +223,10 @@ EP-2 awaits EP-1. EP-3 awaits the independent Plan 83.
 
 ## Decision Log
 
+- Apply ADR 11 to the route additions and verify the combined server against the
+  pre-implementation revision with telemetry both off and on. Smoke tests miss
+  routing overhead, and an off-only run misses the cost of store spans for existing
+  telemetry users. Recorded 2026-12-26.
 - Decision: Move metrics delivery to Plan 83 before EP-3.
   Rationale: IR-3 requires two hosts to use the same implementation from the first histogram.
   Date: 2026-12-26
@@ -206,3 +250,6 @@ EP-2 awaits EP-1. EP-3 awaits the independent Plan 83.
 (To be filled during and after implementation.)
 
 **Revision note (2026-12-26).** Separated shared metrics from standalone tracing to accommodate IR-3.
+
+**Revision note (2026-12-26).** Added per-change and cumulative performance gates so
+existing callers can upgrade without a measurable slowdown.

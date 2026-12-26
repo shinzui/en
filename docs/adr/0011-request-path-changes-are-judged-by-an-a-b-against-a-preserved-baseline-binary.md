@@ -8,6 +8,7 @@ related:
   - docs/plans/72-build-an-en-server-load-benchmark-and-record-the-single-tenant-baseline.md
   - docs/plans/76-prove-tenant-isolation-and-performance-then-document-tenant-operations.md
   - docs/adr/0009-tenancy-is-a-property-of-the-standalone-host.md
+  - docs/masterplans/13-make-en-decisions-explainable-and-measurable.md
 ---
 
 # ADR 11 — Request-path changes are judged by an A/B against a preserved baseline binary
@@ -69,6 +70,12 @@ logging, metrics, the handlers' wiring) is judged by `en-server-loadbench ab`:
 - The earlier design, one binary after the other with nothing limited, remains as
   `ab --sequential` for comparison with results recorded before this decision.
 
+Adding a route changes the router even when the benchmark never calls that route.
+Likewise, recording a histogram costs work even if nobody scrapes it. Keep all default
+recorders installed during the gate. When changing existing opt-in instrumentation, also
+compare both binaries with that instrumentation enabled under identical conditions. A
+disabled run cannot establish the cost to operators who already enabled it.
+
 Smaller changes that do not touch the request path run `just loadbench-smoke` as a functional
 check.
 
@@ -92,3 +99,41 @@ check.
   average of 20.
 - The cost of in-process interference between tenants is measured by a different command,
   `interference`, and reported rather than gated (MasterPlan 12, gate G3).
+
+## Running the gate
+
+From the repository root in the development shell, set `run` to a unique name for the
+candidate. Check the recorded revision before using the baseline. Stop on a mismatch.
+Build once and keep the copies fixed for all comparisons.
+
+```bash
+base=.dev/loadbench/en-server-baseline
+test -x "$base" || en-server/loadbench/build-baseline.sh 09a7d6b
+test "$(cat .dev/loadbench/baseline.sha)" = "$(git rev-parse 09a7d6b)"
+candidate=.dev/loadbench/en-server-${run:?set run first}
+bench=.dev/loadbench/en-server-loadbench-$run
+cabal build en-server:exe:en-server en-server:exe:en-server-loadbench
+cp "$(cabal list-bin en-server:exe:en-server)" "$candidate"
+cp "$(cabal list-bin en-server:exe:en-server-loadbench)" "$bench"
+```
+
+Run these commands separately. The default comparison uses the preserved baseline
+with OpenTelemetry off. For another comparison, change the reference, output prefix
+and shared settings as specified in the plan. Keep the same candidate and driver.
+
+```bash
+reference=$base
+out=en-server/loadbench/results/$run
+settings=(--server-env EN_TELEMETRY_ENABLED=false)
+"$bench" ab --baseline "$reference" --candidate "$candidate" --rounds 3 \
+  "${settings[@]}" --json "$out-paired.json"
+"$bench" ab --baseline "$reference" --candidate "$candidate" --rounds 3 \
+  "${settings[@]}" --candidate-tenants 2 --json "$out-tenants.json"
+"$bench" ab --baseline "$reference" --candidate "$candidate" --rounds 3 \
+  "${settings[@]}" --sequential --json "$out-sequential.json"
+```
+
+Require zero errors, both paired runs to report `RESULT: PASS` and the sequential
+`schema-read` row to pass. Record other sequential failures separately. Keep the JSON,
+binary revisions and settings with the verdict. A missing run or a failed gate leaves
+acceptance open. Investigate and rerun against the same reference with unchanged tolerances.
