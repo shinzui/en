@@ -65,13 +65,18 @@ currently ignores.
 The HTTP, Haskell client, CLI and expand changes are implemented. The in-process
 HTTP round trip, OpenAPI conformance, middleware suite, example build and
 seven-workload smoke test passed. The tenant suite passed, including the two
-credential scopes and live HTTP-to-CLI parity. The fixed-binary A/B is running
-for the server from commit `d6a6bfa`. The frozen files are under `.dev/loadbench/mp13-explain/`
+credential scopes and live HTTP-to-CLI parity. The fixed-binary A/B uses the
+server from commit `d6a6bfa`. The frozen files are under `.dev/loadbench/mp13-explain/`
 with their SHA-256 digests. In a detached fixture build, reverting the expand
 handler made the budget assertion fail with `ExpandExhaustedWire`. Against the later frozen schema candidate
 (`6f5852f`), the live explanation Hurl file passed. A wide diagnostic request
 took 62.3 ms wall time and returned a truncated tree with the grant. Its measured
 check took 26.5 ms in four store reads returning 2,001 rows.
+
+The [corrected single-store comparison](../../en-server/loadbench/results/mp13-explain-paired.json)
+against `09a7d6b` passed all seven workloads with zero errors. The two-tenant
+comparison with the same fixed binaries is underway. The sequential schema-read
+check remains open.
 
 
 ## Surprises & Discoveries

@@ -85,6 +85,12 @@ still regressed nested checks by 9.4% and lookup by 10.1%. [Constructing the spa
 with completed row counts](../../en-server/loadbench/results/mp13-tracing-completed-control.json)
 did not eliminate the regression. These probes isolate the cost to store tracing.
 
+A [bounded background publisher](../../en-server/loadbench/results/mp13-tracing-publisher-control.json)
+preserved span parenting, results and cache behavior in the live recovery test.
+It still regressed direct checks by 8.3%, nested checks by 10.2%, lookup by
+7.6% and last-key checks by 7.1%. The experiment was removed. A full isolated
+comparison of `ccf81b7` against `9873777` is queued after the current benchmarks.
+
 
 ## Surprises & Discoveries
 

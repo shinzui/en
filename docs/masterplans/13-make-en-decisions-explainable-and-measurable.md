@@ -218,14 +218,18 @@ tenant produced three child spans on the first nested check and none on the
 cache hit. Its decisions and cache counts matched a telemetry-disabled run.
 [Tracing integration evidence](../../en-server/loadbench/results/mp13-tracing-integration.json)
 
-Plan 83's three-round single-store comparison passed all seven workloads with
-zero errors after the fixture fix. The remaining comparisons use the frozen
-reference and the documented settings for each reference revision.
-[Plan 83 single-store comparison](../../en-server/loadbench/results/mp13-metrics-compatible-paired.json)
+After the fixture fix, Plan 83's three-round single-store and two-tenant
+comparisons passed all seven workloads with zero errors. EP-2's single-store
+comparison also passed. The remaining comparisons use the frozen reference and
+the documented settings for each reference revision.
+[Metrics single-store](../../en-server/loadbench/results/mp13-metrics-compatible-paired.json) ·
+[Metrics two-tenant](../../en-server/loadbench/results/mp13-metrics-compatible-tenants.json) ·
+[Explanation single-store](../../en-server/loadbench/results/mp13-explain-paired.json)
 
 The initial telemetry-enabled comparison against `9873777` completed with zero
 request errors and regressed four workloads. EP-3 reduced context work on the
-store path and is measuring the revised implementation.
+store path. The short probes still showed a slowdown. A full rerun of the revised
+build is queued without competing benchmarks.
 [Initial tracing comparison](../../en-server/loadbench/results/mp13-tracing-before-on-paired.json)
 
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
