@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+* **Addition**: FRIC-11 records blocked environment friction with mori://shinzui/en: Schema model comparison lost a round to reference connection errors
+
+
 * **Addition**: FRIC-10 records blocked environment friction with mori://shinzui/en: The preserved performance reference returns store errors at benchmark load
 
 

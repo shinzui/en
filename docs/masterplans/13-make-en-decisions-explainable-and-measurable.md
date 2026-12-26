@@ -205,9 +205,9 @@ EP-3 extends that decision with the span attributes.
 ## Progress
 
 EP-1 is complete. EP-2, EP-4 and Plan 83 passed their functional suites.
-Store errors invalidated the EP-2 and Plan 83 comparisons. EP-4 is running
-its comparison with the revised benchmark diagnostics. EP-3 remains blocked
-on Plan 83's performance acceptance.
+Store errors invalidated the EP-2, EP-4 and Plan 83 comparisons. A baseline-only
+control passed. Plan 83 is retrying on its own with full connection diagnostics.
+EP-3 remains blocked on Plan 83's performance acceptance.
 
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
@@ -226,6 +226,10 @@ on Plan 83's performance acceptance.
   run identified the preserved baseline as the source of three connection errors
   in the write workload, recorded in
   [FRIC-10](../friction-log/10-the-preserved-performance-reference-returns-store-errors-at-benchmark-load.md).
+  The baseline also failed three writes during EP-4's comparison
+  ([FRIC-11](../friction-log/11-schema-model-comparison-lost-a-round-to-reference-connection-errors.md)).
+  The [baseline self-comparison](../../en-server/loadbench/results/mp13-reference-control-paired.json)
+  passed all seven workloads, so the failure has been intermittent.
 - Found while planning: `expandHandler` in `en-servant/src/En/Expand/Api.hs` calls `Expand.expand`,
   which uses the default evaluation budget, instead of `expandWithBudget` with the configured
   one. An operator who changes the evaluation bounds does not affect `/v1/expand`. EP-2 fixes it.
@@ -260,7 +264,8 @@ on Plan 83's performance acceptance.
 
 ## Outcomes & Retrospective
 
-The frozen metrics candidate passed the live functional integration gate. The
+The frozen metrics candidate passed the
+[live functional integration gate](../../en-server/loadbench/results/mp13-live-integration.json). The
 HTTP request and offline CLI returned the same denied decision and identical
 tree, the structured model included all 334 relation references from the tree,
 and an ordinary check produced the corresponding denied result and duration

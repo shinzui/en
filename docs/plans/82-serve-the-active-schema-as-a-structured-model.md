@@ -53,6 +53,10 @@ To see it, run a server and request that path; the built-in demo schema returns 
 The core, Servant and tenant suites and the seven-workload smoke test passed.
 The Haskell client and example build. The A/B gate remains open, with the
 schema candidate and driver preserved under `.dev/loadbench/mp13-schema/`.
+[The first paired comparison](../../en-server/loadbench/results/mp13-schema-first-paired.txt)
+stopped without a verdict after the preserved `09a7d6b` baseline logged three
+connection errors during the write workload in round three. See
+[FRIC-11](../friction-log/11-schema-model-comparison-lost-a-round-to-reference-connection-errors.md).
 The frozen server is from `6f5852f`. The live Hurl schema suite passed. One
 read of the structured benchmark fixture model returned 1,038 bytes in 0.703 ms.
 

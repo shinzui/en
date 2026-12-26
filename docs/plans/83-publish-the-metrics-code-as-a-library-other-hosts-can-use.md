@@ -61,7 +61,11 @@ and sequential comparisons are still required. The
 ended before a verdict because the preserved `09a7d6b` executable logged
 connection errors while serving three write requests. See
 [FRIC-10](../friction-log/10-the-preserved-performance-reference-returns-store-errors-at-benchmark-load.md).
-The Nix package build and Mori manifest validation passed.
+The Nix package build and Mori manifest validation passed. A three-round
+[baseline-only control](../../en-server/loadbench/results/mp13-reference-control-paired.json)
+passed all seven workload ratios with zero errors. The isolated metrics
+retry uses the same server executables and settings and keeps multiline
+connection diagnostics.
 
 
 ## Surprises & Discoveries
