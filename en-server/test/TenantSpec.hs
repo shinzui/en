@@ -33,6 +33,7 @@ import System.Posix.Signals (sigHUP)
 import System.Timeout (timeout)
 import Test.Tasty (TestTree, defaultMain, testGroup)
 import Test.Tasty.HUnit (assertBool, assertEqual, assertFailure, testCaseSteps)
+import TracingSpec (tracingTest)
 
 main :: IO ()
 main = do
@@ -79,7 +80,8 @@ main = do
             metricsScopeTest,
             availabilityTest,
             unavailableAtStartupObservedTest,
-            legacyObservabilityTest
+            legacyObservabilityTest,
+            tracingTest
           ]
       ]
 

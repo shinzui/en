@@ -1,0 +1,40 @@
+{
+  "tenantRecoveredFromUnavailable": true,
+  "decisionUnchanged": true,
+  "tracedAndUntracedTupleCacheMetrics": [
+    "en_cache_evictions_total{cache=\"tuple_read\",tenant=\"alpha\"} 0",
+    "en_cache_hits_total{cache=\"tuple_read\",tenant=\"alpha\"} 3",
+    "en_cache_inserts_total{cache=\"tuple_read\",tenant=\"alpha\"} 3",
+    "en_cache_misses_total{cache=\"tuple_read\",tenant=\"alpha\"} 3"
+  ],
+  "coldRequestStoreSpans": [
+    {
+      "name": "en.store.probe",
+      "objectType": "document",
+      "relation": "viewer",
+      "rows": 0
+    },
+    {
+      "name": "en.store.read_relation",
+      "objectType": "document",
+      "relation": "viewer",
+      "rows": 1
+    },
+    {
+      "name": "en.store.read_reverse",
+      "objectType": "team",
+      "relation": "member",
+      "rows": 1
+    }
+  ],
+  "coldSpansParentedByRequest": true,
+  "warmRequestStoreSpans": [],
+  "identifiersAbsentFromExport": true,
+  "request": {
+    "route": "POST v1/check",
+    "tenant": "alpha",
+    "type": "document",
+    "permission": "view",
+    "result": "allowed"
+  }
+}

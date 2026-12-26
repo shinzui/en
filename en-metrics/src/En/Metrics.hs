@@ -7,6 +7,8 @@ module En.Metrics
     metricsMiddleware,
     metricsMiddlewareWith,
     instrumentEnv,
+    operationLabels,
+    checkResult,
     metricsRoute,
     Source (..),
     scrapeRoute,
@@ -110,6 +112,7 @@ instrumentEnv (Metrics _ ref) env@Env {checkOperation, lookupWithDeadlineOperati
           (lookupSubjectsWithDeadlineOperation deadline graph consistency request)
     }
 
+-- | The result label shared by check metrics and trace attributes.
 checkResult :: CheckOutcome -> Text
 checkResult outcome =
   case outcome ^. #decision of
@@ -127,7 +130,7 @@ observeOperation ::
   (a -> Text) ->
   Eff es a ->
   Eff es a
-observeOperation ref operation graph objectType@(ObjectType typeName) relation@(RelationName permission) resultLabel action = do
+observeOperation ref operation graph objectType permission resultLabel action = do
   start <- liftIO getMonotonicTimeNSec
   let record result = liftIO do
         end <- getMonotonicTimeNSec
@@ -137,12 +140,17 @@ observeOperation ref operation graph objectType@(ObjectType typeName) relation@(
   record (resultLabel result)
   pure result
   where
-    key
-      | Map.member RelationRef {objectType, relation} (graph ^. #relations) = (operation, typeName, permission)
-      | otherwise = (operation, "unknown", "unknown")
+    (typeLabel, permissionLabel) = operationLabels graph objectType permission
+    key = (operation, typeLabel, permissionLabel)
     update nanos result entry =
       let EngineStats durations counts = fromMaybe (EngineStats Histogram.empty Map.empty) entry
        in Just (EngineStats (Histogram.observe nanos durations) (Map.insertWith (+) result 1 counts))
+
+-- | Use only type and permission names from the operation's schema snapshot.
+operationLabels :: ReachabilityGraph -> ObjectType -> RelationName -> (Text, Text)
+operationLabels graph objectType@(ObjectType typeName) relation@(RelationName permission)
+  | Map.member RelationRef {objectType, relation} (graph ^. #relations) = (typeName, permission)
+  | otherwise = ("unknown", "unknown")
 
 -- | Serve @GET \/metrics@ for a single unlabelled registry. Cache counters are
 -- read live from their original sources.

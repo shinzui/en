@@ -22,6 +22,11 @@ provenance:
       at: 2026-12-26T05:50:15Z
       mode: "update"
       note: "Compare traced and untraced operation costs and preserve a pre-initiative reference"
+    - model: "gpt-6.2-sol"
+      harness: "codex-cli"
+      at: 2026-12-26T15:26:43Z
+      mode: "implement"
+      note: "Implement store tracing while the preserved metrics comparison runs"
 ---
 
 # Measure en-server by operation and permission
@@ -45,22 +50,35 @@ each store read with its duration and row count. An operator can go from "p99 is
 
 ## Progress
 
-- [ ] Milestone 1. Verify HTTP route histograms from Plan 83 on the current server.
-- [ ] Milestone 2. Verify per-permission measurements and tenant isolation before tracing.
-- [ ] Milestone 3: traces contain one child span per real store read, and nothing changes when
+- [x] Milestone 1. Verify HTTP route histograms from Plan 83 on the current server.
+- [x] Milestone 2. Verify per-permission measurements and tenant isolation before tracing.
+- [x] Milestone 3. Traces contain one child span per real store read, and nothing changes when
       telemetry is disabled.
 - [ ] Milestone 4. The server passes with telemetry off and on. Guides and an ADR
       record the metric and span contract.
+
+The two metrics suites, Servant suite and three server suites passed. The
+in-memory processor exercised all three span types against real PostgreSQL and
+verified that cached reads add no spans. The standalone server passed a nested
+check after tenant recovery with the same result and cache accounting as the
+telemetry-disabled reference run on the same database.
+The performance gate remains open.
 
 
 ## Surprises & Discoveries
 
 - Found while planning: `mori://shinzui/hasql-opentelemetry` requires `hs-opentelemetry-api` below
   0.4, while `en-server` uses 1.0. Database spans cannot come from it yet.
+- The OpenTelemetry span helper records a caught exception's message by default.
+  The store tracer sets a fixed error status and suppresses the exception event
+  because a store error may include private query values.
 
 
 ## Decision Log
 
+- On 2026-12-26 the owner approved starting tracing after Plan 83's functional
+  milestones while its performance comparison runs. Both plans must pass their
+  performance gates before this plan is accepted.
 - Decision: Verify Plan 83's metrics here and add tracing only in the standalone host.
   Rationale: [IR-3](../improvement-requests/publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
   requires embedding hosts to share the Prometheus implementation.
@@ -91,12 +109,19 @@ each store read with its duration and row count. An operator can go from "p99 is
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The [live trace evidence](../../en-server/loadbench/results/mp13-tracing-integration.json)
+shows a PostgreSQL probe, relation read and reverse read on a nested request
+after the tenant recovered. The matching repeat hit the tuple cache three
+times. Both requests returned the same authorization result and cache totals
+as the run with telemetry disabled. [ADR 15](../adr/0015-metric-registries-belong-to-the-host.md)
+and the [operator guide](../user/service-and-operations.md#opentelemetry) describe
+the span attributes.
 
 
 ## Context and Orientation
 
-`en-server` is the standalone HTTP service. Begin after Plan 83 has passed its server and performance checks.
+`en-server` is the standalone HTTP service. Plan 83 passed its functional milestones.
+Implement tracing while its performance comparison runs.
 
 - `en-metrics/src/En/Metrics.hs` holds the host-created registry, path classifier, HTTP
   middleware, scrape renderer and `instrumentEnv` wrapper. A metric family is a group
@@ -236,7 +261,9 @@ test "$(cat "$reference.sha")" = "$(git rev-parse 9873777)"
 
 For the combined MasterPlan gate, first repeat the three ADR 11 benchmark commands
 with this reference, `out=en-server/loadbench/results/$run-before-off` and the
-original disabled settings. For this milestone and the combined gate, repeat the
+setting `--server-env EN_TELEMETRY_ENABLED=false`. Omit `--legacy-tuple-indexes`
+for all comparisons against `9873777`, which already uses the current indexes.
+For this milestone and the combined gate, repeat the
 three commands with the following settings. Keep `reference` pointed at the extra
 binary. Use a local collector with capacity for both servers as described in
 [OpenTelemetry](../user/service-and-operations.md#opentelemetry). The benchmark
@@ -297,8 +324,10 @@ the independently verified Plan 83 metrics.
 
 ## Interfaces and Dependencies
 
-[Plan 83](83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) must be
-complete before this work starts. `en-server` already depends on `hs-opentelemetry-api` 1.0, whose
+[Plan 83](83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) milestones
+1–3 supply the shared metrics and server integration for this work. Completing
+this plan requires Plan 83 to pass its performance gate. `en-server` already
+depends on `hs-opentelemetry-api` 1.0, whose
 `OpenTelemetry.Trace.Core` provides `inSpan''`, `addAttribute` and `makeTracer`. Confirm the versions
 and signatures in the source located by `mori registry show iand675/hs-opentelemetry --full`.
 

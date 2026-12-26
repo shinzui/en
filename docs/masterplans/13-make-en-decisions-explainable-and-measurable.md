@@ -86,8 +86,10 @@ schema (EP-4) is a small independent read.
 [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
 delivers the optional metrics library and its adoption by the standalone server for
 [IR-3](../improvement-requests/publish-the-metrics-code-as-a-library-other-hosts-can-use.md).
-It is a standalone prerequisite. EP-3 verifies the measurements and adds tracing in
-the standalone host. Each change to the request path gets its own performance comparison.
+Its functional milestones are prerequisites for implementing EP-3. EP-3 verifies
+the measurements and adds tracing in the standalone host. Each change to the
+request path gets its own performance comparison, and EP-3 acceptance requires
+Plan 83's performance gate.
 
 Three design decisions shape the children:
 
@@ -128,19 +130,20 @@ The console-side decisions that motivated this work are
 |---|-------|------|-----------|-----------|--------|
 | 1 | Explain a check decision in the engine | [docs/plans/79](../plans/79-explain-a-check-decision-in-the-engine.md) | None | None | Complete |
 | 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | Blocked |
-| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) | EP-2 | Blocked |
+| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) milestones 1–3 for implementation, completion for acceptance | EP-2 | In Progress |
 | 4 | Serve the active schema as a structured model | [docs/plans/82](../plans/82-serve-the-active-schema-as-a-structured-model.md) | None | None | Blocked |
 
 
 ## Dependency Graph
 
 EP-2 needs EP-1 complete: it serializes EP-1's `Explanation` type and prints it with EP-1's text
-renderer. EP-3 requires completion of Plan 83, including the shared operation wrapper,
-server integration and ADR 11 comparison. Plan 83 can
-start immediately. EP-4 can be done at any time.
+renderer. EP-3 implementation requires Plan 83's shared operation wrapper and
+server integration. EP-3 acceptance also requires Plan 83's ADR 11 comparison.
+EP-4 can be done at any time.
 
 The recommended child order is EP-1, EP-2, EP-4, EP-3. EP-2 lets EP-3 verify the new
-route in its final integration run. EP-3 can proceed without EP-2 once Plan 83 passes.
+route in its final integration run. Tracing can proceed independently of EP-2 and
+while Plan 83's benchmark runs.
 
 
 ## Integration Points
@@ -209,8 +212,11 @@ Store errors invalidated the EP-2, EP-4 and Plan 83 comparisons. A baseline-only
 control passed. Plan 83 retried without other benchmark runs. Its preserved
 baseline timed out five times acquiring a pooled connection during the final
 write workload. [IR-4](../improvement-requests/stabilize-the-preserved-baseline-performance-gate.md)
-tracks the recurring benchmark blocker. EP-3 remains blocked on Plan 83's
-performance acceptance.
+tracks the recurring benchmark blocker. Plan 83 passed its functional milestones,
+so EP-3 implemented tracing while the Plan 83 gate was rerun. A live, recovered
+tenant produced three child spans on the first nested check and none on the
+cache hit. Its decisions and cache counts matched a telemetry-disabled run.
+[Tracing integration evidence](../../en-server/loadbench/results/mp13-tracing-integration.json)
 
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
@@ -233,6 +239,9 @@ performance acceptance.
   ([FRIC-11](../friction-log/11-schema-model-comparison-lost-a-round-to-reference-connection-errors.md)).
   The [baseline self-comparison](../../en-server/loadbench/results/mp13-reference-control-paired.json)
   passed all seven workloads, so the failure has been intermittent.
+- Migration 0003 removed the raw-identifier indexes used by `09a7d6b` on the
+  disposable fixture. The benchmark can now restore those access paths on both
+  sides of the comparison. [Fixture diagnosis](../../en-server/loadbench/results/mp13-legacy-index-fixture.md)
 - Found while planning: `expandHandler` in `en-servant/src/En/Expand/Api.hs` calls `Expand.expand`,
   which uses the default evaluation budget, instead of `expandWithBudget` with the configured
   one. An operator who changes the evaluation bounds does not affect `/v1/expand`. EP-2 fixes it.
@@ -243,6 +252,8 @@ performance acceptance.
 
 ## Decision Log
 
+- On 2026-12-26 the owner approved implementing EP-3 tracing alongside the Plan 83
+  benchmark. Plan 83 and EP-3 each retain their performance acceptance gate.
 - Apply ADR 11 to the route additions and verify the combined server against the
   pre-implementation revision with telemetry both off and on. Smoke tests miss
   routing overhead, and an off-only run misses the cost of store spans for existing

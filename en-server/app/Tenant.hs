@@ -108,10 +108,12 @@ import Maintenance (runMaintenanceLoop)
 import Middleware (rateLimitMiddleware)
 import Network.Wai qualified as Wai
 import Observability (requestIdMiddleware, tenantSpanMiddleware)
+import OpenTelemetry.Trace.Core qualified as OTel
 import Servant.Health (ProbeCheck, ProbeVerdict (..))
 import Servant.Health.Check (boolCheck, newFailureTracker, safeCheck, withProbeTimeout)
 import System.Exit (exitFailure)
 import System.IO (stderr)
+import Tracing (traceEnv, tracedTupleStore)
 
 -- | Run an engine action against a stack's pool under the schema active right now.
 --
@@ -303,11 +305,11 @@ missingIdentity err =
       <> migrationHint
 
 -- | Open one datastore and build everything a request against it needs.
-buildStack :: SharedConfig -> Metrics -> Maybe TenantName -> TenantConfig -> IO TenantStack
-buildStack shared metrics name tenantConfig = do
+buildStack :: SharedConfig -> Maybe OTel.Tracer -> Metrics -> Maybe TenantName -> TenantConfig -> IO TenantStack
+buildStack shared tracer metrics name tenantConfig = do
   OpenedStore {loadedSchema, pool, consistency} <-
     openStore (toStdout . (prefixFor name <>)) (tenantConfig ^. #store)
-  buildRuntime shared metrics name tenantConfig loadedSchema pool consistency
+  buildRuntime shared tracer metrics name tenantConfig loadedSchema pool consistency
 
 -- | Every middleware between authentication and a servant application, outermost first:
 -- rate limiter, request id, the request logger (with whatever identity the caller adds),
@@ -340,6 +342,7 @@ prefixFor = maybe "" (\(TenantName tenant) -> "[tenant " <> tenant <> "] ")
 -- | Everything a request needs, over a store that is already open and identified.
 buildRuntime ::
   SharedConfig ->
+  Maybe OTel.Tracer ->
   Metrics ->
   Maybe TenantName ->
   TenantConfig ->
@@ -347,7 +350,7 @@ buildRuntime ::
   Pool.Pool ->
   ConsistencyConfig ->
   IO TenantStack
-buildRuntime shared metrics name tenantConfig loadedSchema pool config = do
+buildRuntime shared tracer metrics name tenantConfig loadedSchema pool config = do
   let logPrefix = prefixFor name
       storeConfig = tenantConfig ^. #store
   loadedAt <- getCurrentTime
@@ -401,7 +404,7 @@ buildRuntime shared metrics name tenantConfig loadedSchema pool config = do
                       ( runTupleStoreLayer
                           activeConfig
                           optimizedRevisionCache
-                          (tupleReadLayer tupleReadCache (runConsistencyStorePostgres activeConfig action))
+                          (traceStore (tupleReadLayer tupleReadCache (runConsistencyStorePostgres activeConfig action)))
                       )
                   )
               )
@@ -419,6 +422,10 @@ buildRuntime shared metrics name tenantConfig loadedSchema pool config = do
             runTupleStorePostgresWithOptimizedRevisionCacheHandle activeConfig cache action
         | otherwise =
             runTupleStorePostgres activeConfig action
+      traceStore :: Eff '[TupleStore, Error EnError, Database, IOE] a -> Eff '[TupleStore, Error EnError, Database, IOE] a
+      traceStore = case tracer of
+        Nothing -> id
+        Just enabled -> tracedTupleStore enabled
       tupleReadLayer ::
         Cache TupleReadKey TuplePage ->
         Eff '[TupleStore, Error EnError, Database, IOE] a ->
@@ -508,7 +515,10 @@ buildRuntime shared metrics name tenantConfig loadedSchema pool config = do
         readinessProbe,
         -- Serves `appWithOpenApi`, not `app`: the former adds GET /v1/openapi.json and the
         -- ErrorFormatters that make body-parse and 404 errors speak the error envelope.
-        servantApplication = appWithOpenApiProbes (instrumentEnv metrics serverEnv) livenessProbe readinessProbe,
+        servantApplication =
+          let measured = instrumentEnv metrics serverEnv
+              observed = maybe measured (const (traceEnv measured)) tracer
+           in appWithOpenApiProbes observed livenessProbe readinessProbe,
         caches =
           [ ("tuple_read", cacheStats tupleReadCache),
             ("decision", cacheStats decisionCache)
@@ -558,8 +568,8 @@ slotSay slot message = toStdout (slotPrefix slot <> message)
 -- @GET \/metrics@ still answers, and its buckets and counters survive a recovery, which
 -- builds a new stack. The tenant's identity is bound here, once, never looked up per
 -- request.
-openSlot :: SharedConfig -> (Maybe Text.Text -> Wai.Middleware) -> TenantName -> TenantConfig -> IO TenantSlot
-openSlot shared requestLogger name tenantConfig = do
+openSlot :: SharedConfig -> Maybe OTel.Tracer -> (Maybe Text.Text -> Wai.Middleware) -> TenantName -> TenantConfig -> IO TenantSlot
+openSlot shared tracer requestLogger name tenantConfig = do
   let prefix = prefixFor (Just name)
       say = toStdout . (prefix <>)
       TenantName tenant = name
@@ -567,7 +577,7 @@ openSlot shared requestLogger name tenantConfig = do
   metrics <- newMetrics
   initial <-
     connectStore say (tenantConfig ^. #store) (pinFor name tenantConfig) schema >>= \case
-      Right (pool, consistency) -> Available <$> buildRuntime shared metrics (Just name) tenantConfig schema pool consistency
+      Right (pool, consistency) -> Available <$> buildRuntime shared tracer metrics (Just name) tenantConfig schema pool consistency
       Left (StoreMisconfigured message) -> configFailure (prefix <> message)
       Left (StoreUnavailable reason) -> do
         say ("UNAVAILABLE: " <> oneLine reason)
@@ -607,8 +617,8 @@ oneLine = Text.unwords . Text.lines
 --
 -- A recovered store whose datastore id another available tenant already reports stays
 -- unavailable: it is the same database reached through a different URL.
-runSlot :: SharedConfig -> [TenantSlot] -> TenantSlot -> IO ()
-runSlot shared slots slot =
+runSlot :: SharedConfig -> Maybe OTel.Tracer -> [TenantSlot] -> TenantSlot -> IO ()
+runSlot shared tracer slots slot =
   readIORef (slot ^. #state) >>= \case
     Available stack -> maintain stack
     Unavailable {} -> recover 5 >>= maintain
@@ -640,7 +650,7 @@ runSlot shared slots slot =
                 )
               next
             Nothing -> do
-              stack <- buildRuntime shared (slot ^. #metrics) (Just (slot ^. #name)) tenantConfig (slot ^. #loadedSchema) pool consistency
+              stack <- buildRuntime shared tracer (slot ^. #metrics) (Just (slot ^. #name)) tenantConfig (slot ^. #loadedSchema) pool consistency
               atomicWriteIORef (slot ^. #serving) True
               atomicWriteIORef (slot ^. #state) (Available stack)
               slotSay slot "AVAILABLE"

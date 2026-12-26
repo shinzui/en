@@ -622,6 +622,16 @@ through `OTEL_*` variables; en deliberately does not duplicate or validate that 
 When no metric OTLP pipeline is wanted, set `OTEL_METRICS_EXPORTER=none` while leaving the
 existing Prometheus `/metrics` endpoint enabled.
 
+On a recorded check, lookup or lookup-subjects request, the server span records
+`en.object_type`, `en.permission` and `en.result` using the same labels as the
+operation metrics. The database reads that serve authorization evaluations
+appear as client spans named `en.store.probe`, `en.store.read_relation` or
+`en.store.read_reverse`. Each reports `db.system.name=postgresql`,
+`en.object_type` and `en.relation`. A successful read reports `en.rows`, the
+number of rows returned by that read. A tuple-cache hit skips the database read
+and produces no store span. These attributes carry schema names and outcomes.
+Object IDs, subject IDs, tokens and caveat context are private.
+
 ### Metrics
 
 `GET /metrics` serves the Prometheus text exposition format. Give the
