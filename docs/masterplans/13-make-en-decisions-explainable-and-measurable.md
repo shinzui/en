@@ -129,9 +129,9 @@ The console-side decisions that motivated this work are
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 1 | Explain a check decision in the engine | [docs/plans/79](../plans/79-explain-a-check-decision-in-the-engine.md) | None | None | Complete |
-| 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | Blocked |
+| 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | In Progress |
 | 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) milestones 1–3 for implementation, completion for acceptance | EP-2 | In Progress |
-| 4 | Serve the active schema as a structured model | [docs/plans/82](../plans/82-serve-the-active-schema-as-a-structured-model.md) | None | None | Blocked |
+| 4 | Serve the active schema as a structured model | [docs/plans/82](../plans/82-serve-the-active-schema-as-a-structured-model.md) | None | None | In Progress |
 
 
 ## Dependency Graph
@@ -217,6 +217,11 @@ so EP-3 implemented tracing while the Plan 83 gate was rerun. A live, recovered
 tenant produced three child spans on the first nested check and none on the
 cache hit. Its decisions and cache counts matched a telemetry-disabled run.
 [Tracing integration evidence](../../en-server/loadbench/results/mp13-tracing-integration.json)
+
+Plan 83's three-round single-store comparison passed all seven workloads with
+zero errors after the fixture fix. The remaining comparisons use the frozen
+reference and the documented settings for each reference revision.
+[Plan 83 single-store comparison](../../en-server/loadbench/results/mp13-metrics-compatible-paired.json)
 
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both

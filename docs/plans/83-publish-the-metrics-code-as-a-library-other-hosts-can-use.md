@@ -72,9 +72,12 @@ is preserved. The performance gate and IR-3 remain open.
 
 The [fixture diagnosis](../../en-server/loadbench/results/mp13-legacy-index-fixture.md)
 reproduces the reference's lost index access after migration 0003. Short controls
-passed with the historical access paths restored symmetrically, and the full gate
-is underway with the same frozen server binaries. Plan 81 can implement tracing
-alongside this rerun now that the functional milestones are complete.
+passed with the historical access paths restored symmetrically. The full
+[single-store comparison](../../en-server/loadbench/results/mp13-metrics-compatible-paired.json)
+of `09a7d6b` and `cb549fa` then passed all seven workloads with zero errors.
+Every throughput ratio fell within 3%, from −1.3% for `check-last-key` to +1.6%
+for writes. The two-tenant and sequential comparisons remain open. Plan 81 can
+implement tracing alongside the reruns because the functional milestones passed.
 
 
 ## Surprises & Discoveries

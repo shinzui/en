@@ -49,5 +49,8 @@ current fixture. Restoring the historical access paths brought it back to a
 three-buffer index lookup. The driver now applies those indexes to every fixture
 database when `--legacy-tuple-indexes` is set. The binary, workload, server
 settings and verdict stay fixed. The short positive and negative controls passed
-and the full [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
-gate is running. [Fixture diagnosis](../../en-server/loadbench/results/mp13-legacy-index-fixture.md)
+and [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
+completed the documented single-store comparison with zero errors across three
+measured rounds. The two-tenant and sequential checks remain open.
+[Fixture diagnosis](../../en-server/loadbench/results/mp13-legacy-index-fixture.md) ·
+[Full single-store comparison](../../en-server/loadbench/results/mp13-metrics-compatible-paired.json)

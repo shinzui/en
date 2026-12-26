@@ -62,7 +62,10 @@ in-memory processor exercised all three span types against real PostgreSQL and
 verified that cached reads add no spans. The standalone server passed a nested
 check after tenant recovery with the same result and cache accounting as the
 telemetry-disabled reference run on the same database.
-The performance gate remains open.
+The frozen server passed the upgrade test from `09a7d6b` and all 20 Hurl requests
+with telemetry enabled. Its OTLP output confirmed the `ok` result on both lookup
+routes and `unknown` labels with `error` for a check of an undefined permission.
+The telemetry-enabled paired performance comparison against `9873777` is underway.
 
 
 ## Surprises & Discoveries
