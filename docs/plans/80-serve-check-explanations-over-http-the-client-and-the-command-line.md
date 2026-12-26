@@ -75,7 +75,11 @@ check took 26.5 ms in four store reads returning 2,001 rows.
 
 ## Surprises & Discoveries
 
-(None yet.)
+[The first paired gate](../../en-server/loadbench/results/mp13-explain-first-paired.txt)
+stopped during round two after one write returned HTTP 503. The benchmark
+could not identify the failing binary or show its captured stderr. Track that
+diagnostic gap in [FRIC-9](../friction-log/9-the-paired-load-benchmark-loses-store-diagnostics-on-a-failed-request.md).
+The retry uses the same references, candidate and settings.
 
 
 ## Decision Log
