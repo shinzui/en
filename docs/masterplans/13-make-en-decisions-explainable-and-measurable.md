@@ -226,6 +226,10 @@ the documented settings for each reference revision.
 [Explanation single-store](../../en-server/loadbench/results/mp13-explain-paired.json) ·
 [Explanation two-tenant](../../en-server/loadbench/results/mp13-explain-tenants.json)
 
+Plan 83 also passed the sequential schema-read check and completed its metrics
+gate. Its sequential throughput spread was 65.6% on that workload. The paired
+evidence remained within 3% for all workloads. [Metrics sequential comparison](../../en-server/loadbench/results/mp13-metrics-compatible-sequential.json)
+
 The initial telemetry-enabled comparison against `9873777` completed with zero
 request errors and regressed four workloads. EP-3 reduced context work on the
 store path. The short probes still showed a slowdown. A full rerun of the revised

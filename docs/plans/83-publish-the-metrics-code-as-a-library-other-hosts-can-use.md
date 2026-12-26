@@ -51,12 +51,11 @@ consumer, external uploads, tracing and new metrics beyond Plan 81 are outside t
 - [x] Milestone 1. An independent consumer can share or isolate registries, label requests and scrape live cache counters without a credential.
 - [x] Milestone 2. HTTP and engine measurements share one histogram implementation, and wrapping an existing environment preserves results and errors.
 - [x] Milestone 3. The standalone server uses the library exclusively and preserves authentication, tenant isolation and recovery.
-- [ ] Milestone 4. The final server passes the preserved-baseline comparison and hosts can reproduce the documented integration.
+- [x] Milestone 4. The final server passes the preserved-baseline comparison and hosts can reproduce the documented integration.
 
 Both library suites, the Servant and three server suites, and the standalone
-smoke run passed. The standalone server uses the shared package. Preserve the
-frozen candidate and driver under `.dev/loadbench/mp13-metrics/`. ADR 11's paired
-and sequential comparisons are still required. The
+smoke run passed. The standalone server uses the shared package. The fixed
+candidate is stored under `.dev/loadbench/mp13-metrics/`. The
 [first paired run](../../en-server/loadbench/results/mp13-metrics-first-paired.txt)
 ended before a verdict because the preserved `09a7d6b` executable logged
 connection errors while serving three write requests. See
@@ -68,7 +67,7 @@ retry used the same server executables and settings, without other benchmark
 runs. It stopped in round three when the baseline write workload returned five
 503 responses. The multiline diagnostics identified a pool acquisition timeout
 for each. [The retry transcript](../../en-server/loadbench/results/mp13-metrics-isolated-paired.txt)
-is preserved. The performance gate and IR-3 remain open.
+is preserved.
 
 The [fixture diagnosis](../../en-server/loadbench/results/mp13-legacy-index-fixture.md)
 reproduces the reference's lost index access after migration 0003. Short controls
@@ -78,8 +77,12 @@ of `09a7d6b` and `cb549fa` then passed all seven workloads with zero errors.
 Every throughput ratio fell within 3%, from −1.3% for `check-last-key` to +1.6%
 for writes. The [two-tenant comparison](../../en-server/loadbench/results/mp13-metrics-compatible-tenants.json)
 also passed all seven workloads with zero errors. Its lowest throughput ratio was
-−1.6% for lookup. The sequential schema-read comparison is underway. Plan 81 can
-implement tracing alongside the reruns because the functional milestones passed.
+−1.6% for lookup. The [sequential comparison](../../en-server/loadbench/results/mp13-metrics-compatible-sequential.json)
+passed all seven workloads with zero errors. The deciding `schema-read` row
+recorded +2.7% throughput and −3.8% p99 latency, with 65.6% throughput spread
+across rounds. The paired runs had much lower noise. Both [IR-3](../improvement-requests/publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
+and [IR-4](../improvement-requests/stabilize-the-preserved-baseline-performance-gate.md)
+are complete.
 
 
 ## Surprises & Discoveries

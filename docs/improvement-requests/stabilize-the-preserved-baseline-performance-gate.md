@@ -7,7 +7,12 @@ generated:
   by: codex-cli/gpt-6.2-sol
   at: "2026-12-26T07:31:05Z"
 requestId: IR-4
-status: proposed
+status: completed
+completedAt: "2026-12-26T16:28:16Z"
+resolution: >-
+  The legacy tuple indexes restore the fixed reference's index access in every
+  disposable fixture. Plan 83's three documented comparisons passed with zero
+  request errors and the same workloads, server settings and verdict rules.
 origin: mori://shinzui/en
 originPlan: docs/masterplans/13-make-en-decisions-explainable-and-measurable.md
 acceptanceCriteria:
@@ -50,8 +55,9 @@ three-buffer index lookup. The driver now applies those indexes to every fixture
 database when `--legacy-tuple-indexes` is set. The binary, workload, server
 settings and verdict stay fixed. The short positive and negative controls passed
 and [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
-completed the documented single-store and two-tenant comparisons with zero
-errors across the measured rounds. The sequential check remains open.
+completed the documented single-store, two-tenant and sequential comparisons
+with zero errors across the measured rounds.
 [Fixture diagnosis](../../en-server/loadbench/results/mp13-legacy-index-fixture.md) ·
 [Full single-store comparison](../../en-server/loadbench/results/mp13-metrics-compatible-paired.json) ·
-[Two-tenant comparison](../../en-server/loadbench/results/mp13-metrics-compatible-tenants.json)
+[Two-tenant comparison](../../en-server/loadbench/results/mp13-metrics-compatible-tenants.json) ·
+[Sequential comparison](../../en-server/loadbench/results/mp13-metrics-compatible-sequential.json)

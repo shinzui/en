@@ -8,7 +8,14 @@ generated:
   by: process:claude-code
   at: "2026-12-26T04:46:58Z"
 requestId: IR-3
-status: proposed
+status: completed
+completedAt: "2026-12-26T16:28:16Z"
+resolution: >-
+  Plan 83 delivered en-metrics and adopted it in the standalone host. The
+  independent consumer tests verify the public registry, classifier, operation
+  and scrape APIs. The middleware and tenant suites verify authenticated scoping
+  and recovery. The single-store, two-tenant and sequential ADR 11 comparisons
+  of cb549fa against 09a7d6b passed with zero errors.
 targetPlan: docs/plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md
 origin: mori://shinzui/kikan-en
 originPlan: mori://shinzui/kikan-en/plans/17-serve-prometheus-metrics-by-route-and-permission
