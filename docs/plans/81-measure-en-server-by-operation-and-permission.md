@@ -116,6 +116,12 @@ direct PostgreSQL tracing hook preserved the trace contract in the fixture
 tests. Both prototypes still missed the 3% throughput tolerance against
 `9873777` in short nested-check and lookup comparisons.
 
+The [compact store-span probe](../../en-server/loadbench/results/mp13-compact-store-spans.md)
+batched completed read records and encoded them directly. It preserved the trace
+contract in PostgreSQL tests and brought nested-check throughput within 3% of
+`9873777` in the short paired probe. Lookup stayed 8.4% below that reference,
+so the runtime rollback remains in place.
+
 
 ## Surprises & Discoveries
 

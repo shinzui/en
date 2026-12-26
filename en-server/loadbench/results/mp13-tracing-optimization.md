@@ -72,3 +72,6 @@ workload observations had zero request errors.
 The probes missed the 3% throughput tolerance. The full ADR 11 acceptance
 comparison was deferred and the runtime tracing rollback is still in place.
 [Raw measurements, per-trial changes and binary digests](mp13-tracing-optimization.json)
+
+The [compact store-span probe](mp13-compact-store-spans.md) uses the faster
+exporter with one submission of completed read records per store run.

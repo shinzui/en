@@ -255,6 +255,10 @@ The [store-tracing optimization trials](../../en-server/loadbench/results/mp13-t
 improved nested-check throughput with a faster encoder. Both prototypes still
 missed the throughput tolerance against `9873777` in the two-workload probe.
 
+The [compact store-span prototype](../../en-server/loadbench/results/mp13-compact-store-spans.md)
+brought nested checks within 3% of the preserved server in the short probe.
+Lookup throughput remained 8.4% below the reference.
+
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
       telemetry configurations after all routes and instrumentation land.
