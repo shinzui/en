@@ -43,7 +43,11 @@ round three. The baseline-only control passed, so the failure is intermittent.
 - [Isolated metrics retry](../../en-server/loadbench/results/mp13-metrics-isolated-paired.txt)
 - [Baseline-only control](../../en-server/loadbench/results/mp13-reference-control-paired.json)
 
-This prevents [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
-from passing its performance prerequisite for tracing. Preserve the fixed
-reference and the agreed benchmark settings while investigating the pool
-acquisition stalls.
+Migration 0003 replaced the tuple identifier indexes needed by the preserved
+binary's queries. A representative write probe scanned 350,000 rows on the
+current fixture. Restoring the historical access paths brought it back to a
+three-buffer index lookup. The driver now applies those indexes to every fixture
+database when `--legacy-tuple-indexes` is set. The binary, workload, server
+settings and verdict stay fixed. The short positive and negative controls passed
+and the full [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md)
+gate is running. [Fixture diagnosis](../../en-server/loadbench/results/mp13-legacy-index-fixture.md)

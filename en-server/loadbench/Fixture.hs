@@ -1,3 +1,5 @@
+{-# LANGUAGE MultilineStrings #-}
+
 -- | The benchmark's data set, credentials and server configurations.
 --
 -- The graph is small enough to seed in seconds and shaped so that every workload has a
@@ -35,6 +37,7 @@ module Fixture
     victimCredential,
     aggressorCredential,
     schemaFixturePath,
+    legacyTupleIndexesSql,
   )
 where
 
@@ -73,6 +76,22 @@ folderCount = 1000
 -- | The schema every benchmark server serves, relative to the repository root.
 schemaFixturePath :: FilePath
 schemaFixturePath = "en-server/loadbench/fixtures/bench.en"
+
+-- | Migration 0003 replaced these access paths with expression indexes.
+-- Preserve them in a mixed-revision fixture so older SQL still has indexed
+-- lookups. The production hash exclusion constraint continues to enforce
+-- tuple identity for both binaries.
+legacyTupleIndexesSql :: Text
+legacyTupleIndexesSql =
+  """
+  CREATE INDEX bench_legacy_tuple_live_idx ON relation_tuple
+    (object_type, object_id, relation, subject_type, subject_id, coalesce(subject_relation, ''))
+    WHERE deleted_xid IS NULL;
+  CREATE INDEX bench_legacy_tuple_object_hist_idx ON relation_tuple
+    (object_type, object_id, relation, id);
+  CREATE INDEX bench_legacy_tuple_subject_hist_idx ON relation_tuple
+    (subject_type, subject_id, coalesce(subject_relation, ''), object_type, relation, id);
+  """
 
 -- | Write the seed graph as newline-delimited JSON in the wire form @en-server import@ reads.
 writeSeedFile :: FilePath -> IO ()

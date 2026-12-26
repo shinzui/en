@@ -70,6 +70,12 @@ runs. It stopped in round three when the baseline write workload returned five
 for each. [The retry transcript](../../en-server/loadbench/results/mp13-metrics-isolated-paired.txt)
 is preserved. The performance gate and IR-3 remain open.
 
+The [fixture diagnosis](../../en-server/loadbench/results/mp13-legacy-index-fixture.md)
+reproduces the reference's lost index access after migration 0003. Short controls
+passed with the historical access paths restored symmetrically, and the full gate
+is underway with the same frozen server binaries. Plan 81 can implement tracing
+alongside this rerun now that the functional milestones are complete.
+
 
 ## Surprises & Discoveries
 
@@ -108,7 +114,8 @@ to track the baseline acquisition timeouts.
 
 This is a standalone prerequisite for [Plan 81](81-measure-en-server-by-operation-and-permission.md),
 the measurement work in [MasterPlan 13](../masterplans/13-make-en-decisions-explainable-and-measurable.md).
-Start here before Plan 81. This plan owns its request and engine metrics, server adoption,
+Complete this plan's functional milestones before implementing tracing in Plan 81.
+This plan owns its request and engine metrics, server adoption,
 metrics documentation and performance proof. Plan 81 owns tracing, its own final comparison
 and verifying that tracing coexists with these measurements. Neither plan needs the
 explanation or structured schema routes to exist first.
@@ -383,11 +390,11 @@ cabal build en-server:exe:en-server en-server:exe:en-server-loadbench
 cp "$(cabal list-bin en-server:exe:en-server)" "$candidate"
 cp "$(cabal list-bin en-server:exe:en-server-loadbench)" "$bench"
 "$bench" ab --baseline "$base" --candidate "$candidate" --rounds 3 \
-  --server-env EN_TELEMETRY_ENABLED=false --json "$out-paired.json"
+  --legacy-tuple-indexes --server-env EN_TELEMETRY_ENABLED=false --json "$out-paired.json"
 "$bench" ab --baseline "$base" --candidate "$candidate" --rounds 3 \
-  --server-env EN_TELEMETRY_ENABLED=false --candidate-tenants 2 --json "$out-tenants.json"
+  --legacy-tuple-indexes --server-env EN_TELEMETRY_ENABLED=false --candidate-tenants 2 --json "$out-tenants.json"
 "$bench" ab --baseline "$base" --candidate "$candidate" --rounds 3 --sequential \
-  --server-env EN_TELEMETRY_ENABLED=false --json "$out-sequential.json"
+  --legacy-tuple-indexes --server-env EN_TELEMETRY_ENABLED=false --json "$out-sequential.json"
 ```
 
 Both paired runs should print the following verdict.

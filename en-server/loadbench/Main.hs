@@ -78,6 +78,7 @@ data Options = Options
     serverCores :: !(Maybe Int),
     -- | Extra variables for every server @interference@ starts; a diagnostic knob.
     serverEnv :: ![(String, String)],
+    legacyTupleIndexes :: !Bool,
     -- | Hidden test flag: present a wrong key and skip the pre-flight check, to show
     --     that errors in the measurement loop fail the run rather than count as successes.
     breakAuth :: !Bool
@@ -101,6 +102,7 @@ emptyOptions =
       sequential = False,
       serverCores = Nothing,
       serverEnv = [],
+      legacyTupleIndexes = False,
       breakAuth = False
     }
 
@@ -118,6 +120,7 @@ parseArgs = \case
       [] -> Right o
       "--smoke" : xs -> go o {smoke = True} xs
       "--break-auth" : xs -> go o {breakAuth = True} xs
+      "--legacy-tuple-indexes" : xs -> go o {legacyTupleIndexes = True} xs
       "--sequential" : xs -> go o {sequential = True} xs
       "--server-cores" : v : xs -> case readMaybe v of
         Just n | n >= (0 :: Int) -> go o {serverCores = Just n} xs
@@ -156,6 +159,7 @@ usage =
       "  en-server-loadbench interference [--server PATH] [--rounds N] [--server-env KEY=VALUE]... [--smoke] [--json PATH]",
       "",
       "common options: --threads N --warmup-seconds S --measure-seconds S --warmup-rounds N",
+      "--legacy-tuple-indexes adds historical indexes to all fixture databases for pre-migration-0003 binaries.",
       "--server defaults to EN_SERVER_BIN, else `cabal list-bin en-server`. Run from the repository root."
     ]
 
@@ -191,11 +195,12 @@ data Bench = Bench
   { postgres :: !PostgresInstance,
     schemaPath :: !FilePath,
     seedFile :: !FilePath,
-    inherited :: ![(String, String)]
+    inherited :: ![(String, String)],
+    includeLegacyIndexes :: !Bool
   }
 
-withBench :: (Bench -> IO a) -> IO a
-withBench action = do
+withBench :: Options -> (Bench -> IO a) -> IO a
+withBench options action = do
   schemaPath <- makeAbsolute schemaFixturePath
   present <- doesFileExist schemaPath
   unless present (die' ("schema fixture not found at " <> schemaPath <> "; run from the repository root"))
@@ -203,12 +208,13 @@ withBench action = do
   withSystemTempDirectory "en-loadbench" \dir -> do
     let seedFile = dir </> "seed.ndjson"
     writeSeedFile seedFile
-    withPostgres \postgres -> action Bench {postgres, schemaPath, seedFile, inherited}
+    withPostgres \postgres -> action Bench {postgres, schemaPath, seedFile, inherited, includeLegacyIndexes = legacyTupleIndexes options}
 
 -- | Create, migrate and seed a database with the given binary's own @import@.
 prepareDatabase :: Bench -> FilePath -> Text -> IO Text
 prepareDatabase bench binary name = do
   url <- createMigratedDatabase (postgres bench) name
+  when (includeLegacyIndexes bench) (runDatabaseScript url legacyTupleIndexesSql)
   let spec = serverSpec binary (inherited bench <> serverEnvironment PlainProfile url (schemaPath bench))
   (code, _, err) <- runServerCommand spec ["import", "--file", seedFile bench]
   case code of
@@ -320,7 +326,7 @@ measureRoundIn bench topology o binary overrides url = do
 runCommand :: Options -> IO ()
 runCommand o = do
   binary <- maybe locateServerBinary pure (server o)
-  results <- withBench \bench -> do
+  results <- withBench o \bench -> do
     url <- prepareDatabase bench binary "bench"
     forM_ [1 .. warmupRoundCount o] \r -> do
       hPutStrLn stderr ("warm-up round " <> show r <> " (discarded)")
@@ -334,6 +340,7 @@ runCommand o = do
         [ "command" .= ("run" :: Text),
           "binary" .= binary,
           "settings" .= settingsJson (loadSettings o),
+          "legacyTupleIndexes" .= legacyTupleIndexes o,
           "seedTuples" .= seedTupleCount,
           "workloads" .= results
         ]
@@ -455,7 +462,7 @@ abPaired o = do
   candidatePath <- maybe (die' "ab needs --candidate PATH") pure (candidate o)
   let roundCount = fromMaybe 5 (rounds o)
       cores = coresEnvironment o
-  pairedRounds <- withBench \bench -> do
+  pairedRounds <- withBench o \bench -> do
     databaseA <- prepareDatabase bench baselinePath "bench_a"
     databaseB <- prepareDatabase bench candidatePath "bench_b"
     candidateTopology <- case candidateTenants o of
@@ -505,6 +512,7 @@ abPaired o = do
           "candidateTenants" .= candidateTenants o,
           "serverEnv" .= map (\(k, v) -> k <> "=" <> v) (cores <> serverEnv o),
           "settings" .= settingsJson (loadSettings o),
+          "legacyTupleIndexes" .= legacyTupleIndexes o,
           "rounds" .= roundCount,
           "warmupRounds" .= warmupRoundCount o,
           "pairedRounds" .= pairedRounds,
@@ -518,7 +526,7 @@ abSequential o = do
   baselinePath <- maybe (die' "ab needs --baseline PATH") pure (baseline o)
   candidatePath <- maybe (die' "ab needs --candidate PATH") pure (candidate o)
   let roundCount = fromMaybe 5 (rounds o)
-  runs <- withBench \bench -> do
+  runs <- withBench o \bench -> do
     -- Two identically seeded databases. Each round swaps which binary uses which, so a
     -- fixed difference between the two databases (physical layout, cache state) lands on
     -- both binaries equally instead of on one of them for the whole run.
@@ -585,6 +593,7 @@ abSequential o = do
           "candidateTenants" .= candidateTenants o,
           "serverEnv" .= map (\(k, v) -> k <> "=" <> v) (coresEnvironment o <> serverEnv o),
           "settings" .= settingsJson (loadSettings o),
+          "legacyTupleIndexes" .= legacyTupleIndexes o,
           "rounds" .= roundCount,
           "warmupRounds" .= warmupRoundCount o,
           "runs" .= runs,
@@ -660,7 +669,7 @@ interferenceCommand o = do
   binary <- maybe locateServerBinary pure (server o)
   let roundCount = fromMaybe 3 (rounds o)
       settings = loadSettings o
-  roundsRun <- withBench \bench -> do
+  roundsRun <- withBench o \bench -> do
     sharedUrl <- prepareDatabase bench binary "interference_shared"
     victimUrl <- prepareDatabase bench binary "interference_victim"
     aggressorUrl <- prepareDatabase bench binary "interference_aggressor"
@@ -734,6 +743,7 @@ interferenceCommand o = do
           "binary" .= binary,
           "serverEnv" .= map (\(k, v) -> k <> "=" <> v) (serverEnv o),
           "settings" .= settingsJson settings,
+          "legacyTupleIndexes" .= legacyTupleIndexes o,
           "victimThreads" .= victimThreads,
           "aggressorThreadsPerWorkload" .= aggressorThreadsPerWorkload,
           "rounds" .= roundsRun,

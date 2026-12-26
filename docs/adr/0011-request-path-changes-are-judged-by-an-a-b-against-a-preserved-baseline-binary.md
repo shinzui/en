@@ -121,10 +121,18 @@ Run these commands separately. The default comparison uses the preserved baselin
 with OpenTelemetry off. For another comparison, change the reference, output prefix
 and shared settings as specified in the plan. Keep the same candidate and driver.
 
+For `09a7d6b`, use `--legacy-tuple-indexes`. Migration 0003 replaced the
+raw-identifier B-trees with hash-expression indexes, and the old binary's SQL
+cannot use those indexes for its identifier predicates. The flag restores the
+historical access paths on every disposable fixture database, while retaining
+the current schema, its constraints and its indexes. The driver records this
+setting as `legacyTupleIndexes`. Omit the flag when both binaries use the
+current PostgreSQL schema. See the [fixture diagnosis](../../en-server/loadbench/results/mp13-legacy-index-fixture.md).
+
 ```bash
 reference=$base
 out=en-server/loadbench/results/$run
-settings=(--server-env EN_TELEMETRY_ENABLED=false)
+settings=(--legacy-tuple-indexes --server-env EN_TELEMETRY_ENABLED=false)
 "$bench" ab --baseline "$reference" --candidate "$candidate" --rounds 3 \
   "${settings[@]}" --json "$out-paired.json"
 "$bench" ab --baseline "$reference" --candidate "$candidate" --rounds 3 \
