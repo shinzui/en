@@ -100,6 +100,32 @@ main = do
             revision = revisionFromPgSnapshot PgSnapshot {xmin = 10, xmax = 20, xip = [12]},
             expiresAt = Nothing
           }
+  assertEqual
+    "token wire format keeps lowercase escapes"
+    (ConsistencyToken "en1.primary.schema%3ahash.10%3a20%3a12.")
+    (encodeToken payload)
+  assertEqual
+    "token decoder accepts upper case escapes"
+    (Right payload)
+    (decodeToken (ConsistencyToken "en1.primary.schema%3Ahash.10%3A20%3A12."))
+  let escaped = TokenPayload (DatastoreId ".%a b%.") (payload ^. #schemaHash) (payload ^. #revision) Nothing
+  assertEqual
+    "adjacent and boundary escapes round-trip"
+    (Right escaped)
+    (decodeToken (encodeToken escaped))
+  mapM_
+    ( \bad ->
+        assertEqual
+          "malformed escapes fail"
+          True
+          (isLeft (decodeToken (ConsistencyToken ("en1.primary." <> bad <> ".10%3a20%3a12."))))
+    )
+    ["%", "%a", "x%zz"]
+  assertEqual
+    "full-width snapshot fields"
+    (Right PgSnapshot {xmin = 9999999999999999999, xmax = maxBound, xip = []})
+    (parsePgSnapshot "9999999999999999999:18446744073709551615:")
+  assertEqual "snapshot fields must be entirely decimal" (Left "xmin is not decimal") (parsePgSnapshot "10x:20:")
   assertEqual "token codec round-trips payload" (Right payload) (decodeToken (encodeToken payload))
   assertEqual "token decoder rejects bad snapshots" True (isLeft (decodeToken (ConsistencyToken "en1.primary.schema.bad")))
   assertEqual
