@@ -27,6 +27,11 @@ provenance:
       at: 2026-12-26T15:26:43Z
       mode: "implement"
       note: "Implement store tracing while the preserved metrics comparison runs"
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-27T02:56:28Z
+      mode: "implement"
+      note: "Measure strict capture and sharing operation labels between metrics and request spans"
 ---
 
 # Measure en-server by operation and permission
@@ -128,9 +133,25 @@ inside the PostgreSQL I/O action did not improve throughput. Evaluating the
 row count before enqueue improved the compact lookup path by 3.3%, but lookup
 remained 5.0% below `9873777`.
 
+The [two-workload probe](../../en-server/loadbench/results/mp13-operation-label-reuse.md)
+measured label reuse in isolation, then with strict records. The combined build
+missed the threshold until it also encoded log lines before taking the write
+lock. The last medians were −2.32% on nested checks and −2.97% on lookup.
+
+The frozen candidate `5279ef2` passed both metrics suites, Servant, all three
+server suites, the upgrade from `09a7d6b`, the seven-workload smoke check and
+20 Hurl requests. After tenant recovery, the first check produced three
+correctly parented store spans and the repeat produced none. The two engine
+observations, decisions and cache totals matched expectations. The [nine full comparisons](../../en-server/loadbench/results/mp13-shared-performance.md)
+passed against `09a7d6b`. Against `9873777`, the two-tenant cached check lost
+3.04% with telemetry off and lookup lost 3.86% and 3.31% with telemetry on.
+No governing p99 comparison required a recheck. The runtime stays rolled back.
 
 ## Surprises & Discoveries
 
+- Sharing the labels improved lookup by 2.63% with only request spans.
+  The direct comparison including store spans still lost 4.49% on lookup.
+  The separate pair ratios cannot predict cumulative throughput.
 - Found while planning: `mori://shinzui/hasql-opentelemetry` requires `hs-opentelemetry-api` below
   0.4, while `en-server` uses 1.0. Database spans cannot come from it yet.
 - The OpenTelemetry span helper records a caught exception's message by default.

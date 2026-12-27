@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-12-27
+* **Addition**: FRIC-12 records detour environment friction with mori://shinzui/en: Offline comparison build changed its dependency selection
+
 ## 2026-12-26
 
 * **Update**: FRIC-11 promoted: Track intermittent pool acquisition failures on the preserved performance reference.

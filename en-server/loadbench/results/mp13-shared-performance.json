@@ -1,0 +1,310 @@
+{
+  "candidateRevision": "5279ef207c16ec608174bf4f19fd36f2b2d755a5",
+  "collectorVersion": "0.155.0",
+  "collectorConfiguration": "receivers:\n  otlp:\n    protocols:\n      http:\n        endpoint: 127.0.0.1:4318\nexporters:\n  debug:\n    verbosity: basic\nservice:\n  pipelines:\n    traces:\n      receivers: [otlp]\n      exporters: [debug]\n    metrics:\n      receivers: [otlp]\n      exporters: [debug]\n",
+  "functional": {
+    "tenantRecoveredFromUnavailable": true,
+    "decisionUnchanged": true,
+    "tracedAndUntracedTupleCacheMetrics": [
+      "en_cache_evictions_total{cache=\"tuple_read\",tenant=\"alpha\"} 0",
+      "en_cache_hits_total{cache=\"tuple_read\",tenant=\"alpha\"} 3",
+      "en_cache_inserts_total{cache=\"tuple_read\",tenant=\"alpha\"} 3",
+      "en_cache_misses_total{cache=\"tuple_read\",tenant=\"alpha\"} 3"
+    ],
+    "coldRequestStoreSpans": [
+      "en.store.probe",
+      "en.store.read_relation",
+      "en.store.read_reverse"
+    ],
+    "coldSpansParentedByRequest": true,
+    "warmRequestStoreSpans": [],
+    "identifiersAbsentFromExport": true,
+    "checkOperationCount": 2,
+    "samplingProof": {
+      "referenceSampled": 1,
+      "candidateSampled": 3,
+      "candidateAlwaysOff": 0,
+      "candidateUnsampledParent": 0
+    }
+  },
+  "runs": {
+    "mp13-shared-legacy-paired": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/frozen/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/frozen/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--json",
+        "en-server/loadbench/results/mp13-shared-legacy-paired.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "5279ef207c16ec608174bf4f19fd36f2b2d755a5",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "589583ae1da6d1be0f3bc38e851fc84d42969d73c386567690bcaa6f60985667",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T03:03:02.699038+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T03:19:29.276537+00:00"
+    },
+    "mp13-shared-legacy-tenants": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/frozen/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/frozen/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/mp13-shared-legacy-tenants.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "5279ef207c16ec608174bf4f19fd36f2b2d755a5",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "589583ae1da6d1be0f3bc38e851fc84d42969d73c386567690bcaa6f60985667",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T03:19:30.468041+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T03:35:58.041924+00:00"
+    },
+    "mp13-shared-legacy-sequential": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/frozen/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/frozen/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/mp13-shared-legacy-sequential.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "5279ef207c16ec608174bf4f19fd36f2b2d755a5",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "589583ae1da6d1be0f3bc38e851fc84d42969d73c386567690bcaa6f60985667",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T03:35:59.232165+00:00",
+      "exitCode": 1,
+      "completedAt": "2026-12-27T04:08:47.302355+00:00"
+    },
+    "mp13-shared-before-off-paired": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/frozen/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/frozen/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--json",
+        "en-server/loadbench/results/mp13-shared-before-off-paired.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "5279ef207c16ec608174bf4f19fd36f2b2d755a5",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "589583ae1da6d1be0f3bc38e851fc84d42969d73c386567690bcaa6f60985667",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T04:08:48.609742+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T04:25:17.621251+00:00"
+    },
+    "mp13-shared-before-off-tenants": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/frozen/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/frozen/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/mp13-shared-before-off-tenants.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "5279ef207c16ec608174bf4f19fd36f2b2d755a5",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "589583ae1da6d1be0f3bc38e851fc84d42969d73c386567690bcaa6f60985667",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T04:25:18.866448+00:00",
+      "exitCode": 1,
+      "completedAt": "2026-12-27T04:41:47.559099+00:00"
+    },
+    "mp13-shared-before-off-sequential": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/frozen/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/frozen/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/mp13-shared-before-off-sequential.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "5279ef207c16ec608174bf4f19fd36f2b2d755a5",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "589583ae1da6d1be0f3bc38e851fc84d42969d73c386567690bcaa6f60985667",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T04:41:48.921296+00:00",
+      "exitCode": 1,
+      "completedAt": "2026-12-27T05:14:38.659934+00:00"
+    },
+    "mp13-shared-before-on-paired": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/frozen/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/frozen/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--json",
+        "en-server/loadbench/results/mp13-shared-before-on-paired.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "5279ef207c16ec608174bf4f19fd36f2b2d755a5",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "589583ae1da6d1be0f3bc38e851fc84d42969d73c386567690bcaa6f60985667",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "timingNote": "Recovered from completed raw JSON and collector counters after scientific notation interrupted manifest creation.",
+      "collector": {
+        "receiver_accepted": 11749827,
+        "receiver_refused": 0,
+        "exporter_sent": 11749827
+      },
+      "completedAt": "2026-12-27T05:31:44.844524+00:00"
+    },
+    "mp13-shared-before-on-tenants": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/frozen/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/frozen/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/mp13-shared-before-on-tenants.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "5279ef207c16ec608174bf4f19fd36f2b2d755a5",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "589583ae1da6d1be0f3bc38e851fc84d42969d73c386567690bcaa6f60985667",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T05:31:46.041888+00:00",
+      "exitCode": 1,
+      "collector": {
+        "receiver_accepted": 10817163,
+        "receiver_refused": 0,
+        "exporter_sent": 10817163
+      },
+      "completedAt": "2026-12-27T05:48:51.643682+00:00"
+    },
+    "mp13-shared-before-on-sequential": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/frozen/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/frozen/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/mp13-shared-before-on-sequential.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "5279ef207c16ec608174bf4f19fd36f2b2d755a5",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "589583ae1da6d1be0f3bc38e851fc84d42969d73c386567690bcaa6f60985667",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T05:48:52.887340+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 16596715,
+        "receiver_refused": 0,
+        "exporter_sent": 16596715
+      },
+      "completedAt": "2026-12-27T06:22:30.989120+00:00"
+    }
+  }
+}

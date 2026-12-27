@@ -26,6 +26,11 @@ provenance:
       at: 2026-12-26T05:53:44Z
       mode: "implement"
       note: "Coordinate implementation and acceptance of decision diagnostics"
+    - model: "gpt-6.3-astra"
+      harness: "codex-cli"
+      at: 2026-12-27T02:56:28Z
+      mode: "implement"
+      note: "Measure strict capture and sharing operation labels between metrics and request spans"
 ---
 
 # Make en decisions explainable and measurable
@@ -130,7 +135,7 @@ The console-side decisions that motivated this work are
 |---|-------|------|-----------|-----------|--------|
 | 1 | Explain a check decision in the engine | [docs/plans/79](../plans/79-explain-a-check-decision-in-the-engine.md) | None | None | Complete |
 | 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | Complete |
-| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) milestones 1–3 for implementation, completion for acceptance | EP-2 | Blocked |
+| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) milestones 1–3 for implementation, completion for acceptance | EP-2 | In Progress |
 | 4 | Serve the active schema as a structured model | [docs/plans/82](../plans/82-serve-the-active-schema-as-a-structured-model.md) | None | None | Complete |
 
 
@@ -262,6 +267,12 @@ Lookup throughput remained 8.4% below the reference.
 The [capture follow-up](../../en-server/loadbench/results/mp13-store-span-capture.md)
 brought the best short lookup comparison to 5.0% below the preserved server
 by evaluating completed records before enqueue.
+
+The [shared-label probe](../../en-server/loadbench/results/mp13-operation-label-reuse.md)
+cleared the short threshold on both workloads after moving request log encoding
+outside the write lock. The [full comparison](../../en-server/loadbench/results/mp13-shared-performance.md)
+of `5279ef2` failed on cached checks with telemetry off in two-tenant mode and
+on lookup with telemetry on in both modes. The rollback remains in place.
 
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
