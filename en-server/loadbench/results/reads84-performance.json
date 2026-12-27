@@ -1,0 +1,3492 @@
+{
+  "candidateRevision": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+  "collectorVersion": "0.155.0",
+  "collectorConfiguration": "receivers:\n  otlp:\n    protocols:\n      http:\n        endpoint: 127.0.0.1:4318\nexporters:\n  debug:\n    verbosity: basic\nservice:\n  pipelines:\n    traces:\n      receivers: [otlp]\n      exporters: [debug]\n    metrics:\n      receivers: [otlp]\n      exporters: [debug]\n",
+  "runs": {
+    "reads84-legacy-paired": {
+      "argv": [
+        ".dev/loadbench/reads84/groups/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--json",
+        "en-server/loadbench/results/reads84-legacy-paired.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T17:57:35.955260+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T18:14:03.694991+00:00"
+    },
+    "reads84-legacy-tenants": {
+      "argv": [
+        ".dev/loadbench/reads84/groups/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/reads84-legacy-tenants.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T18:14:04.892279+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T18:30:34.278194+00:00"
+    },
+    "reads84-legacy-sequential": {
+      "argv": [
+        ".dev/loadbench/reads84/groups/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/reads84-legacy-sequential.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T18:30:35.752476+00:00",
+      "exitCode": 1,
+      "completedAt": "2026-12-27T19:03:26.657207+00:00"
+    },
+    "reads84-before-off-paired": {
+      "argv": [
+        ".dev/loadbench/reads84/groups/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/control/en-server",
+        "--candidate",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--json",
+        "en-server/loadbench/results/reads84-before-off-paired.json"
+      ],
+      "reference": "d61aac2a12bff8d1a99415679d6bb25b284fbbb8",
+      "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "binarySha256": {
+        "reference": "497210e26e303406801e74dd6b6a5bf7f50b31e26280c9dd8b541f5410d01ca2",
+        "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T15:43:57.821641+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T16:00:24.173058+00:00"
+    },
+    "reads84-before-off-tenants": {
+      "argv": [
+        ".dev/loadbench/reads84/groups/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/control/en-server",
+        "--candidate",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/reads84-before-off-tenants.json"
+      ],
+      "reference": "d61aac2a12bff8d1a99415679d6bb25b284fbbb8",
+      "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "binarySha256": {
+        "reference": "497210e26e303406801e74dd6b6a5bf7f50b31e26280c9dd8b541f5410d01ca2",
+        "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T16:00:25.377500+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T16:16:55.972354+00:00"
+    },
+    "reads84-before-off-sequential": {
+      "argv": [
+        ".dev/loadbench/reads84/groups/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/control/en-server",
+        "--candidate",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/reads84-before-off-sequential.json"
+      ],
+      "reference": "d61aac2a12bff8d1a99415679d6bb25b284fbbb8",
+      "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "binarySha256": {
+        "reference": "497210e26e303406801e74dd6b6a5bf7f50b31e26280c9dd8b541f5410d01ca2",
+        "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T16:16:57.273865+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T16:49:47.956392+00:00"
+    },
+    "reads84-before-on-paired": {
+      "argv": [
+        ".dev/loadbench/reads84/groups/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/control/en-server",
+        "--candidate",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--json",
+        "en-server/loadbench/results/reads84-before-on-paired.json"
+      ],
+      "reference": "d61aac2a12bff8d1a99415679d6bb25b284fbbb8",
+      "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "binarySha256": {
+        "reference": "497210e26e303406801e74dd6b6a5bf7f50b31e26280c9dd8b541f5410d01ca2",
+        "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T16:49:49.257800+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 14487518,
+        "receiver_refused": 0,
+        "exporter_sent": 14487518
+      },
+      "completedAt": "2026-12-27T17:06:44.994167+00:00"
+    },
+    "reads84-before-on-tenants": {
+      "argv": [
+        ".dev/loadbench/reads84/groups/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/control/en-server",
+        "--candidate",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/reads84-before-on-tenants.json"
+      ],
+      "reference": "d61aac2a12bff8d1a99415679d6bb25b284fbbb8",
+      "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "binarySha256": {
+        "reference": "497210e26e303406801e74dd6b6a5bf7f50b31e26280c9dd8b541f5410d01ca2",
+        "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T17:06:46.244631+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 16191819,
+        "receiver_refused": 0,
+        "exporter_sent": 16191819
+      },
+      "completedAt": "2026-12-27T17:23:56.524668+00:00"
+    },
+    "reads84-before-on-sequential": {
+      "argv": [
+        ".dev/loadbench/reads84/groups/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/control/en-server",
+        "--candidate",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/reads84-before-on-sequential.json"
+      ],
+      "reference": "d61aac2a12bff8d1a99415679d6bb25b284fbbb8",
+      "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "binarySha256": {
+        "reference": "497210e26e303406801e74dd6b6a5bf7f50b31e26280c9dd8b541f5410d01ca2",
+        "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T17:23:57.869295+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 30153632,
+        "receiver_refused": 0,
+        "exporter_sent": 30153632
+      },
+      "completedAt": "2026-12-27T17:57:34.779440+00:00"
+    }
+  },
+  "probes": {
+    "ef387b2-off": {
+      "manifest": {
+        "argv": [
+          ".dev/loadbench/reads84/candidate/en-server-loadbench",
+          "ab",
+          "--baseline",
+          ".dev/loadbench/reads84/control/en-server",
+          "--candidate",
+          ".dev/loadbench/reads84/candidate/en-server",
+          "--rounds",
+          "3",
+          "--warmup-rounds",
+          "0",
+          "--warmup-seconds",
+          "2",
+          "--measure-seconds",
+          "6",
+          "--server-env",
+          "EN_TELEMETRY_ENABLED=false",
+          "--json",
+          ".dev/loadbench/reads84/candidate/probe-before-off-paired.json"
+        ],
+        "reference": "d61aac2a12bff8d1a99415679d6bb25b284fbbb8",
+        "candidate": "ef387b2546bbf07c876f176da3ac30159368e659",
+        "binarySha256": {
+          "reference": "497210e26e303406801e74dd6b6a5bf7f50b31e26280c9dd8b541f5410d01ca2",
+          "candidate": "a1937b8787bbd888c3830c960da884b61df324995b69ba8197ca3952a361d7bd",
+          "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+        },
+        "startedAt": "2026-12-27T15:26:13.610532+00:00",
+        "exitCode": 0,
+        "completedAt": "2026-12-27T15:29:07.071639+00:00"
+      },
+      "measurement": {
+        "baseline": ".dev/loadbench/reads84/control/en-server",
+        "candidate": ".dev/loadbench/reads84/candidate/en-server",
+        "candidateEnv": [],
+        "candidateTenants": null,
+        "command": "ab",
+        "design": "paired",
+        "legacyTupleIndexes": false,
+        "pairedRounds": [
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.177,
+                "p95Ms": 7.415,
+                "p99Ms": 8.975,
+                "requests": 30953,
+                "requestsPerSecond": 5158.833333333333,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.044,
+                "p95Ms": 14.548,
+                "p99Ms": 16.493,
+                "requests": 14625,
+                "requestsPerSecond": 2437.5,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.608,
+                "p95Ms": 5.988,
+                "p99Ms": 7.847,
+                "requests": 44077,
+                "requestsPerSecond": 7346.166666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 36.94,
+                "p95Ms": 42.594,
+                "p99Ms": 45.308,
+                "requests": 5182,
+                "requestsPerSecond": 863.6666666666666,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.143,
+                "p95Ms": 7.889,
+                "p99Ms": 9.5,
+                "requests": 31343,
+                "requestsPerSecond": 5223.833333333333,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.012,
+                "p95Ms": 5.151,
+                "p99Ms": 6.478,
+                "requests": 47254,
+                "requestsPerSecond": 7875.666666666667,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.068,
+                "p95Ms": 14.525,
+                "p99Ms": 23.005,
+                "requests": 26935,
+                "requestsPerSecond": 4489.166666666667,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.963,
+                "p95Ms": 7.189,
+                "p99Ms": 8.864,
+                "requests": 32268,
+                "requestsPerSecond": 5378,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 12.3,
+                "p95Ms": 13.646,
+                "p99Ms": 15.173,
+                "requests": 15511,
+                "requestsPerSecond": 2585.1666666666665,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.586,
+                "p95Ms": 5.951,
+                "p99Ms": 7.708,
+                "requests": 44134,
+                "requestsPerSecond": 7355.666666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 35.229,
+                "p95Ms": 40.726,
+                "p99Ms": 43.571,
+                "requests": 5426,
+                "requestsPerSecond": 904.3333333333334,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.034,
+                "p95Ms": 7.763,
+                "p99Ms": 9.29,
+                "requests": 31124,
+                "requestsPerSecond": 5187.333333333333,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.014,
+                "p95Ms": 5.15,
+                "p99Ms": 6.485,
+                "requests": 47254,
+                "requestsPerSecond": 7875.666666666667,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.062,
+                "p95Ms": 14.311,
+                "p99Ms": 23.291,
+                "requests": 27059,
+                "requestsPerSecond": 4509.833333333333,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 0
+          },
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.2,
+                "p95Ms": 7.602,
+                "p99Ms": 9.357,
+                "requests": 30919,
+                "requestsPerSecond": 5153.166666666667,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.328,
+                "p95Ms": 15.193,
+                "p99Ms": 16.791,
+                "requests": 14290,
+                "requestsPerSecond": 2381.6666666666665,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.602,
+                "p95Ms": 6.351,
+                "p99Ms": 8.33,
+                "requests": 43196,
+                "requestsPerSecond": 7199.333333333333,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 36.887,
+                "p95Ms": 42.08,
+                "p99Ms": 44.877,
+                "requests": 5193,
+                "requestsPerSecond": 865.5,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.455,
+                "p95Ms": 7.78,
+                "p99Ms": 9.325,
+                "requests": 29747,
+                "requestsPerSecond": 4957.833333333333,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.169,
+                "p95Ms": 5.316,
+                "p99Ms": 6.623,
+                "requests": 44856,
+                "requestsPerSecond": 7476,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.289,
+                "p95Ms": 7.512,
+                "p99Ms": 9.741,
+                "requests": 34970,
+                "requestsPerSecond": 5828.333333333333,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.911,
+                "p95Ms": 7.267,
+                "p99Ms": 9.129,
+                "requests": 32851,
+                "requestsPerSecond": 5475.166666666667,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 12.36,
+                "p95Ms": 14.163,
+                "p99Ms": 15.801,
+                "requests": 15390,
+                "requestsPerSecond": 2565,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.627,
+                "p95Ms": 6.335,
+                "p99Ms": 8.424,
+                "requests": 42712,
+                "requestsPerSecond": 7118.666666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 36.524,
+                "p95Ms": 41.981,
+                "p99Ms": 44.422,
+                "requests": 5243,
+                "requestsPerSecond": 873.8333333333334,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.2,
+                "p95Ms": 7.477,
+                "p99Ms": 9.478,
+                "requests": 30752,
+                "requestsPerSecond": 5125.333333333333,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.169,
+                "p95Ms": 5.371,
+                "p99Ms": 6.637,
+                "requests": 44843,
+                "requestsPerSecond": 7473.833333333333,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.274,
+                "p95Ms": 7.555,
+                "p99Ms": 9.931,
+                "requests": 35029,
+                "requestsPerSecond": 5838.166666666667,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 1
+          },
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.298,
+                "p95Ms": 7.669,
+                "p99Ms": 9.303,
+                "requests": 30877,
+                "requestsPerSecond": 5146.166666666667,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.475,
+                "p95Ms": 15.144,
+                "p99Ms": 16.953,
+                "requests": 14138,
+                "requestsPerSecond": 2356.3333333333335,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.691,
+                "p95Ms": 6.051,
+                "p99Ms": 7.935,
+                "requests": 43036,
+                "requestsPerSecond": 7172.666666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 37.389,
+                "p95Ms": 44.224,
+                "p99Ms": 47.558,
+                "requests": 5098,
+                "requestsPerSecond": 849.6666666666666,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.412,
+                "p95Ms": 7.774,
+                "p99Ms": 9.405,
+                "requests": 30010,
+                "requestsPerSecond": 5001.666666666667,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.091,
+                "p95Ms": 5.61,
+                "p99Ms": 6.511,
+                "requests": 45360,
+                "requestsPerSecond": 7560,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.109,
+                "p95Ms": 7.086,
+                "p99Ms": 9.959,
+                "requests": 36214,
+                "requestsPerSecond": 6035.666666666667,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.12,
+                "p95Ms": 7.32,
+                "p99Ms": 9.214,
+                "requests": 31390,
+                "requestsPerSecond": 5231.666666666667,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 12.718,
+                "p95Ms": 14.255,
+                "p99Ms": 15.754,
+                "requests": 14982,
+                "requestsPerSecond": 2497,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.61,
+                "p95Ms": 6.045,
+                "p99Ms": 8.006,
+                "requests": 44218,
+                "requestsPerSecond": 7369.666666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 36.891,
+                "p95Ms": 42.966,
+                "p99Ms": 45.697,
+                "requests": 5169,
+                "requestsPerSecond": 861.5,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.188,
+                "p95Ms": 7.6,
+                "p99Ms": 9.455,
+                "requests": 30441,
+                "requestsPerSecond": 5073.5,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.091,
+                "p95Ms": 5.625,
+                "p99Ms": 6.497,
+                "requests": 45324,
+                "requestsPerSecond": 7554,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.119,
+                "p95Ms": 7.039,
+                "p99Ms": 9.484,
+                "requests": 36246,
+                "requestsPerSecond": 6041,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 2
+          }
+        ],
+        "result": "PASS",
+        "rounds": 3,
+        "serverEnv": [
+          "GHCRTS=-N4",
+          "EN_TELEMETRY_ENABLED=false"
+        ],
+        "settings": {
+          "measureSeconds": 6,
+          "threads": 32,
+          "warmupSeconds": 2
+        },
+        "verdicts": [
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 5153.166666666667,
+                "candidateMedian": 5378,
+                "delta": 0.04248376570930135,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.044002164108930875,
+                "regression": false,
+                "tolerance": 0.044002164108930875
+              },
+              {
+                "baselineMedian": 6.2,
+                "candidateMedian": 5.963,
+                "delta": -0.034644649506232694,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.019008505624744505,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 9.303,
+                "candidateMedian": 9.129,
+                "delta": -0.012367688022284051,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.014985311476435047,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-direct"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 2381.6666666666665,
+                "candidateMedian": 2565,
+                "delta": 0.06058119658119643,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.016292611272203616,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 13.328,
+                "candidateMedian": 12.36,
+                "delta": -0.05703771849126038,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.017446025505545974,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 16.791,
+                "candidateMedian": 15.754,
+                "delta": -0.07072494543738572,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.022677673814685696,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-nested"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 7199.333333333333,
+                "candidateMedian": 7355.666666666667,
+                "delta": 0.001293191460398857,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.038620175721514306,
+                "regression": false,
+                "tolerance": 0.038620175721514306
+              },
+              {
+                "baselineMedian": 4.608,
+                "candidateMedian": 4.61,
+                "delta": -0.004774305555555469,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.022808422290516977,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 7.935,
+                "candidateMedian": 8.006,
+                "delta": 0.008947700063012043,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.028741122824352778,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-cached"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 863.6666666666666,
+                "candidateMedian": 873.8333333333334,
+                "delta": 0.013927030207924629,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.03694321207481185,
+                "regression": false,
+                "tolerance": 0.03694321207481185
+              },
+              {
+                "baselineMedian": 36.94,
+                "candidateMedian": 36.524,
+                "delta": -0.013319425499478621,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.036969906659671314,
+                "regression": false,
+                "tolerance": 0.036969906659671314
+              },
+              {
+                "baselineMedian": 45.308,
+                "candidateMedian": 44.422,
+                "delta": -0.038337600423766216,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.03014814998627196,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "lookup"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 5001.666666666667,
+                "candidateMedian": 5125.333333333333,
+                "delta": 0.014361879373542052,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.040194851947296495,
+                "regression": false,
+                "tolerance": 0.040194851947296495
+              },
+              {
+                "baselineMedian": 6.412,
+                "candidateMedian": 6.188,
+                "delta": -0.03493449781659397,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.022548196794426132,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 9.405,
+                "candidateMedian": 9.455,
+                "delta": 0.005316321105794941,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.038309106349676894,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-last-key"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 7560,
+                "candidateMedian": 7554,
+                "delta": -0.0002898163010522925,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.0007938808732689578,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 4.091,
+                "candidateMedian": 4.091,
+                "delta": 0,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.0004985044865406518,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 6.511,
+                "candidateMedian": 6.497,
+                "delta": 0.0010805804260574092,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.004259450352010741,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "schema-read"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 5828.333333333333,
+                "candidateMedian": 5838.166666666667,
+                "delta": 0.0016871604232200355,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.00371377362044569,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 5.289,
+                "candidateMedian": 5.274,
+                "delta": -0.0009887936717204449,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.0047981494537974,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 9.959,
+                "candidateMedian": 9.931,
+                "delta": 0.012432079982612532,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.06637554988976749,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "write"
+          }
+        ],
+        "warmupRounds": 0
+      }
+    },
+    "ef387b2-on": {
+      "manifest": {
+        "argv": [
+          ".dev/loadbench/reads84/candidate/en-server-loadbench",
+          "ab",
+          "--baseline",
+          ".dev/loadbench/reads84/control/en-server",
+          "--candidate",
+          ".dev/loadbench/reads84/candidate/en-server",
+          "--rounds",
+          "3",
+          "--warmup-rounds",
+          "0",
+          "--warmup-seconds",
+          "2",
+          "--measure-seconds",
+          "6",
+          "--server-env",
+          "EN_TELEMETRY_ENABLED=true",
+          "--server-env",
+          "OTEL_SERVICE_NAME=en",
+          "--server-env",
+          "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+          "--server-env",
+          "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+          "--json",
+          ".dev/loadbench/reads84/candidate/probe-before-on-paired.json"
+        ],
+        "reference": "d61aac2a12bff8d1a99415679d6bb25b284fbbb8",
+        "candidate": "ef387b2546bbf07c876f176da3ac30159368e659",
+        "binarySha256": {
+          "reference": "497210e26e303406801e74dd6b6a5bf7f50b31e26280c9dd8b541f5410d01ca2",
+          "candidate": "a1937b8787bbd888c3830c960da884b61df324995b69ba8197ca3952a361d7bd",
+          "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+        },
+        "startedAt": "2026-12-27T15:29:08.290006+00:00",
+        "exitCode": 0,
+        "collector": {
+          "receiver_accepted": 3006381,
+          "receiver_refused": 0,
+          "exporter_sent": 3006381
+        },
+        "completedAt": "2026-12-27T15:32:20.245274+00:00"
+      },
+      "measurement": {
+        "baseline": ".dev/loadbench/reads84/control/en-server",
+        "candidate": ".dev/loadbench/reads84/candidate/en-server",
+        "candidateEnv": [],
+        "candidateTenants": null,
+        "command": "ab",
+        "design": "paired",
+        "legacyTupleIndexes": false,
+        "pairedRounds": [
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.049,
+                "p95Ms": 10.399,
+                "p99Ms": 12.953,
+                "requests": 29973,
+                "requestsPerSecond": 4995.5,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.67,
+                "p95Ms": 17.819,
+                "p99Ms": 20.175,
+                "requests": 13708,
+                "requestsPerSecond": 2284.6666666666665,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.996,
+                "p95Ms": 9.494,
+                "p99Ms": 11.257,
+                "requests": 35778,
+                "requestsPerSecond": 5963,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 39.698,
+                "p95Ms": 46.187,
+                "p99Ms": 50.567,
+                "requests": 4805,
+                "requestsPerSecond": 800.8333333333334,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.146,
+                "p95Ms": 10.247,
+                "p99Ms": 12.641,
+                "requests": 29663,
+                "requestsPerSecond": 4943.833333333333,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 3.055,
+                "p95Ms": 6.921,
+                "p99Ms": 8.995,
+                "requests": 55514,
+                "requestsPerSecond": 9252.333333333334,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 7.084,
+                "p95Ms": 10.774,
+                "p99Ms": 13.795,
+                "requests": 25971,
+                "requestsPerSecond": 4328.5,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.907,
+                "p95Ms": 9.907,
+                "p99Ms": 12.417,
+                "requests": 30719,
+                "requestsPerSecond": 5119.833333333333,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 12.999,
+                "p95Ms": 17.561,
+                "p99Ms": 19.243,
+                "requests": 14373,
+                "requestsPerSecond": 2395.5,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.967,
+                "p95Ms": 9.416,
+                "p99Ms": 11.527,
+                "requests": 35931,
+                "requestsPerSecond": 5988.5,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 38.094,
+                "p95Ms": 44.629,
+                "p99Ms": 47.852,
+                "requests": 4995,
+                "requestsPerSecond": 832.5,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.99,
+                "p95Ms": 10.163,
+                "p99Ms": 13.111,
+                "requests": 30351,
+                "requestsPerSecond": 5058.5,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 3.037,
+                "p95Ms": 6.91,
+                "p99Ms": 8.609,
+                "requests": 55750,
+                "requestsPerSecond": 9291.666666666666,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 7.071,
+                "p95Ms": 10.56,
+                "p99Ms": 13.112,
+                "requests": 26072,
+                "requestsPerSecond": 4345.333333333333,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 0
+          },
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.052,
+                "p95Ms": 10.478,
+                "p99Ms": 12.621,
+                "requests": 29909,
+                "requestsPerSecond": 4984.833333333333,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 14.124,
+                "p95Ms": 19.361,
+                "p99Ms": 22.778,
+                "requests": 13047,
+                "requestsPerSecond": 2174.5,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.835,
+                "p95Ms": 9.145,
+                "p99Ms": 11.497,
+                "requests": 36923,
+                "requestsPerSecond": 6153.833333333333,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 39.452,
+                "p95Ms": 45.89,
+                "p99Ms": 50.078,
+                "requests": 4832,
+                "requestsPerSecond": 805.3333333333334,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.224,
+                "p95Ms": 10.129,
+                "p99Ms": 13.457,
+                "requests": 29208,
+                "requestsPerSecond": 4868,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 2.957,
+                "p95Ms": 6.795,
+                "p99Ms": 8.493,
+                "requests": 57128,
+                "requestsPerSecond": 9521.333333333334,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.654,
+                "p95Ms": 10.158,
+                "p99Ms": 12.118,
+                "requests": 27685,
+                "requestsPerSecond": 4614.166666666667,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.831,
+                "p95Ms": 10.398,
+                "p99Ms": 13.396,
+                "requests": 30853,
+                "requestsPerSecond": 5142.166666666667,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.373,
+                "p95Ms": 18.592,
+                "p99Ms": 21.106,
+                "requests": 13767,
+                "requestsPerSecond": 2294.5,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.832,
+                "p95Ms": 9.264,
+                "p99Ms": 11.559,
+                "requests": 36868,
+                "requestsPerSecond": 6144.666666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 38.447,
+                "p95Ms": 45.609,
+                "p99Ms": 49.284,
+                "requests": 4951,
+                "requestsPerSecond": 825.1666666666666,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.03,
+                "p95Ms": 10.367,
+                "p99Ms": 12.581,
+                "requests": 30052,
+                "requestsPerSecond": 5008.666666666667,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 2.951,
+                "p95Ms": 6.683,
+                "p99Ms": 8.2,
+                "requests": 57617,
+                "requestsPerSecond": 9602.833333333334,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.703,
+                "p95Ms": 10.172,
+                "p99Ms": 13.84,
+                "requests": 27430,
+                "requestsPerSecond": 4571.666666666667,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 1
+          },
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.06,
+                "p95Ms": 10.537,
+                "p99Ms": 13.325,
+                "requests": 29761,
+                "requestsPerSecond": 4960.166666666667,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.742,
+                "p95Ms": 18.114,
+                "p99Ms": 23.163,
+                "requests": 13514,
+                "requestsPerSecond": 2252.3333333333335,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.856,
+                "p95Ms": 8.885,
+                "p99Ms": 11.622,
+                "requests": 36788,
+                "requestsPerSecond": 6131.333333333333,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 39.237,
+                "p95Ms": 45.621,
+                "p99Ms": 48.309,
+                "requests": 4856,
+                "requestsPerSecond": 809.3333333333334,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.505,
+                "p95Ms": 10.865,
+                "p99Ms": 14.142,
+                "requests": 27694,
+                "requestsPerSecond": 4615.666666666667,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 2.946,
+                "p95Ms": 6.868,
+                "p99Ms": 8.507,
+                "requests": 57089,
+                "requestsPerSecond": 9514.833333333334,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.738,
+                "p95Ms": 9.981,
+                "p99Ms": 11.876,
+                "requests": 27424,
+                "requestsPerSecond": 4570.666666666667,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.847,
+                "p95Ms": 10.245,
+                "p99Ms": 12.327,
+                "requests": 30856,
+                "requestsPerSecond": 5142.666666666667,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 12.877,
+                "p95Ms": 17.351,
+                "p99Ms": 19.553,
+                "requests": 14385,
+                "requestsPerSecond": 2397.5,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.881,
+                "p95Ms": 8.763,
+                "p99Ms": 11.096,
+                "requests": 36707,
+                "requestsPerSecond": 6117.833333333333,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 38.454,
+                "p95Ms": 44.709,
+                "p99Ms": 47.77,
+                "requests": 4966,
+                "requestsPerSecond": 827.6666666666666,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.284,
+                "p95Ms": 10.47,
+                "p99Ms": 13.205,
+                "requests": 28734,
+                "requestsPerSecond": 4789,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 2.918,
+                "p95Ms": 6.808,
+                "p99Ms": 8.92,
+                "requests": 57923,
+                "requestsPerSecond": 9653.833333333334,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.665,
+                "p95Ms": 9.987,
+                "p99Ms": 12.656,
+                "requests": 27596,
+                "requestsPerSecond": 4599.333333333333,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 2
+          }
+        ],
+        "result": "PASS",
+        "rounds": 3,
+        "serverEnv": [
+          "GHCRTS=-N4",
+          "EN_TELEMETRY_ENABLED=true",
+          "OTEL_SERVICE_NAME=en",
+          "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+          "OTEL_SEMCONV_STABILITY_OPT_IN=http"
+        ],
+        "settings": {
+          "measureSeconds": 6,
+          "threads": 32,
+          "warmupSeconds": 2
+        },
+        "verdicts": [
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 4984.833333333333,
+                "candidateMedian": 5142.166666666667,
+                "delta": 0.0315624059647599,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.011539826980083623,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 6.052,
+                "candidateMedian": 5.847,
+                "delta": -0.03514851485148507,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.013517001938009636,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 12.953,
+                "candidateMedian": 12.417,
+                "delta": -0.041380375202655695,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.1421861193243346,
+                "regression": false,
+                "tolerance": 0.1421861193243346
+              }
+            ],
+            "passed": true,
+            "workload": "check-direct"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 2252.3333333333335,
+                "candidateMedian": 2395.5,
+                "delta": 0.055185100022993705,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.015106223375061767,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 13.742,
+                "candidateMedian": 12.999,
+                "delta": -0.05317190597564436,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.014638480920244655,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 22.778,
+                "candidateMedian": 19.553,
+                "delta": -0.07340416191061538,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.1183430941310307,
+                "regression": false,
+                "tolerance": 0.1183430941310307
+              }
+            ],
+            "passed": true,
+            "workload": "check-nested"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 6131.333333333333,
+                "candidateMedian": 6117.833333333333,
+                "delta": -0.0014895864366383238,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.0064878400892100264,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 4.856,
+                "candidateMedian": 4.881,
+                "delta": -0.0006204756980351389,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.01095971413246785,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 11.497,
+                "candidateMedian": 11.527,
+                "delta": 0.005392711142037099,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.068872657174729,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-cached"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 805.3333333333334,
+                "candidateMedian": 827.6666666666666,
+                "delta": 0.024627483443708575,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.016483800284457343,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 39.452,
+                "candidateMedian": 38.447,
+                "delta": -0.02547399371388004,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.020983949074140796,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 50.078,
+                "candidateMedian": 47.852,
+                "delta": -0.015855265785374884,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.043219050698328404,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "lookup"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 4868,
+                "candidateMedian": 5008.666666666667,
+                "delta": 0.028896192823884004,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.013956104453687551,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 6.224,
+                "candidateMedian": 6.03,
+                "delta": -0.031169665809768654,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.008867913649404376,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 13.457,
+                "candidateMedian": 13.111,
+                "delta": -0.06509623244408125,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.1106393483377176,
+                "regression": false,
+                "tolerance": 0.1106393483377176
+              }
+            ],
+            "passed": true,
+            "workload": "check-last-key"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 9514.833333333334,
+                "candidateMedian": 9602.833333333334,
+                "delta": 0.008559725528637374,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.010269683212444085,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 2.957,
+                "candidateMedian": 2.951,
+                "delta": -0.005891980360065552,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.007519634772859858,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 8.507,
+                "candidateMedian": 8.609,
+                "delta": -0.03449899917579191,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.09472904077232727,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "schema-read"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 4570.666666666667,
+                "candidateMedian": 4571.666666666667,
+                "delta": 0.0038889530630317193,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.015422664579383117,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 6.738,
+                "candidateMedian": 6.703,
+                "delta": -0.0018351214003388128,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.018231524037222918,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 12.118,
+                "candidateMedian": 13.112,
+                "delta": 0.06567867969013141,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.1798040564531949,
+                "regression": false,
+                "tolerance": 0.1798040564531949
+              }
+            ],
+            "passed": true,
+            "workload": "write"
+          }
+        ],
+        "warmupRounds": 0
+      }
+    },
+    "334727e-off": {
+      "manifest": {
+        "argv": [
+          ".dev/loadbench/reads84/groups/en-server-loadbench",
+          "ab",
+          "--baseline",
+          ".dev/loadbench/reads84/control/en-server",
+          "--candidate",
+          ".dev/loadbench/reads84/groups/en-server",
+          "--rounds",
+          "3",
+          "--warmup-rounds",
+          "0",
+          "--warmup-seconds",
+          "2",
+          "--measure-seconds",
+          "6",
+          "--server-env",
+          "EN_TELEMETRY_ENABLED=false",
+          "--json",
+          ".dev/loadbench/reads84/groups/probe-before-off-paired.json"
+        ],
+        "reference": "d61aac2a12bff8d1a99415679d6bb25b284fbbb8",
+        "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+        "binarySha256": {
+          "reference": "497210e26e303406801e74dd6b6a5bf7f50b31e26280c9dd8b541f5410d01ca2",
+          "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+          "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+        },
+        "startedAt": "2026-12-27T15:37:52.735428+00:00",
+        "exitCode": 0,
+        "completedAt": "2026-12-27T15:40:46.673642+00:00"
+      },
+      "measurement": {
+        "baseline": ".dev/loadbench/reads84/control/en-server",
+        "candidate": ".dev/loadbench/reads84/groups/en-server",
+        "candidateEnv": [],
+        "candidateTenants": null,
+        "command": "ab",
+        "design": "paired",
+        "legacyTupleIndexes": false,
+        "pairedRounds": [
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.73,
+                "p95Ms": 9.057,
+                "p99Ms": 11.185,
+                "requests": 27963,
+                "requestsPerSecond": 4660.5,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 14.342,
+                "p95Ms": 19.997,
+                "p99Ms": 22.377,
+                "requests": 12549,
+                "requestsPerSecond": 2091.5,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 7.015,
+                "p95Ms": 9.466,
+                "p99Ms": 10.789,
+                "requests": 26985,
+                "requestsPerSecond": 4497.5,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 39.059,
+                "p95Ms": 46.85,
+                "p99Ms": 50.359,
+                "requests": 4858,
+                "requestsPerSecond": 809.6666666666666,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.687,
+                "p95Ms": 9.337,
+                "p99Ms": 12.118,
+                "requests": 27780,
+                "requestsPerSecond": 4630,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.269,
+                "p95Ms": 6.322,
+                "p99Ms": 7.754,
+                "requests": 42357,
+                "requestsPerSecond": 7059.5,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 7.177,
+                "p95Ms": 17.694,
+                "p99Ms": 26.894,
+                "requests": 22792,
+                "requestsPerSecond": 3798.6666666666665,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.543,
+                "p95Ms": 8.917,
+                "p99Ms": 10.996,
+                "requests": 28509,
+                "requestsPerSecond": 4751.5,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.395,
+                "p95Ms": 18.824,
+                "p99Ms": 21.201,
+                "requests": 13403,
+                "requestsPerSecond": 2233.8333333333335,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 7.02,
+                "p95Ms": 9.417,
+                "p99Ms": 10.728,
+                "requests": 26980,
+                "requestsPerSecond": 4496.666666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 32.187,
+                "p95Ms": 38.616,
+                "p99Ms": 41.415,
+                "requests": 5890,
+                "requestsPerSecond": 981.6666666666666,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.542,
+                "p95Ms": 8.794,
+                "p99Ms": 10.48,
+                "requests": 28418,
+                "requestsPerSecond": 4736.333333333333,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.264,
+                "p95Ms": 6.328,
+                "p99Ms": 7.774,
+                "requests": 42340,
+                "requestsPerSecond": 7056.666666666667,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 7.12,
+                "p95Ms": 17.778,
+                "p99Ms": 27.942,
+                "requests": 22732,
+                "requestsPerSecond": 3788.6666666666665,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 0
+          },
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.641,
+                "p95Ms": 8.93,
+                "p99Ms": 10.59,
+                "requests": 28500,
+                "requestsPerSecond": 4750,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 14.712,
+                "p95Ms": 17.492,
+                "p99Ms": 19.167,
+                "requests": 12931,
+                "requestsPerSecond": 2155.1666666666665,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.198,
+                "p95Ms": 8.484,
+                "p99Ms": 9.827,
+                "requests": 29430,
+                "requestsPerSecond": 4905,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 38.906,
+                "p95Ms": 45.519,
+                "p99Ms": 48.613,
+                "requests": 4895,
+                "requestsPerSecond": 815.8333333333334,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 7.11,
+                "p95Ms": 9.025,
+                "p99Ms": 10.495,
+                "requests": 26746,
+                "requestsPerSecond": 4457.666666666667,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.195,
+                "p95Ms": 5.973,
+                "p99Ms": 7.32,
+                "requests": 44097,
+                "requestsPerSecond": 7349.5,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.806,
+                "p95Ms": 10.235,
+                "p99Ms": 12.001,
+                "requests": 29501,
+                "requestsPerSecond": 4916.833333333333,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.415,
+                "p95Ms": 8.666,
+                "p99Ms": 10.378,
+                "requests": 29450,
+                "requestsPerSecond": 4908.333333333333,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.654,
+                "p95Ms": 16.172,
+                "p99Ms": 18.205,
+                "requests": 13915,
+                "requestsPerSecond": 2319.1666666666665,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.197,
+                "p95Ms": 8.505,
+                "p99Ms": 9.736,
+                "requests": 29413,
+                "requestsPerSecond": 4902.166666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 31.936,
+                "p95Ms": 38.073,
+                "p99Ms": 41.301,
+                "requests": 5952,
+                "requestsPerSecond": 992,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.902,
+                "p95Ms": 8.806,
+                "p99Ms": 10.521,
+                "requests": 27267,
+                "requestsPerSecond": 4544.5,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.195,
+                "p95Ms": 5.99,
+                "p99Ms": 7.311,
+                "requests": 44102,
+                "requestsPerSecond": 7350.333333333333,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.755,
+                "p95Ms": 10.169,
+                "p99Ms": 11.79,
+                "requests": 29724,
+                "requestsPerSecond": 4954,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 1
+          },
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.807,
+                "p95Ms": 9.061,
+                "p99Ms": 11.79,
+                "requests": 27343,
+                "requestsPerSecond": 4557.166666666667,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 14.518,
+                "p95Ms": 18.436,
+                "p99Ms": 20.412,
+                "requests": 12798,
+                "requestsPerSecond": 2133,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.913,
+                "p95Ms": 6.913,
+                "p99Ms": 8.603,
+                "requests": 40091,
+                "requestsPerSecond": 6681.833333333333,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 41.644,
+                "p95Ms": 48.598,
+                "p99Ms": 51.395,
+                "requests": 4595,
+                "requestsPerSecond": 765.8333333333334,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 8.545,
+                "p95Ms": 11.756,
+                "p99Ms": 13.05,
+                "requests": 21828,
+                "requestsPerSecond": 3638,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.68,
+                "p95Ms": 6.411,
+                "p99Ms": 7.677,
+                "requests": 39873,
+                "requestsPerSecond": 6645.5,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.554,
+                "p95Ms": 9.657,
+                "p99Ms": 11.476,
+                "requests": 32388,
+                "requestsPerSecond": 5398,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.478,
+                "p95Ms": 8.615,
+                "p99Ms": 10.098,
+                "requests": 28834,
+                "requestsPerSecond": 4805.666666666667,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.543,
+                "p95Ms": 17.26,
+                "p99Ms": 18.913,
+                "requests": 13751,
+                "requestsPerSecond": 2291.8333333333335,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.924,
+                "p95Ms": 6.908,
+                "p99Ms": 8.657,
+                "requests": 40155,
+                "requestsPerSecond": 6692.5,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 34.14,
+                "p95Ms": 39.791,
+                "p99Ms": 41.871,
+                "requests": 5613,
+                "requestsPerSecond": 935.5,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 8.22,
+                "p95Ms": 11.343,
+                "p99Ms": 12.76,
+                "requests": 22663,
+                "requestsPerSecond": 3777.1666666666665,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.671,
+                "p95Ms": 6.414,
+                "p99Ms": 7.734,
+                "requests": 39870,
+                "requestsPerSecond": 6645,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.538,
+                "p95Ms": 9.643,
+                "p99Ms": 11.483,
+                "requests": 32478,
+                "requestsPerSecond": 5413,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 2
+          }
+        ],
+        "result": "PASS",
+        "rounds": 3,
+        "serverEnv": [
+          "GHCRTS=-N4",
+          "EN_TELEMETRY_ENABLED=false"
+        ],
+        "settings": {
+          "measureSeconds": 6,
+          "threads": 32,
+          "warmupSeconds": 2
+        },
+        "verdicts": [
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 4660.5,
+                "candidateMedian": 4805.666666666667,
+                "delta": 0.033333333333333215,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.033874542303471,
+                "regression": false,
+                "tolerance": 0.033874542303471
+              },
+              {
+                "baselineMedian": 6.73,
+                "candidateMedian": 6.478,
+                "delta": -0.03403101942478537,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.021270420188516295,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 11.185,
+                "candidateMedian": 10.378,
+                "delta": -0.020018885741265313,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.1292002649683456,
+                "regression": false,
+                "tolerance": 0.1292002649683456
+              }
+            ],
+            "passed": true,
+            "workload": "check-direct"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 2133,
+                "candidateMedian": 2291.8333333333335,
+                "delta": 0.07446476011876868,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.0074855610798669585,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 14.518,
+                "candidateMedian": 13.543,
+                "delta": -0.06715801074528183,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.006307864984725859,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 20.412,
+                "candidateMedian": 18.913,
+                "delta": -0.0525539616570585,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.024536238894897776,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-nested"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 4905,
+                "candidateMedian": 4902.166666666667,
+                "delta": -0.000185288123031202,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.002174413017155647,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 6.198,
+                "candidateMedian": 6.197,
+                "delta": 0.0007127583749109156,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.0023985906198375688,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 9.827,
+                "candidateMedian": 9.736,
+                "delta": -0.005653906756882043,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.01562542634739166,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-cached"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 809.6666666666666,
+                "candidateMedian": 981.6666666666666,
+                "delta": 0.2159346271705822,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.007493871410036223,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 39.059,
+                "candidateMedian": 32.187,
+                "delta": -0.17914974554053353,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.005183724309758397,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 50.359,
+                "candidateMedian": 41.415,
+                "delta": -0.1776047975535654,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.04243387342713042,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "lookup"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 4457.666666666667,
+                "candidateMedian": 4544.5,
+                "delta": 0.022966162706983484,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.018352582466005945,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 7.11,
+                "candidateMedian": 6.902,
+                "delta": -0.02925457102672291,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.016842802730031976,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 12.118,
+                "candidateMedian": 10.521,
+                "delta": -0.022222222222222254,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.14077655840827372,
+                "regression": false,
+                "tolerance": 0.14077655840827372
+              }
+            ],
+            "passed": true,
+            "workload": "check-last-key"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 7059.5,
+                "candidateMedian": 7056.666666666667,
+                "delta": -7.523888345495333e-05,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.0005147755554453818,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 4.269,
+                "candidateMedian": 4.264,
+                "delta": -0.0011712344811430908,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.001925331938230507,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 7.677,
+                "candidateMedian": 7.734,
+                "delta": 0.0025793139025021006,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.008632018813441918,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "schema-read"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 4916.833333333333,
+                "candidateMedian": 4954,
+                "delta": 0.0027788069655427794,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.010163326504398893,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 5.806,
+                "candidateMedian": 5.755,
+                "delta": -0.00794203706283958,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.0059504687521348635,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 12.001,
+                "candidateMedian": 11.79,
+                "delta": 0.0006099686301848095,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.05651519519064094,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "write"
+          }
+        ],
+        "warmupRounds": 0
+      }
+    },
+    "334727e-on": {
+      "manifest": {
+        "argv": [
+          ".dev/loadbench/reads84/groups/en-server-loadbench",
+          "ab",
+          "--baseline",
+          ".dev/loadbench/reads84/control/en-server",
+          "--candidate",
+          ".dev/loadbench/reads84/groups/en-server",
+          "--rounds",
+          "3",
+          "--warmup-rounds",
+          "0",
+          "--warmup-seconds",
+          "2",
+          "--measure-seconds",
+          "6",
+          "--server-env",
+          "EN_TELEMETRY_ENABLED=true",
+          "--server-env",
+          "OTEL_SERVICE_NAME=en",
+          "--server-env",
+          "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+          "--server-env",
+          "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+          "--json",
+          ".dev/loadbench/reads84/groups/probe-before-on-paired.json"
+        ],
+        "reference": "d61aac2a12bff8d1a99415679d6bb25b284fbbb8",
+        "candidate": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+        "binarySha256": {
+          "reference": "497210e26e303406801e74dd6b6a5bf7f50b31e26280c9dd8b541f5410d01ca2",
+          "candidate": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+          "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+        },
+        "startedAt": "2026-12-27T15:40:47.939214+00:00",
+        "exitCode": 0,
+        "collector": {
+          "receiver_accepted": 2991368,
+          "receiver_refused": 0,
+          "exporter_sent": 2991368
+        },
+        "completedAt": "2026-12-27T15:43:52.591038+00:00"
+      },
+      "measurement": {
+        "baseline": ".dev/loadbench/reads84/control/en-server",
+        "candidate": ".dev/loadbench/reads84/groups/en-server",
+        "candidateEnv": [],
+        "candidateTenants": null,
+        "command": "ab",
+        "design": "paired",
+        "legacyTupleIndexes": false,
+        "pairedRounds": [
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.272,
+                "p95Ms": 10.547,
+                "p99Ms": 12.909,
+                "requests": 28920,
+                "requestsPerSecond": 4820,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.919,
+                "p95Ms": 18.395,
+                "p99Ms": 21.172,
+                "requests": 13440,
+                "requestsPerSecond": 2240,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.172,
+                "p95Ms": 9.549,
+                "p99Ms": 11.835,
+                "requests": 34618,
+                "requestsPerSecond": 5769.666666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 38.778,
+                "p95Ms": 46.096,
+                "p99Ms": 49.199,
+                "requests": 4909,
+                "requestsPerSecond": 818.1666666666666,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.51,
+                "p95Ms": 11.39,
+                "p99Ms": 13.832,
+                "requests": 27795,
+                "requestsPerSecond": 4632.5,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 3.056,
+                "p95Ms": 7.393,
+                "p99Ms": 9.793,
+                "requests": 54848,
+                "requestsPerSecond": 9141.333333333334,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 7.239,
+                "p95Ms": 10.914,
+                "p99Ms": 13.991,
+                "requests": 25320,
+                "requestsPerSecond": 4220,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.035,
+                "p95Ms": 10.76,
+                "p99Ms": 13.499,
+                "requests": 29777,
+                "requestsPerSecond": 4962.833333333333,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.109,
+                "p95Ms": 17.872,
+                "p99Ms": 20.137,
+                "requests": 14232,
+                "requestsPerSecond": 2372,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.167,
+                "p95Ms": 9.475,
+                "p99Ms": 11.974,
+                "requests": 34822,
+                "requestsPerSecond": 5803.666666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 31.964,
+                "p95Ms": 38.109,
+                "p99Ms": 41.375,
+                "requests": 5942,
+                "requestsPerSecond": 990.3333333333334,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.327,
+                "p95Ms": 10.984,
+                "p99Ms": 13.465,
+                "requests": 28630,
+                "requestsPerSecond": 4771.666666666667,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 3.053,
+                "p95Ms": 7.338,
+                "p99Ms": 9.858,
+                "requests": 54808,
+                "requestsPerSecond": 9134.666666666666,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 7.214,
+                "p95Ms": 10.718,
+                "p99Ms": 13.507,
+                "requests": 25553,
+                "requestsPerSecond": 4258.833333333333,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 0
+          },
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.107,
+                "p95Ms": 10.277,
+                "p99Ms": 13.331,
+                "requests": 29493,
+                "requestsPerSecond": 4915.5,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.786,
+                "p95Ms": 18.389,
+                "p99Ms": 22.65,
+                "requests": 13491,
+                "requestsPerSecond": 2248.5,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.058,
+                "p95Ms": 9.718,
+                "p99Ms": 12.331,
+                "requests": 35219,
+                "requestsPerSecond": 5869.833333333333,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 39.578,
+                "p95Ms": 45.771,
+                "p99Ms": 48.312,
+                "requests": 4830,
+                "requestsPerSecond": 805,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.267,
+                "p95Ms": 10.56,
+                "p99Ms": 12.939,
+                "requests": 28967,
+                "requestsPerSecond": 4827.833333333333,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 3.033,
+                "p95Ms": 6.471,
+                "p99Ms": 8.387,
+                "requests": 55166,
+                "requestsPerSecond": 9194.333333333334,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.699,
+                "p95Ms": 9.871,
+                "p99Ms": 11.945,
+                "requests": 27552,
+                "requestsPerSecond": 4592,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.827,
+                "p95Ms": 10.208,
+                "p99Ms": 13.512,
+                "requests": 30741,
+                "requestsPerSecond": 5123.5,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 12.943,
+                "p95Ms": 18.025,
+                "p99Ms": 20.868,
+                "requests": 14279,
+                "requestsPerSecond": 2379.8333333333335,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.055,
+                "p95Ms": 9.76,
+                "p99Ms": 12.111,
+                "requests": 35115,
+                "requestsPerSecond": 5852.5,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 31.807,
+                "p95Ms": 37.389,
+                "p99Ms": 41.091,
+                "requests": 5983,
+                "requestsPerSecond": 997.1666666666666,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.043,
+                "p95Ms": 10.398,
+                "p99Ms": 13.192,
+                "requests": 29898,
+                "requestsPerSecond": 4983,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 3.046,
+                "p95Ms": 6.732,
+                "p99Ms": 8.509,
+                "requests": 54970,
+                "requestsPerSecond": 9161.666666666666,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.7,
+                "p95Ms": 10.01,
+                "p99Ms": 12.953,
+                "requests": 27478,
+                "requestsPerSecond": 4579.666666666667,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 1
+          },
+          {
+            "baselineResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.092,
+                "p95Ms": 9.94,
+                "p99Ms": 12.161,
+                "requests": 29965,
+                "requestsPerSecond": 4994.166666666667,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 14.426,
+                "p95Ms": 19.623,
+                "p99Ms": 22.887,
+                "requests": 12510,
+                "requestsPerSecond": 2085,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.924,
+                "p95Ms": 9.102,
+                "p99Ms": 11.283,
+                "requests": 36252,
+                "requestsPerSecond": 6042,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 38.981,
+                "p95Ms": 45.671,
+                "p99Ms": 50.293,
+                "requests": 4891,
+                "requestsPerSecond": 815.1666666666666,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.265,
+                "p95Ms": 10.402,
+                "p99Ms": 12.616,
+                "requests": 29125,
+                "requestsPerSecond": 4854.166666666667,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 3.731,
+                "p95Ms": 6.168,
+                "p99Ms": 8.181,
+                "requests": 52051,
+                "requestsPerSecond": 8675.166666666666,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.59,
+                "p95Ms": 9.948,
+                "p99Ms": 12.516,
+                "requests": 27975,
+                "requestsPerSecond": 4662.5,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "candidateResults": [
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 5.799,
+                "p95Ms": 10.187,
+                "p99Ms": 12.226,
+                "requests": 31125,
+                "requestsPerSecond": 5187.5,
+                "seconds": 6,
+                "workload": "check-direct"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 13.489,
+                "p95Ms": 18.684,
+                "p99Ms": 21.484,
+                "requests": 13373,
+                "requestsPerSecond": 2228.8333333333335,
+                "seconds": 6,
+                "workload": "check-nested"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 4.919,
+                "p95Ms": 9.186,
+                "p99Ms": 11.388,
+                "requests": 36256,
+                "requestsPerSecond": 6042.666666666667,
+                "seconds": 6,
+                "workload": "check-cached"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 31.822,
+                "p95Ms": 37.609,
+                "p99Ms": 40.789,
+                "requests": 5979,
+                "requestsPerSecond": 996.5,
+                "seconds": 6,
+                "workload": "lookup"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.005,
+                "p95Ms": 9.824,
+                "p99Ms": 12.611,
+                "requests": 30200,
+                "requestsPerSecond": 5033.333333333333,
+                "seconds": 6,
+                "workload": "check-last-key"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 3.725,
+                "p95Ms": 6.265,
+                "p99Ms": 8.117,
+                "requests": 52074,
+                "requestsPerSecond": 8679,
+                "seconds": 6,
+                "workload": "schema-read"
+              },
+              {
+                "errors": 0,
+                "firstError": null,
+                "p50Ms": 6.581,
+                "p95Ms": 9.846,
+                "p99Ms": 12.23,
+                "requests": 28097,
+                "requestsPerSecond": 4682.833333333333,
+                "seconds": 6,
+                "workload": "write"
+              }
+            ],
+            "roundIndex": 2
+          }
+        ],
+        "result": "PASS",
+        "rounds": 3,
+        "serverEnv": [
+          "GHCRTS=-N4",
+          "EN_TELEMETRY_ENABLED=true",
+          "OTEL_SERVICE_NAME=en",
+          "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+          "OTEL_SEMCONV_STABILITY_OPT_IN=http"
+        ],
+        "settings": {
+          "measureSeconds": 6,
+          "threads": 32,
+          "warmupSeconds": 2
+        },
+        "verdicts": [
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 4915.5,
+                "candidateMedian": 5123.5,
+                "delta": 0.03871183046888027,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.012209020447360218,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 6.107,
+                "candidateMedian": 5.827,
+                "delta": -0.045849025708203706,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.01080423738934913,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 12.909,
+                "candidateMedian": 13.499,
+                "delta": 0.01357737604080711,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.03981895510352211,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-direct"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 2240,
+                "candidateMedian": 2372,
+                "delta": 0.05892857142857144,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.009986983565569537,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 13.919,
+                "candidateMedian": 13.109,
+                "delta": -0.06114899173074129,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.007198515920011565,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 22.65,
+                "candidateMedian": 20.868,
+                "delta": -0.061301175339712466,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.03173560642866576,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-nested"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 5869.833333333333,
+                "candidateMedian": 5852.5,
+                "delta": 0.00011033873993171461,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.008844863693628456,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 5.058,
+                "candidateMedian": 5.055,
+                "delta": -0.0009667440061871257,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.00042272346118215866,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 11.835,
+                "candidateMedian": 11.974,
+                "delta": 0.009306035628822151,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.029313247747147518,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-cached"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 815.1666666666666,
+                "candidateMedian": 996.5,
+                "delta": 0.22244939685135967,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.023139226381085103,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 38.981,
+                "candidateMedian": 31.822,
+                "delta": -0.18365357481850142,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.025269008031770335,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 49.199,
+                "candidateMedian": 41.091,
+                "delta": -0.15902762251265268,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.04697734469585331,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "lookup"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 4827.833333333333,
+                "candidateMedian": 4983,
+                "delta": 0.03214002140366623,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.006654617352585227,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 6.267,
+                "candidateMedian": 6.043,
+                "delta": -0.035742779639380884,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.013886128805911134,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 12.939,
+                "candidateMedian": 13.192,
+                "delta": -0.00039632213062767985,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.04610423848610776,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "check-last-key"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 9141.333333333334,
+                "candidateMedian": 9134.666666666666,
+                "delta": -0.0007292882147025281,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.003997702819266631,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 3.056,
+                "candidateMedian": 3.053,
+                "delta": -0.0009816753926702448,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.005900125252472593,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 8.387,
+                "candidateMedian": 8.509,
+                "delta": 0.006637394056979495,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.02222183116091883,
+                "regression": false,
+                "tolerance": 0.1
+              }
+            ],
+            "passed": true,
+            "workload": "schema-read"
+          },
+          {
+            "comparisons": [
+              {
+                "baselineMedian": 4592,
+                "candidateMedian": 4579.666666666667,
+                "delta": 0.0043610366398569855,
+                "gating": true,
+                "metric": "req/s",
+                "noise": 0.01183642304550966,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 6.699,
+                "candidateMedian": 6.7,
+                "delta": -0.0013657056145673918,
+                "gating": false,
+                "metric": "p50_ms",
+                "noise": 0.0036077187720890175,
+                "regression": false,
+                "tolerance": 0.03
+              },
+              {
+                "baselineMedian": 12.516,
+                "candidateMedian": 12.953,
+                "delta": -0.022850751038670514,
+                "gating": false,
+                "metric": "p99_ms",
+                "noise": 0.12176281176320264,
+                "regression": false,
+                "tolerance": 0.12176281176320264
+              }
+            ],
+            "passed": true,
+            "workload": "write"
+          }
+        ],
+        "warmupRounds": 0
+      }
+    }
+  }
+}

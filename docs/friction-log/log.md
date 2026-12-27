@@ -2,6 +2,9 @@
 
 ## 2026-12-27
 
+* **Update**: FRIC-13 accepted: Document serial execution for the local performance validation.
+
+
 * **Addition**: FRIC-13 records detour environment friction with mori://shinzui/en: Concurrent tenant tests can exhaust PostgreSQL shared memory IDs
 
 

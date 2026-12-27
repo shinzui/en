@@ -4,6 +4,7 @@ slug: speed-up-postgresql-authorization-reads-with-and-without-telemetry
 title: "Speed up PostgreSQL authorization reads with and without telemetry"
 kind: exec-plan
 created_at: 2026-12-27T15:20:49Z
+intention: "intention_01maw6m6zfexhtktmahf36tsx3"
 provenance:
   created_by:
     model: "gpt-6.3-astra"
@@ -38,7 +39,8 @@ should get the same answers, page cursors and traces at lower cost.
 - [x] (2026-12-27) PostgreSQL returned matching rows and cursors for both query
       shapes. The integration, revision, core conformance, metrics, Servant and
       server suites passed, including the trace contract. All smoke workloads succeeded.
-- [ ] Measure the frozen candidate with both telemetry settings and publish the results.
+- [x] (2026-12-27) The [full comparison](../../en-server/loadbench/results/reads84-performance.md)
+      passed all 39 governing rows for the frozen server, with zero errors.
 
 
 ## Surprises & Discoveries
@@ -56,6 +58,19 @@ This separates gains in this round from earlier server changes.
 
 ## Outcomes & Retrospective
 
+Against `d61aac2`, the frozen candidate `334727e` improved lookup throughput
+by 18.81–21.15%, nested checks by 4.89–6.05% and direct checks by 2.24–3.32%
+across the four paired configurations. Cached checks and writes moved less
+than 1%. The [report](../../en-server/loadbench/results/reads84-performance.md)
+includes the legacy sequential flags and noisy measurements. The
+[manifest](../../en-server/loadbench/results/reads84-performance.json) records
+both prototypes, all full commands, collector counts and binary hashes.
+
+[FRIC-13](../friction-log/13-concurrent-tenant-tests-can-exhaust-postgresql-shared-memory-ids.md)
+was accepted. Serial execution avoided exhausting the local shared memory
+ID limit during PostgreSQL startup. All 24 tenant tests passed. The changes
+preserve the existing storage and telemetry contracts.
+
 
 ## Context and Orientation
 
@@ -63,9 +78,9 @@ In `en-core/src/En/Check.hs` and `en-core/src/En/Lookup.hs`, a concrete
 subject such as user Ann also matches a wildcard grant to every user. A probe
 asks whether any of those grants apply to a particular object. A reverse read
 finds the objects a subject can access. Both reach
-`en-postgres/src/En/Postgres/TupleStore.hs`. Currently these reads send
+`en-postgres/src/En/Postgres/TupleStore.hs`. Before this round these reads sent
 three parallel arrays to PostgreSQL even for one user and their wildcard.
-The database expands them into a table to match grants.
+The database expanded them into a table to match grants.
 
 [ADR 8](../adr/0008-grant-generations-follow-committed-owner-writes.md) requires reading grant generation at the selected snapshot and
 checking retention afterwards. Keep both steps. [ADR 15](../adr/0015-metric-registries-belong-to-the-host.md)
@@ -99,7 +114,7 @@ TASTY_NUM_THREADS=1 cabal test --offline --constraint=network==3.2.17.0 en-postg
 nix fmt -- --fail-on-change
 ```
 
-Use the candidate driver for every run. Set `reference` and `candidate` to
+The [manifest](../../en-server/loadbench/results/reads84-performance.json) includes the local collector configuration and commands. Use the candidate driver for every run. Set `reference` and `candidate` to
 the frozen server paths and `bench` to the driver. Give each run a distinct
 `out` prefix. Start with the following settings against `d61aac2`.
 
@@ -145,3 +160,7 @@ Withhold a regressing candidate until the affected path is fixed and measured.
 Keep the public tuple store interface, HTTP contract, cache behavior, database
 schema, Hasql dependencies and telemetry configuration unchanged. Use the
 existing prepared statement encoders and tuple decoder in the PostgreSQL store.
+
+**Revision note (2026-12-27).** Extended the direct-subject optimization to
+group lookups after measuring the first candidate. Recorded both builds and
+the final comparison in both telemetry modes.

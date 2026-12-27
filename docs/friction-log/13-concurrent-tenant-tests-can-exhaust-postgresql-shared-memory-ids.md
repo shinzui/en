@@ -6,13 +6,18 @@ generated:
   by: "codex-cli/gpt-6.3-astra"
   at: "2026-12-27T15:35:41Z"
 frictionId: FRIC-13
-status: logged
+status: "accepted"
 impact: detour
 kind: environment
 origin: "mori://shinzui/en"
 affects: "mori://shinzui/en"
 plan: "docs/plans/84-speed-up-postgresql-authorization-reads-with-and-without-telemetry.md"
 workaround: "Run the suite with TASTY_NUM_THREADS=1 to limit simultaneous ephemeral databases."
+resolution: "The host has a finite shared memory ID limit. Serial execution passed all 24 tenant tests without changing host settings."
+amended:
+  - by: "codex-cli/gpt-6.3-astra"
+    at: "2026-12-27T19:04:08Z"
+    change: "Document serial execution for the local performance validation."
 ---
 # Concurrent tenant tests can exhaust PostgreSQL shared memory IDs
 
