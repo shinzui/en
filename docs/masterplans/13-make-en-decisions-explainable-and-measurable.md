@@ -135,7 +135,7 @@ The console-side decisions that motivated this work are
 |---|-------|------|-----------|-----------|--------|
 | 1 | Explain a check decision in the engine | [docs/plans/79](../plans/79-explain-a-check-decision-in-the-engine.md) | None | None | Complete |
 | 2 | Serve check explanations over HTTP, the client and the command line | [docs/plans/80](../plans/80-serve-check-explanations-over-http-the-client-and-the-command-line.md) | EP-1 | None | Complete |
-| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) milestones 1–3 for implementation, completion for acceptance | EP-2 | In Progress |
+| 3 | Measure en-server by operation and permission | [docs/plans/81](../plans/81-measure-en-server-by-operation-and-permission.md) | [Plan 83](../plans/83-publish-the-metrics-code-as-a-library-other-hosts-can-use.md) milestones 1–3 for implementation, completion for acceptance | EP-2 | Complete |
 | 4 | Serve the active schema as a structured model | [docs/plans/82](../plans/82-serve-the-active-schema-as-a-structured-model.md) | None | None | Complete |
 
 
@@ -253,8 +253,7 @@ at `ccf81b7` and the shared metrics are complete.
 
 The [store-tracing CPU profile](../../en-server/loadbench/results/mp13-tracing-profile.md)
 attributed most of the extra nested-check CPU to Protobuf conversion and encoding,
-and most of the lookup CPU increase to span recording and batching. EP-3 still
-needs a tracing candidate that passes the performance gate.
+and most of the lookup CPU increase to span recording and batching. EP-3 used these results to target the next trials.
 
 The [store-tracing optimization trials](../../en-server/loadbench/results/mp13-tracing-optimization.md)
 improved nested-check throughput with a faster encoder. Both prototypes still
@@ -272,11 +271,15 @@ The [shared-label probe](../../en-server/loadbench/results/mp13-operation-label-
 cleared the short threshold on both workloads after moving request log encoding
 outside the write lock. The [full comparison](../../en-server/loadbench/results/mp13-shared-performance.md)
 of `5279ef2` failed on cached checks with telemetry off in two-tenant mode and
-on lookup with telemetry on in both modes. The rollback remains in place.
+on lookup with telemetry on in both modes. The rollback stayed in place for the next comparison.
 
-- [ ] Performance gate. Link the combined candidate and reference revisions, settings,
-      JSON results and per-workload findings in Outcomes & Retrospective. Verify both
-      telemetry configurations after all routes and instrumentation land.
+The [reverse read projection](../../en-server/loadbench/results/mp13-projected-performance.md)
+cleared the lookup gate. Two-tenant cached checks still lost 3.16% against
+`09a7d6b`. The final build also reduced allocation when processing consistency
+tokens and passed the same comparisons.
+
+- [x] (2026-12-27) Performance gate. The [combined candidate](../../en-server/loadbench/results/mp13-codec-performance.md)
+      passed all required comparisons. Merge `f6762c7` preserved the measured runtime.
 - [x] Integration gate: against one running `en-server`, a denied check is explained over HTTP
       and by `en-server explain` with the same decision and the same tree; the explained
       permission appears in the per-permission metrics after an ordinary check of it; and
@@ -307,6 +310,10 @@ on lookup with telemetry on in both modes. The rollback remains in place.
 
 
 ## Decision Log
+
+- On 2026-12-27, reuse each measured operation's classification for tracing.
+  The standalone host owns sampling, span publication and provider shutdown.
+  The shared registry remains usable without OpenTelemetry.
 
 - On 2026-12-26 the owner approved implementing EP-3 tracing alongside the Plan 83
   benchmark. Plan 83 and EP-3 each retain their performance acceptance gate.
@@ -342,12 +349,39 @@ and an ordinary check produced the corresponding denied result and duration
 bucket for `space/view`. The explanation, structured schema and shared metrics
 gates passed against the preserved reference after the fixture repair.
 
-The store-tracing candidate met its functional tests and failed the isolated
-throughput gate. The server keeps the accepted metrics and its existing request
-spans. The store-tracing implementation is preserved at `ccf81b7`. Plan 81 and
-the cumulative performance gate remain open.
+All four child plans and the shared metrics prerequisite are complete. After
+the rollback of the original tracing implementation at `ccf81b7`, the final
+candidate `62614e6` passed the [combined gate](../../en-server/loadbench/results/mp13-codec-performance.md).
+The [manifest](../../en-server/loadbench/results/mp13-codec-performance.json)
+records the exact binaries, settings and collector counters. The report links
+every raw run and lists throughput and latency by workload.
+
+Both paired modes and sequential schema read passed against `09a7d6b` with
+legacy indexes and against `9873777` with current indexes, first with telemetry
+off and then on. All runs had zero request errors. With telemetry on, lookup
+gained 14.30% and 13.21% and nested checks lost 0.56% and 0.76% in single-store
+and two-tenant mode respectively. The largest paired cached-check loss was
+2.88% with telemetry off. No governing p99 result required a recheck. The report
+retains the uncapped sequential flags for direct checks, cached checks and writes.
+
+The [final live integration check](../../en-server/loadbench/results/mp13-codec-integration.json)
+again matched the denied decision and tree, verified all 168 relation references
+against the schema model and found both expected permission measurements.
+[ADR 14](../adr/0014-check-explanations-use-a-separate-diagnostic-evaluation.md)
+records the diagnostic evaluation boundary. [ADR 5](../adr/0005-telemetry-configuration-and-provider-lifetimes-belong-to-the-standalone-host.md)
+and [ADR 15](../adr/0015-metric-registries-belong-to-the-host.md) record provider
+ownership, shared labels, sampling and store span attributes.
+
+Recurring benchmark failures FRIC-10 and FRIC-11 were promoted to
+[IR-4](../improvement-requests/stabilize-the-preserved-baseline-performance-gate.md).
+Restoring the baseline's indexes only for its disposable fixture kept the
+preserved binaries fixed. Plan 81 accepted FRIC-12 and documented the build
+constraint used for these comparisons.
 
 **Revision note (2026-12-26).** Separated shared metrics from standalone tracing to accommodate IR-3.
 
 **Revision note (2026-12-26).** Added per-change and cumulative performance gates so
 existing callers can upgrade without a measurable slowdown.
+
+**Revision note (2026-12-27).** Closed EP-3 and both integration gates with
+the frozen combined build and linked the full results.

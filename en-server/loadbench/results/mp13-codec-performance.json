@@ -1,0 +1,667 @@
+{
+  "candidateRevision": "62614e66d072bd21a36ef465eecb73f7c59ccdf8",
+  "collectorVersion": "0.155.0",
+  "collectorConfiguration": "receivers:\n  otlp:\n    protocols:\n      http:\n        endpoint: 127.0.0.1:4318\nexporters:\n  debug:\n    verbosity: basic\nservice:\n  pipelines:\n    traces:\n      receivers: [otlp]\n      exporters: [debug]\n    metrics:\n      receivers: [otlp]\n      exporters: [debug]\n",
+  "functional": {
+    "tenantRecoveredFromUnavailable": true,
+    "decisionUnchanged": true,
+    "tracedAndUntracedTupleCacheMetrics": [
+      "en_cache_evictions_total{cache=\"tuple_read\",tenant=\"alpha\"} 0",
+      "en_cache_hits_total{cache=\"tuple_read\",tenant=\"alpha\"} 3",
+      "en_cache_inserts_total{cache=\"tuple_read\",tenant=\"alpha\"} 3",
+      "en_cache_misses_total{cache=\"tuple_read\",tenant=\"alpha\"} 3"
+    ],
+    "coldRequestStoreSpans": [
+      "en.store.probe",
+      "en.store.read_relation",
+      "en.store.read_reverse"
+    ],
+    "coldSpansParentedByRequest": true,
+    "warmRequestStoreSpans": [],
+    "identifiersAbsentFromExport": true,
+    "checkOperationCount": 2,
+    "samplingProof": {
+      "referenceSampled": 1,
+      "candidateSampled": 3,
+      "candidateAlwaysOff": 0,
+      "candidateUnsampledParent": 0
+    }
+  },
+  "runs": {
+    "mp13-codec-legacy-paired": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/codec/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/codec/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--json",
+        "en-server/loadbench/results/mp13-codec-legacy-paired.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "62614e66d072bd21a36ef465eecb73f7c59ccdf8",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "14b1e0182457e9634e8d69b525d41123e528faa214d13a1557fbad3fd8b51f05",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T09:55:43.137045+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T10:12:09.616353+00:00"
+    },
+    "mp13-codec-legacy-tenants": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/codec/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/codec/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/mp13-codec-legacy-tenants.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "62614e66d072bd21a36ef465eecb73f7c59ccdf8",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "14b1e0182457e9634e8d69b525d41123e528faa214d13a1557fbad3fd8b51f05",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T10:12:10.794178+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T10:28:38.204400+00:00"
+    },
+    "mp13-codec-legacy-sequential": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/codec/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/codec/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/mp13-codec-legacy-sequential.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "62614e66d072bd21a36ef465eecb73f7c59ccdf8",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "14b1e0182457e9634e8d69b525d41123e528faa214d13a1557fbad3fd8b51f05",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T10:28:39.388950+00:00",
+      "exitCode": 1,
+      "completedAt": "2026-12-27T11:01:26.650734+00:00"
+    },
+    "mp13-codec-before-off-paired": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/codec/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/codec/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--json",
+        "en-server/loadbench/results/mp13-codec-before-off-paired.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "62614e66d072bd21a36ef465eecb73f7c59ccdf8",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "14b1e0182457e9634e8d69b525d41123e528faa214d13a1557fbad3fd8b51f05",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T11:01:27.836390+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T11:17:53.676758+00:00"
+    },
+    "mp13-codec-before-off-tenants": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/codec/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/codec/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/mp13-codec-before-off-tenants.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "62614e66d072bd21a36ef465eecb73f7c59ccdf8",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "14b1e0182457e9634e8d69b525d41123e528faa214d13a1557fbad3fd8b51f05",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T11:17:54.848942+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T11:34:22.109181+00:00"
+    },
+    "mp13-codec-before-off-sequential": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/codec/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/codec/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/mp13-codec-before-off-sequential.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "62614e66d072bd21a36ef465eecb73f7c59ccdf8",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "14b1e0182457e9634e8d69b525d41123e528faa214d13a1557fbad3fd8b51f05",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T11:34:23.302290+00:00",
+      "exitCode": 1,
+      "completedAt": "2026-12-27T12:07:10.363653+00:00"
+    },
+    "mp13-codec-before-on-paired": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/codec/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/codec/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--json",
+        "en-server/loadbench/results/mp13-codec-before-on-paired.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "62614e66d072bd21a36ef465eecb73f7c59ccdf8",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "14b1e0182457e9634e8d69b525d41123e528faa214d13a1557fbad3fd8b51f05",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T12:07:11.543527+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 13077635,
+        "receiver_refused": 0,
+        "exporter_sent": 13077635
+      },
+      "completedAt": "2026-12-27T12:24:29.185990+00:00"
+    },
+    "mp13-codec-before-on-tenants": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/codec/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/codec/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/mp13-codec-before-on-tenants.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "62614e66d072bd21a36ef465eecb73f7c59ccdf8",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "14b1e0182457e9634e8d69b525d41123e528faa214d13a1557fbad3fd8b51f05",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T12:24:30.358527+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 12812979,
+        "receiver_refused": 0,
+        "exporter_sent": 12812979
+      },
+      "completedAt": "2026-12-27T12:41:23.310118+00:00"
+    },
+    "mp13-codec-before-on-sequential": {
+      "argv": [
+        ".dev/loadbench/mp13-profile/codec/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-before-mp13",
+        "--candidate",
+        ".dev/loadbench/mp13-profile/codec/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/mp13-codec-before-on-sequential.json"
+      ],
+      "reference": "987377796f918bba0cc52f22613e643c1bd55b59",
+      "candidate": "62614e66d072bd21a36ef465eecb73f7c59ccdf8",
+      "binarySha256": {
+        "reference": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "candidate": "14b1e0182457e9634e8d69b525d41123e528faa214d13a1557fbad3fd8b51f05",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T12:41:24.469352+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 23807920,
+        "receiver_refused": 0,
+        "exporter_sent": 23807920
+      },
+      "completedAt": "2026-12-27T13:14:57.098921+00:00"
+    }
+  },
+  "probes": {
+    "codec": {
+      "binarySha256": {
+        "reference9873777": "e29c043b97b099ab3ec38dad4cbf3a79dd7b0426950db440cc33671b75780a1b",
+        "metricsCb549fa": "75066fe47af9faa54d4ba7fd131e265d17890aaf5ae30c3a81020d8c1fe78acd",
+        "tracingCcf81b7": "235c3409f0b49819bb71f58a56e8257fff78b867a127dfbb5fe507baada25b4e",
+        "candidate": "14b1e0182457e9634e8d69b525d41123e528faa214d13a1557fbad3fd8b51f05",
+        "profilingDriver": "c705fd83a4c291e7ae4649524c244599bc9616af55a397504e3f8b65001d7c35"
+      },
+      "collectorSpans": {
+        "receiver_accepted": 622370,
+        "receiver_refused": 0,
+        "exporter_sent": 622370
+      },
+      "comparisons": {
+        "otlp:reference": {
+          "check-nested": {
+            "trials": [
+              {
+                "trial": 1,
+                "cpuMicrosPerRequest": 23.20435353802397,
+                "requestRateChange": -0.009799157758341503,
+                "p99Change": -0.19105559743009948,
+                "pairCollectorAccepted": 97997,
+                "pairRequests": 24575
+              },
+              {
+                "trial": 2,
+                "cpuMicrosPerRequest": 29.241280237456646,
+                "requestRateChange": -0.0148450244698205,
+                "p99Change": -0.15927938232770944,
+                "pairCollectorAccepted": 96964,
+                "pairRequests": 24338
+              },
+              {
+                "trial": 3,
+                "cpuMicrosPerRequest": 20.573645457328873,
+                "requestRateChange": -0.009844725468224791,
+                "p99Change": -0.09068270630603026,
+                "pairCollectorAccepted": 98635,
+                "pairRequests": 24865
+              }
+            ],
+            "median": {
+              "cpuMicrosPerRequest": 23.20435353802397,
+              "requestRateChange": -0.009844725468224791,
+              "p99Change": -0.15927938232770944
+            }
+          },
+          "lookup": {
+            "trials": [
+              {
+                "trial": 1,
+                "cpuMicrosPerRequest": -558.7247855372715,
+                "requestRateChange": 0.11770573566084774,
+                "p99Change": -0.1522056171493985,
+                "pairCollectorAccepted": 40405,
+                "pairRequests": 8492
+              },
+              {
+                "trial": 2,
+                "cpuMicrosPerRequest": -633.5725973160233,
+                "requestRateChange": 0.16007905138339917,
+                "p99Change": -0.14875892841994542,
+                "pairCollectorAccepted": 41973,
+                "pairRequests": 8744
+              },
+              {
+                "trial": 3,
+                "cpuMicrosPerRequest": -589.2183253952705,
+                "requestRateChange": 0.12226859808494961,
+                "p99Change": -0.14492680970523364,
+                "pairCollectorAccepted": 40894,
+                "pairRequests": 8644
+              }
+            ],
+            "median": {
+              "cpuMicrosPerRequest": -589.2183253952705,
+              "requestRateChange": 0.12226859808494961,
+              "p99Change": -0.14875892841994542
+            }
+          }
+        }
+      },
+      "measurements": [
+        {
+          "case": "control-otlp",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 1.7894822932853518,
+          "cpuSeconds": 21.879999999999995,
+          "pairCollectorAccepted": 97997,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 15.365,
+            "p95Ms": 19.719,
+            "p99Ms": 22.538,
+            "requests": 12227,
+            "requestsPerSecond": 2037.8333333333333,
+            "seconds": 6,
+            "workload": "check-nested"
+          },
+          "sampled": false,
+          "trial": 1
+        },
+        {
+          "case": "control-reference",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 1.7662779397473278,
+          "cpuSeconds": 21.810000000000002,
+          "pairCollectorAccepted": 97997,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 14.802,
+            "p95Ms": 23.02,
+            "p99Ms": 27.861,
+            "requests": 12348,
+            "requestsPerSecond": 2058,
+            "seconds": 6,
+            "workload": "check-nested"
+          },
+          "sampled": false,
+          "trial": 1
+        },
+        {
+          "case": "control-otlp",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 4.810352521195895,
+          "cpuSeconds": 21.560000000000002,
+          "pairCollectorAccepted": 40405,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 42.672,
+            "p95Ms": 50.524,
+            "p99Ms": 54.063,
+            "requests": 4482,
+            "requestsPerSecond": 747,
+            "seconds": 6,
+            "workload": "lookup"
+          },
+          "sampled": false,
+          "trial": 1
+        },
+        {
+          "case": "control-reference",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 5.369077306733167,
+          "cpuSeconds": 21.53,
+          "pairCollectorAccepted": 40405,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 47.479,
+            "p95Ms": 58.02,
+            "p99Ms": 63.769,
+            "requests": 4010,
+            "requestsPerSecond": 668.3333333333334,
+            "seconds": 6,
+            "workload": "lookup"
+          },
+          "sampled": false,
+          "trial": 1
+        },
+        {
+          "case": "control-reference",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 1.7756933115823814,
+          "cpuSeconds": 21.769999999999996,
+          "pairCollectorAccepted": 96964,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 14.861,
+            "p95Ms": 23.629,
+            "p99Ms": 27.976,
+            "requests": 12260,
+            "requestsPerSecond": 2043.3333333333333,
+            "seconds": 6,
+            "workload": "check-nested"
+          },
+          "sampled": false,
+          "trial": 2
+        },
+        {
+          "case": "control-otlp",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 1.804934591819838,
+          "cpuSeconds": 21.800000000000004,
+          "pairCollectorAccepted": 96964,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 15.516,
+            "p95Ms": 20.064,
+            "p99Ms": 23.52,
+            "requests": 12078,
+            "requestsPerSecond": 2013,
+            "seconds": 6,
+            "workload": "check-nested"
+          },
+          "sampled": false,
+          "trial": 2
+        },
+        {
+          "case": "control-reference",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 5.177865612648222,
+          "cpuSeconds": 20.96,
+          "pairCollectorAccepted": 41973,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 47.425,
+            "p95Ms": 55.262,
+            "p99Ms": 58.941,
+            "requests": 4048,
+            "requestsPerSecond": 674.6666666666666,
+            "seconds": 6,
+            "workload": "lookup"
+          },
+          "sampled": false,
+          "trial": 2
+        },
+        {
+          "case": "control-otlp",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 4.544293015332198,
+          "cpuSeconds": 21.340000000000003,
+          "pairCollectorAccepted": 41973,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 40.918,
+            "p95Ms": 47.485,
+            "p99Ms": 50.173,
+            "requests": 4696,
+            "requestsPerSecond": 782.6666666666666,
+            "seconds": 6,
+            "workload": "lookup"
+          },
+          "sampled": false,
+          "trial": 2
+        },
+        {
+          "case": "control-otlp",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 1.7646107832834856,
+          "cpuSeconds": 21.83,
+          "pairCollectorAccepted": 98635,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 15.02,
+            "p95Ms": 20.096,
+            "p99Ms": 23.735,
+            "requests": 12371,
+            "requestsPerSecond": 2061.8333333333335,
+            "seconds": 6,
+            "workload": "check-nested"
+          },
+          "sampled": false,
+          "trial": 3
+        },
+        {
+          "case": "control-reference",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 1.7440371378261568,
+          "cpuSeconds": 21.790000000000003,
+          "pairCollectorAccepted": 98635,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 14.561,
+            "p95Ms": 23.128,
+            "p99Ms": 26.102,
+            "requests": 12494,
+            "requestsPerSecond": 2082.3333333333335,
+            "seconds": 6,
+            "workload": "check-nested"
+          },
+          "sampled": false,
+          "trial": 3
+        },
+        {
+          "case": "control-otlp",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 4.618245460511923,
+          "cpuSeconds": 21.11,
+          "pairCollectorAccepted": 40894,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 42.099,
+            "p95Ms": 48.661,
+            "p99Ms": 51.171,
+            "requests": 4571,
+            "requestsPerSecond": 761.8333333333334,
+            "seconds": 6,
+            "workload": "lookup"
+          },
+          "sampled": false,
+          "trial": 3
+        },
+        {
+          "case": "control-reference",
+          "comparison": "otlp:reference",
+          "cpuMillisPerRequest": 5.207463785907193,
+          "cpuSeconds": 21.21,
+          "pairCollectorAccepted": 40894,
+          "pairCollectorRefused": 0,
+          "paired": true,
+          "result": {
+            "errors": 0,
+            "firstError": null,
+            "p50Ms": 47.1,
+            "p95Ms": 55.126,
+            "p99Ms": 59.844,
+            "requests": 4073,
+            "requestsPerSecond": 678.8333333333334,
+            "seconds": 6,
+            "workload": "lookup"
+          },
+          "sampled": false,
+          "trial": 3
+        }
+      ],
+      "collectorAcceptedOverExpectedForStoreExportPairs": {
+        "minimum": 0.9953981693594777,
+        "maximum": 1.013520292981488
+      }
+    }
+  }
+}

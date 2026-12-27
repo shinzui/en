@@ -506,8 +506,10 @@ histogram_quantile(0.99,
 ```
 
 Include `tenant` in the grouping to keep separate series when scraping
-several tenants together. Use `en-server explain` or `POST /v1/explain-check`
-to see the matching rules and
+several tenants together. With OpenTelemetry enabled, find check traces by
+`en.object_type` and `en.permission`. Compare the duration and `en.rows` of the
+child database spans to find the relation that dominates the request. Use
+`en-server explain` or `POST /v1/explain-check` to see the matching rules and
 measured evaluation cost for one decision. [Explaining a check](queries-and-writes.md#explaining-a-check)
 
 ## Materialized Authorization Indexes

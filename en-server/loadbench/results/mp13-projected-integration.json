@@ -1,0 +1,38 @@
+{
+  "candidateRevision": "49be1568881266c3b3d68fe578a0836eae3d0cc4",
+  "fixture": "en-server/loadbench/fixtures/bench.en",
+  "openTelemetryEnabled": false,
+  "object": {
+    "objectType": "space",
+    "objectId": "wide"
+  },
+  "permission": "view",
+  "subject": {
+    "objectType": "user",
+    "objectId": "missing"
+  },
+  "decision": {
+    "result": "denied"
+  },
+  "identicalHttpAndCliTrees": true,
+  "schemaHash": "fnv1a64:80bc22f60feb4327",
+  "treeRelationReferences": 168,
+  "validatedTypeRelationPairs": [
+    {
+      "objectType": "group",
+      "relation": "member"
+    },
+    {
+      "objectType": "space",
+      "relation": "view"
+    },
+    {
+      "objectType": "space",
+      "relation": "viewer"
+    }
+  ],
+  "observedMetrics": [
+    "en_engine_duration_seconds_bucket{operation=\"check\",object_type=\"space\",permission=\"view\",le=\"+Inf\"} 1",
+    "en_engine_results_total{operation=\"check\",object_type=\"space\",permission=\"view\",result=\"denied\"} 1"
+  ]
+}

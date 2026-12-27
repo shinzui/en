@@ -1,6 +1,9 @@
 # Bundle Update Log
 
 ## 2026-12-27
+
+* **Update**: FRIC-12 accepted: Keep the comparison build reproducible with the recorded command-line constraint.
+
 * **Addition**: FRIC-12 records detour environment friction with mori://shinzui/en: Offline comparison build changed its dependency selection
 
 ## 2026-12-26

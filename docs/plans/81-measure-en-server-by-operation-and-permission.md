@@ -57,9 +57,9 @@ each store read with its duration and row count. An operator can go from "p99 is
 
 - [x] Milestone 1. Verify HTTP route histograms from Plan 83 on the current server.
 - [x] Milestone 2. Verify per-permission measurements and tenant isolation before tracing.
-- [ ] Milestone 3. Traces contain one child span per real store read, and nothing changes when
+- [x] (2026-12-27) Milestone 3. Traces contain one child span per real store read, and nothing changes when
       telemetry is disabled.
-- [ ] Milestone 4. The server passes with telemetry off and on. Guides and an ADR
+- [x] (2026-12-27) Milestone 4. The server passes with telemetry off and on. Guides and an ADR
       record the metric and span contract.
 
 The two metrics suites, Servant suite and three server suites passed. The
@@ -77,7 +77,7 @@ of `9873777` and `0fc784b` completed three measured single-store rounds with zer
 request errors. Throughput regressed for direct checks (−6.4%), nested checks
 (−10.8%), lookup (−11.8%) and last-key checks (−6.8%). The collector accepted and
 exported 5,817,197 spans by its final-round snapshot with zero refused spans.
-The performance gate remains open.
+That first run left the performance gate open.
 
 The revised interposer captures the recording request's parent context once per
 store run and creates direct child spans without installing them as the current
@@ -111,8 +111,7 @@ candidate. Both metrics suites, the Servant suite and all three server suites pa
 The [store-tracing CPU profile](../../en-server/loadbench/results/mp13-tracing-profile.md)
 completed on 2026-12-26. Protobuf conversion and encoding were the largest
 measured cost for nested checks. Recording spans and batching them made up
-most of the additional lookup CPU time. Store tracing remains rolled back
-pending a candidate that passes the full performance gate.
+most of the additional lookup CPU time. Store tracing stayed rolled back during the following trials.
 
 The [optimization trials](../../en-server/loadbench/results/mp13-tracing-optimization.md)
 confirmed separate lookup costs for span recording and batching. A faster
@@ -125,7 +124,7 @@ The [compact store-span probe](../../en-server/loadbench/results/mp13-compact-st
 batched completed read records and encoded them directly. It preserved the trace
 contract in PostgreSQL tests and brought nested-check throughput within 3% of
 `9873777` in the short paired probe. Lookup stayed 8.4% below that reference,
-so the runtime rollback remains in place.
+so the rollback stayed in place.
 
 The [capture follow-up](../../en-server/loadbench/results/mp13-store-span-capture.md)
 isolated lookup's timing, request-local records, and shared queue. Recording
@@ -145,9 +144,27 @@ correctly parented store spans and the repeat produced none. The two engine
 observations, decisions and cache totals matched expectations. The [nine full comparisons](../../en-server/loadbench/results/mp13-shared-performance.md)
 passed against `09a7d6b`. Against `9873777`, the two-tenant cached check lost
 3.04% with telemetry off and lookup lost 3.86% and 3.31% with telemetry on.
-No governing p99 comparison required a recheck. The runtime stays rolled back.
+No governing p99 comparison required a recheck. The runtime stayed rolled back.
+
+The [reverse read projection](../../en-server/loadbench/results/mp13-projected-performance.md)
+in `49be156` passed both configurations against `9873777`. Against `09a7d6b`,
+two-tenant cached checks missed the threshold with a 3.16% loss. That build
+stayed in the detached worktree.
+
+On 2026-12-27, `62614e6` passed the [combined gate](../../en-server/loadbench/results/mp13-codec-performance.md)
+after processing consistency tokens directly as text. The frozen build passed
+the core, PostgreSQL, metrics, Servant and server suites, seven smoke workloads,
+20 Hurl requests, the live tenant and sampling checks and the
+[explanation and metrics check](../../en-server/loadbench/results/mp13-codec-integration.json).
+The tested runtime was merged unchanged in `f6762c7`.
 
 ## Surprises & Discoveries
+
+- Even a cached decision needs a consistency token and a grant generation
+  read. Parsing decimal fields directly and copying ordinary text in runs
+  preserves the wire representation and avoids per-character allocation.
+- Reverse reads constrain both object type and relation. Those columns can
+  come from the query arguments on every returned row.
 
 - Sharing the labels improved lookup by 2.63% with only request spans.
   The direct comparison including store spans still lost 4.49% on lookup.
@@ -160,6 +177,12 @@ No governing p99 comparison required a recheck. The runtime stays rolled back.
 
 
 ## Decision Log
+
+- On 2026-12-27, keep the shared metrics callback and the default OTLP
+  store publisher in the standalone host. Strict completed records let the
+  publisher queue timestamps, schema labels and row counts without retaining
+  tuples. Use SDK spans when the host cannot infer sampling or attribute
+  limits from the defaults. Keep the same tests for both encodings.
 
 - On 2026-12-26 the owner approved starting tracing after Plan 83's functional
   milestones while its performance comparison runs. Both plans must pass their
@@ -194,6 +217,15 @@ No governing p99 comparison required a recheck. The runtime stays rolled back.
 
 ## Outcomes & Retrospective
 
+The [final comparison](../../en-server/loadbench/results/mp13-codec-performance.md)
+passed both paired modes and sequential schema read for all three configurations
+with zero errors. Against `9873777` with telemetry enabled, single-store and
+two-tenant lookup gained 14.30% and 13.21%, while nested checks lost 0.56%
+and 0.76%. No governing p99 row required a recheck. The report retains the
+other sequential flags. [FRIC-12](../friction-log/12-offline-comparison-build-changed-its-dependency-selection.md)
+was accepted. The offline build reused the original dependency selection
+through a command-line constraint without changing package bounds.
+
 The [live trace evidence](../../en-server/loadbench/results/mp13-tracing-integration.json)
 shows a PostgreSQL probe, relation read and reverse read on a nested request
 after the tenant recovered. The matching repeat hit the tuple cache three
@@ -205,8 +237,7 @@ the span attributes.
 
 ## Context and Orientation
 
-`en-server` is the standalone HTTP service. Plan 83 passed its functional milestones.
-Implement tracing while its performance comparison runs.
+`en-server` is the standalone HTTP service. Plan 83 supplies the shared metrics library.
 
 - `en-metrics/src/En/Metrics.hs` holds the host-created registry, path classifier, HTTP
   middleware, scrape renderer and `instrumentEnv` wrapper. A metric family is a group
@@ -217,6 +248,10 @@ Implement tracing while its performance comparison runs.
   layers the PostgreSQL store, the optional tuple-read cache and the consistency store.
 - `en-server/app/Telemetry.hs` owns the OpenTelemetry lifecycle. `withTelemetry` supplies a tracer provider when
   `EN_TELEMETRY_ENABLED` is true, and `Nothing` otherwise.
+- `en-server/app/Tracing.hs` records reads below the tuple cache. The default
+  OTLP path uses `StorePublisher.hs`, `TraceEncoding.hs` and `TraceTransport.hs`.
+  `en-server/test/TracingSpec.hs` compares the encodings and checks parentage,
+  caching and failure attributes against PostgreSQL.
 - `en-server/app/Observability.hs` writes request logs and sets the `en.tenant` span attribute.
 - `en-server/test/MiddlewareSpec.hs` tests metric output and shows how to capture spans with an
   in-memory processor.
@@ -267,11 +302,14 @@ spans named `en.store.probe`, `en.store.read_relation` and `en.store.read_revers
 `db.system.name`, `en.object_type`, `en.relation` and `en.rows`. Place it between the PostgreSQL
 interpreter and the tuple-read cache in `runAppIO`, so a cache hit produces no span.
 
-Set `en.object_type`, `en.permission` and `en.result` on the server span in a
-server-only wrapper around the instrumented environment. Factor the pure label and
-result selection out of `En.Metrics` for reuse if necessary. Never count an operation
+For the default OTLP path, use `runTupleStorePostgresObserved` at the same
+boundary to capture each completed read with its request parent. End the timer
+before counting rows and force the count before enqueueing the record.
+
+Set `en.object_type`, `en.permission` and `en.result` on the server span in the
+host callback to `En.Metrics.instrumentEnvWith`. Never count an operation
 twice or install OpenTelemetry in the library. In `en-server/app/Main.hs` bring
-stack and slot construction inside `withTelemetry` so a `Maybe Tracer` can reach
+stack and slot construction inside `withTelemetry` so a `Maybe StoreTracing` can reach
 each stack builder, including recovery. With `Nothing`, omit the tracing wrapper
 and interposer entirely. Select the untraced stack at construction and recovery so
 no read checks a flag, consults a tracer, counts rows or constructs attributes for
@@ -428,3 +466,6 @@ integration and its final performance proof here.
 **Revision note (2026-12-26).** Test the disabled path and measure the cost to
 operators who already export traces, using the same binaries for final integration
 when possible.
+
+**Revision note (2026-12-27).** Recorded the accepted host callback, completed
+read export and cumulative benchmark results, including earlier failures.

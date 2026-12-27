@@ -38,6 +38,20 @@ pairs share `unknown` labels. Outcomes use a fixed set of result labels.
 Histograms contain cumulative buckets through `+Inf`, an exact duration sum
 and an observation count. Tenant labels are appended when a source names a tenant.
 
+When OpenTelemetry is enabled, the standalone host annotates the request's
+server span for a check or lookup with `en.object_type`, `en.permission` and
+`en.result`. The `instrumentEnvWith` callback receives the same bounded labels
+and result that the registry just recorded. This keeps classification in
+`en-metrics` and provider ownership in the host.
+
+Reads that reach the PostgreSQL interpreter emit child spans
+for probes, object-relation reads and reverse reads. Each client span names
+PostgreSQL, the schema type and relation, and the number of rows returned by a
+successful read. A failed read has a fixed error status and omits the row
+count and exception event. Operation and store
+attributes omit object and subject identifiers, caveat contexts, tokens, query
+values and exception details.
+
 ## Consequences
 
 A host can share one registry between applications or keep each application in
@@ -45,7 +59,9 @@ its own registry. The wrapper measures the operation that actually ran,
 including a cache hit. Metrics expose schema names and aggregate outcomes.
 The data is in-process and resets with the host.
 
-The isolated [store-tracing comparison](../../en-server/loadbench/results/mp13-tracing-performance.md)
-exceeded the ADR 11 tolerance for existing OpenTelemetry users. Plan 81 retains
-the design and test evidence for future work. The standalone host continues to
-export request spans when OpenTelemetry is enabled.
+The standalone host constructs traced stacks under one provider, including
+stacks created during tenant recovery. Tuple-cache hits skip the store spans.
+Deployments with OpenTelemetry disabled use an untraced stack. The default
+OTLP path evaluates each record and its row count before enqueueing it so the
+queue does not retain database results. This adds a bounded export queue and
+requires testing both the direct encoder and the SDK path.

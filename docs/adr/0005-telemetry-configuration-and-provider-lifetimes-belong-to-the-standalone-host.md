@@ -47,11 +47,17 @@ providers. The WAI middleware is outermost, the Servant middleware immediately i
 and both use the surface represented by the same `servedProxy` passed to `serveWithContext`.
 
 `EN_TELEMETRY_ENABLED` is en's only service-specific telemetry setting. It is validated at
-startup, defaults to `false`, and selects either real providers and middleware or the exact
-disabled value `(Nothing, id)`. Export destinations, service identity, sampling,
-propagation, resources, metrics, and SDK disabling remain standard `OTEL_*` environment
-variables interpreted by the SDK. They live outside en's configuration model and are not
-duplicated or validated by the binary.
+startup and defaults to `false`. The disabled path supplies identity middleware and
+creates no provider or store publisher. Export destinations, service identity, sampling,
+propagation, resources, metrics and SDK disabling use standard `OTEL_*` variables.
+
+The host registers its OTLP trace encoder and HTTP transport with the SDK. It uses
+the SDK exporter configuration and provider resources. With OTLP alone, default
+attribute limits and parent-based always-on sampling, a bounded queue batches
+completed store reads under their sampled request context. The host drains this
+queue before flushing the provider. Other exporter selections, samplers or custom
+attribute limits use SDK spans for store reads. [ADR 15](0015-metric-registries-belong-to-the-host.md)
+defines the attributes.
 
 The Servant instrumentation remains a commit-pinned `source-repository-package` from
 `mori://shinzui/hs-opentelemetry-instrumentation-servant`. The pin is load-bearing until a
@@ -62,8 +68,9 @@ required by en's API.
 
 Operators opt into telemetry explicitly and otherwise get no provider, exporter attempts, or
 trace fields in request logs. With telemetry enabled, the SDK's normal `OTEL_*` namespace is
-the configuration contract; in particular the OTLP endpoint is a base URL because the
-1.0.0.0 exporter appends signal paths itself.
+the configuration contract. The OTLP endpoint is a base URL because the exporters
+append signal paths. Changes to the OTLP implementation require checking the wire
+representation and sampling behavior against the SDK.
 
 The packaged server exports route-named spans and bounded request logs whose trace and span
 identifiers join to the server span. `X-Request-Id` remains a client-facing response header

@@ -613,14 +613,32 @@ OTEL_SEMCONV_STABILITY_OPT_IN=http
 ```
 
 `OTEL_EXPORTER_OTLP_ENDPOINT` must be a **base URL**, without `/v1/traces` or `/v1/metrics`.
-The 1.0.0.0 exporter appends those paths itself; including a signal path makes it append the
-path twice and export to a nonexistent endpoint.
+The exporters append those paths. Including a signal path adds it twice and sends
+data to a nonexistent endpoint.
 
 `EN_TELEMETRY_ENABLED` is parsed and validated by en. Exporter, sampler, propagation,
 resource, metric, and SDK-disable behavior remains standard OpenTelemetry SDK configuration
-through `OTEL_*` variables; en deliberately does not duplicate or validate that namespace.
+through `OTEL_*` variables.
 When no metric OTLP pipeline is wanted, set `OTEL_METRICS_EXPORTER=none` while leaving the
 existing Prometheus `/metrics` endpoint enabled.
+
+On a recorded check, lookup or lookup-subjects request, the server span records
+`en.object_type`, `en.permission` and `en.result` using the same labels as the
+operation metrics. The database reads that serve authorization evaluations
+appear as client spans named `en.store.probe`, `en.store.read_relation` or
+`en.store.read_reverse`. Each reports `db.system.name=postgresql`,
+`en.object_type` and `en.relation`. A successful read reports `en.rows`, the
+number of rows returned by that read. A failed read reports `store read failed`
+with no row count or exception details. A tuple-cache hit skips the database
+read and produces no store span. These attributes omit object IDs, subject IDs,
+tokens and caveat context.
+
+With OTLP alone, default attribute limits and the default parent-based sampler,
+the server batches completed store spans separately from request spans. Both
+use the SDK batch settings. A full store queue drops excess spans and logs a
+warning once. Check the server log for queue or export failures if a sampled
+trace appears incomplete. Shutdown drains pending batches. Custom samplers,
+explicit attribute limits or other exporter selections use SDK store spans.
 
 ### Metrics
 
@@ -686,6 +704,11 @@ let classify request
 Use route labels from a fixed table. Both listeners share the same request
 counts and engine measurements. The host's authorization middleware controls
 who can scrape.
+
+To annotate a host's own span, use `instrumentEnvWith notify registry env`.
+After each observation, `notify` receives the object type, permission and
+result as three text arguments, including the bounded labels on errors. Install
+only one operation wrapper per environment to avoid double counting.
 
 ### Background maintenance
 
