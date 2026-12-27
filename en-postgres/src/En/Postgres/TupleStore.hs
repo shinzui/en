@@ -509,7 +509,8 @@ pruneTransactionsBatchSession horizon batch =
 readStartingWithUserSession :: Revision -> UsersetQuery -> Int64 -> Session TuplePage
 readStartingWithUserSession revision query cursorId = do
   let limitPlusOne = fromIntegral (max 0 (query ^. #queryLimit) + 1)
-  rows <- Session.statement (readParams revision query limitPlusOne cursorId) readStartingWithUserStatement
+      params = readParams revision query limitPlusOne cursorId
+  rows <- Session.statement params (readStartingWithUserStatement (params ^. #objectType) (params ^. #relation))
   pure (pageFromRows cursorId (query ^. #queryLimit) rows)
 
 readObjectRelationSession :: Revision -> ObjectRef -> RelationName -> Int -> Int64 -> Session TuplePage
@@ -944,15 +945,15 @@ probeTuplesSession revision object relation subjects =
 -- row would skip that row forever, losing it from an otherwise complete scan.
 pageFromRows :: Int64 -> Int -> [TupleRow] -> TuplePage
 pageFromRows cursorId limit rows =
-  let (visibleRows, extraRows) = splitAt (max 0 limit) rows
-      pageState =
-        case extraRows of
-          [] -> Exhausted
-          _ : _ ->
-            case visibleRows of
-              [] -> HasMore (StoreCursor (Text.pack (show cursorId)))
-              _ -> HasMore (StoreCursor (last visibleRows ^. #rowId . #rowIdEncoding))
-   in TuplePage {rows = visibleRows, state = pageState}
+  -- Most reads are exhausted. Reuse the decoded list in that case, even
+  -- when an observer counts its rows before the engine consumes them.
+  case drop limit rows of
+    [] -> TuplePage {rows, state = Exhausted}
+    _ | limit <= 0 -> TuplePage [] (HasMore (StoreCursor (Text.pack (show cursorId))))
+    _ ->
+      let visible = take limit rows
+          cursor = StoreCursor (last visible ^. #rowId . #rowIdEncoding)
+       in TuplePage visible (HasMore cursor)
 
 data Anchor = Anchor
   { xid :: !Text,
@@ -1787,11 +1788,14 @@ probeEncoder =
     <> ((\params -> (params ^. #subjectIds)) >$< Encoders.param (Encoders.nonNullable textArrayEncoder))
     <> ((\params -> (params ^. #subjectRelations)) >$< Encoders.param (Encoders.nonNullable textArrayEncoder))
 
-readStartingWithUserStatement :: Statement ReadParams [TupleRow]
-readStartingWithUserStatement =
+-- The equality predicates fix these two values for every returned row.
+-- Reuse them in the decoder instead of sending and decoding both texts
+-- again for each result of a large reverse lookup.
+readStartingWithUserStatement :: Text -> Text -> Statement ReadParams [TupleRow]
+readStartingWithUserStatement objectType relation =
   Statement.preparable
     """
-    SELECT id, object_type, object_id, relation, subject_type, subject_id, subject_relation,
+    SELECT id, object_id, subject_type, subject_id, subject_relation,
            caveat_name, caveat_payload, created_xid::text, deleted_xid::text
     FROM relation_tuple
     WHERE object_type = $2
@@ -1806,7 +1810,7 @@ readStartingWithUserStatement =
     LIMIT $7
     """
     readStartingWithUserEncoder
-    (Decoders.rowList tupleRowDecoder)
+    (Decoders.rowList (tupleRowDecoderWith (pure objectType) (pure relation)))
 
 readStartingWithUserEncoder :: Encoders.Params ReadParams
 readStartingWithUserEncoder =
@@ -1839,12 +1843,18 @@ nullableJsonbArrayEncoder =
   Encoders.foldableArray (Encoders.nullable Encoders.jsonbLazyBytes)
 
 tupleRowDecoder :: Decoders.Row TupleRow
-tupleRowDecoder =
+tupleRowDecoder = tupleRowDecoderWith textColumn textColumn
+  where
+    textColumn = Decoders.column (Decoders.nonNullable Decoders.text)
+
+tupleRowDecoderWith :: Decoders.Row Text -> Decoders.Row Text -> Decoders.Row TupleRow
+{-# INLINE tupleRowDecoderWith #-}
+tupleRowDecoderWith objectType relation =
   rowFromColumns
     <$> Decoders.column (Decoders.nonNullable Decoders.int8)
+    <*> objectType
     <*> Decoders.column (Decoders.nonNullable Decoders.text)
-    <*> Decoders.column (Decoders.nonNullable Decoders.text)
-    <*> Decoders.column (Decoders.nonNullable Decoders.text)
+    <*> relation
     <*> Decoders.column (Decoders.nonNullable Decoders.text)
     <*> Decoders.column (Decoders.nonNullable Decoders.text)
     <*> Decoders.column (Decoders.nullable Decoders.text)

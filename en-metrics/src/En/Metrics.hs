@@ -71,7 +71,9 @@ metricsMiddlewareWith (Metrics ref _) classify inner request respond = do
   inner request \response -> do
     received <- respond response
     end <- getMonotonicTimeNSec
-    let key = (fromMaybe (pathGroup request) (classify request), statusClass (responseStatus response))
+    let !path = fromMaybe (pathGroup request) (classify request)
+        !status = statusClass (responseStatus response)
+        key = (path, status)
         observe = Just . Histogram.observe (end - start) . fromMaybe Histogram.empty
     atomicModifyIORef' ref \stats ->
       (Map.alter observe key stats, ())
@@ -142,15 +144,17 @@ observeOperation notify ref operation graph objectType permission resultLabel ac
   start <- liftIO getMonotonicTimeNSec
   let record result = liftIO do
         end <- getMonotonicTimeNSec
-        atomicModifyIORef' ref \stats ->
+        -- Resolve the schema lookup before installing a new map in the
+        -- shared registry. The next writer may need that map immediately.
+        let !(!typeLabel, !permissionLabel) = operationLabels graph objectType permission
+            key = (operation, typeLabel, permissionLabel)
+        result `seq` atomicModifyIORef' ref \stats ->
           (Map.alter (update (end - start) result) key stats, ())
         notify typeLabel permissionLabel result
   result <- action `onException` record "error"
   record (resultLabel result)
   pure result
   where
-    (typeLabel, permissionLabel) = operationLabels graph objectType permission
-    key = (operation, typeLabel, permissionLabel)
     update nanos result entry =
       let EngineStats durations counts = fromMaybe (EngineStats Histogram.empty Map.empty) entry
        in Just (EngineStats (Histogram.observe nanos durations) (Map.insertWith (+) result 1 counts))
