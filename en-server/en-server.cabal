@@ -42,12 +42,12 @@ executable en-server
     Maintenance
     Middleware
     Observability
-    TraceEncoding
-    TraceTransport
     StorePublisher
     StoreSpan
     Telemetry
     Tenant
+    TraceEncoding
+    TraceTransport
     Tracing
 
   ghc-options:
@@ -228,9 +228,9 @@ test-suite en-server-tenant-tests
 
   main-is: TenantSpec.hs
   other-modules:
-    TraceEncoding
-    StoreSpan
     ServerHarness
+    StoreSpan
+    TraceEncoding
     Tracing
     TracingSpec
 
