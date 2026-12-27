@@ -259,6 +259,10 @@ The [compact store-span prototype](../../en-server/loadbench/results/mp13-compac
 brought nested checks within 3% of the preserved server in the short probe.
 Lookup throughput remained 8.4% below the reference.
 
+The [capture follow-up](../../en-server/loadbench/results/mp13-store-span-capture.md)
+brought the best short lookup comparison to 5.0% below the preserved server
+by evaluating completed records before enqueue.
+
 - [ ] Performance gate. Link the combined candidate and reference revisions, settings,
       JSON results and per-workload findings in Outcomes & Retrospective. Verify both
       telemetry configurations after all routes and instrumentation land.

@@ -58,3 +58,6 @@ spans. In the preserved-reference trials, the Collector accepted 99.0% to
 eight per traced lookup, and one per request on the preserved server. No
 prototype queue drops or export failures were logged.
 [Raw measurements, per-trial ratios, and binary digests](mp13-compact-store-spans.json)
+
+The [capture follow-up](mp13-store-span-capture.md) splits the capture stages
+and measures the effect of evaluating each row count before enqueue.

@@ -122,6 +122,12 @@ contract in PostgreSQL tests and brought nested-check throughput within 3% of
 `9873777` in the short paired probe. Lookup stayed 8.4% below that reference,
 so the runtime rollback remains in place.
 
+The [capture follow-up](../../en-server/loadbench/results/mp13-store-span-capture.md)
+isolated lookup's timing, request-local records, and shared queue. Recording
+inside the PostgreSQL I/O action did not improve throughput. Evaluating the
+row count before enqueue improved the compact lookup path by 3.3%, but lookup
+remained 5.0% below `9873777`.
+
 
 ## Surprises & Discoveries
 
