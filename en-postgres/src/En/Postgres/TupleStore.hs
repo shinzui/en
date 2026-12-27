@@ -509,14 +509,13 @@ pruneTransactionsBatchSession horizon batch =
 readStartingWithUserSession :: Revision -> UsersetQuery -> Int64 -> Session TuplePage
 readStartingWithUserSession revision query cursorId = do
   let limitPlusOne = fromIntegral (max 0 (query ^. #queryLimit) + 1)
-      params = readParams revision query limitPlusOne cursorId
-  rows <- Session.statement params (readStartingWithUserStatement (params ^. #objectType) (params ^. #relation))
+  rows <- Session.statement () (readStartingWithUserStatement revision query limitPlusOne cursorId)
   pure (pageFromRows cursorId (query ^. #queryLimit) rows)
 
 readObjectRelationSession :: Revision -> ObjectRef -> RelationName -> Int -> Int64 -> Session TuplePage
 readObjectRelationSession revision object relation limit cursorId = do
   let limitPlusOne = fromIntegral (max 0 limit + 1)
-  rows <- Session.statement (objectReadParams revision object relation limitPlusOne cursorId) readObjectRelationStatement
+  rows <- Session.statement () (readObjectRelationStatement revision object relation limitPlusOne cursorId)
   pure (pageFromRows cursorId limit rows)
 
 readAllTuplesSession :: Revision -> Int -> Int64 -> Session TuplePage
@@ -935,7 +934,7 @@ probeTuplesSession :: Revision -> ObjectRef -> RelationName -> [Subject] -> Sess
 probeTuplesSession _ _ _ [] =
   pure []
 probeTuplesSession revision object relation subjects =
-  Session.statement (probeParams revision object relation subjects) probeTuplesStatement
+  Session.statement () (probeTuplesStatement revision object relation subjects)
 
 -- | Split the @limit + 1@ fetched rows into a page and the cursor that resumes it.
 --
@@ -1610,58 +1609,13 @@ matchingLiveTupleExistsStatement =
     tupleFilterEncoder
     (Decoders.singleRow (Decoders.column (Decoders.nonNullable Decoders.bool)))
 
-data ReadParams = ReadParams
-  { revision :: !Text,
-    objectType :: !Text,
-    relation :: !Text,
-    subjectTypes :: ![Text],
-    subjectIds :: ![Text],
-    subjectRelations :: ![Text],
-    limit :: !Int64,
-    cursor :: !Int64
-  }
-  deriving stock (Generic)
-
-readParams :: Revision -> UsersetQuery -> Int64 -> Int64 -> ReadParams
-readParams revision query limitPlusOne cursorId =
-  let keys = subjectKeys (query ^. #querySubjects)
-   in ReadParams
-        { revision = (revision ^. #revisionEncoding),
-          objectType = unObjectType (query ^. #queryType),
-          relation = unRelationName (query ^. #queryRelation),
-          subjectTypes = (\(subjectType, _, _) -> subjectType) <$> keys,
-          subjectIds = (\(_, subjectId, _) -> subjectId) <$> keys,
-          subjectRelations = (\(_, _, subjectRelation) -> subjectRelation) <$> keys,
-          limit = limitPlusOne,
-          cursor = cursorId
-        }
-
-data ObjectReadParams = ObjectReadParams
-  { revision :: !Text,
-    objectType :: !Text,
-    objectId :: !Text,
-    relation :: !Text,
-    limit :: !Int64,
-    cursor :: !Int64
-  }
-  deriving stock (Generic)
-
-objectReadParams :: Revision -> ObjectRef -> RelationName -> Int64 -> Int64 -> ObjectReadParams
-objectReadParams revision object relation limitPlusOne cursorId =
-  ObjectReadParams
-    { revision = (revision ^. #revisionEncoding),
-      objectType = unObjectType (object ^. #objectType),
-      objectId = (object ^. #objectId),
-      relation = unRelationName relation,
-      limit = limitPlusOne,
-      cursor = cursorId
-    }
-
-readObjectRelationStatement :: Statement ObjectReadParams [TupleRow]
-readObjectRelationStatement =
+-- The predicate fixes all three object-side fields. Keep them out of each
+-- row on the wire, including for wide relations.
+readObjectRelationStatement :: Revision -> ObjectRef -> RelationName -> Int64 -> Int64 -> Statement () [TupleRow]
+readObjectRelationStatement revision object relation limit cursor =
   Statement.preparable
     """
-    SELECT id, object_type, object_id, relation, subject_type, subject_id, subject_relation,
+    SELECT id, subject_type, subject_id, subject_relation,
            caveat_name, caveat_payload, created_xid::text, deleted_xid::text
     FROM relation_tuple
     WHERE object_type = $2
@@ -1673,17 +1627,14 @@ readObjectRelationStatement =
     ORDER BY id ASC
     LIMIT $5
     """
-    readObjectRelationEncoder
-    (Decoders.rowList tupleRowDecoder)
-
-readObjectRelationEncoder :: Encoders.Params ObjectReadParams
-readObjectRelationEncoder =
-  ((\params -> (params ^. #revision)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #objectType)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #objectId)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #relation)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #limit)) >$< Encoders.param (Encoders.nonNullable Encoders.int8))
-    <> ((\params -> (params ^. #cursor)) >$< Encoders.param (Encoders.nonNullable Encoders.int8))
+    ( constTextParam (revision ^. #revisionEncoding)
+        <> constTextParam (unObjectType (object ^. #objectType))
+        <> constTextParam (object ^. #objectId)
+        <> constTextParam (unRelationName relation)
+        <> constInt8Param limit
+        <> constInt8Param cursor
+    )
+    (Decoders.rowList (objectRowDecoder object relation))
 
 data AllReadParams = AllReadParams
   { revision :: !Text,
@@ -1728,100 +1679,87 @@ readAllTuplesStatement =
     )
     (Decoders.rowList tupleRowDecoder)
 
-data ProbeParams = ProbeParams
-  { revision :: !Text,
-    objectType :: !Text,
-    objectId :: !Text,
-    relation :: !Text,
-    subjectTypes :: ![Text],
-    subjectIds :: ![Text],
-    subjectRelations :: ![Text]
-  }
-  deriving stock (Generic)
-
-probeParams :: Revision -> ObjectRef -> RelationName -> [Subject] -> ProbeParams
-probeParams revision object relation subjects =
-  let keys = subjectKeys subjects
-   in ProbeParams
-        { revision = (revision ^. #revisionEncoding),
-          objectType = unObjectType (object ^. #objectType),
-          objectId = (object ^. #objectId),
-          relation = unRelationName relation,
-          subjectTypes = (\(subjectType, _, _) -> subjectType) <$> keys,
-          subjectIds = (\(_, subjectId, _) -> subjectId) <$> keys,
-          subjectRelations = (\(_, _, subjectRelation) -> subjectRelation) <$> keys
-        }
-
--- | The probe carries no @LIMIT@: its result is bounded by the candidate-set
--- size times the number of distinct caveat names a grant can carry, which is
--- small by construction. Served by @relation_tuple_object_hist_idx@ (equality on
--- object_type, object_id, relation) or @relation_tuple_subject_hist_idx@; the
--- partial live index cannot serve it, because visibility is read
--- through @pg_visible_in_snapshot@ rather than @deleted_xid IS NULL@.
-probeTuplesStatement :: Statement ProbeParams [TupleRow]
-probeTuplesStatement =
-  Statement.preparable
-    """
-    SELECT id, object_type, object_id, relation, subject_type, subject_id, subject_relation,
-           caveat_name, caveat_payload, created_xid::text, deleted_xid::text
-    FROM relation_tuple
-    WHERE object_type = $2
-      AND hashtext(object_id) = hashtext($3) AND object_id = $3
-      AND relation = $4
-      AND (subject_type, hashtext(subject_id), subject_id, coalesce(subject_relation, '')) IN (
-        SELECT t, hashtext(i), i, r FROM unnest($5::text[], $6::text[], $7::text[]) AS keys(t, i, r)
+-- | Both directions bind the subject filter at $2 through $4. The engine
+-- usually asks for a concrete subject and its type wildcard together. Avoid
+-- building three arrays and a join for that pair. Check the full IDs as well
+-- as the indexed hashes, and keep subject sets out of the direct match.
+subjectPredicate :: [Subject] -> (Text, Encoders.Params ())
+subjectPredicate [SubjectId object, SubjectWildcard wildcard]
+  | object ^. #objectType == wildcard =
+      ( """
+        subject_type = $2
+        AND hashtext(subject_id) IN (hashtext($3), hashtext($4))
+        AND subject_id IN ($3, $4)
+        AND coalesce(subject_relation, '') = ''
+        """,
+        constTextParam (unObjectType wildcard) <> constTextParam (object ^. #objectId) <> constTextParam "*"
       )
-      AND pg_visible_in_snapshot(created_xid, $1::pg_snapshot)
-      AND (deleted_xid IS NULL OR NOT pg_visible_in_snapshot(deleted_xid, $1::pg_snapshot))
-    ORDER BY id ASC
-    """
-    probeEncoder
-    (Decoders.rowList tupleRowDecoder)
-
-probeEncoder :: Encoders.Params ProbeParams
-probeEncoder =
-  ((\params -> (params ^. #revision)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #objectType)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #objectId)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #relation)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #subjectTypes)) >$< Encoders.param (Encoders.nonNullable textArrayEncoder))
-    <> ((\params -> (params ^. #subjectIds)) >$< Encoders.param (Encoders.nonNullable textArrayEncoder))
-    <> ((\params -> (params ^. #subjectRelations)) >$< Encoders.param (Encoders.nonNullable textArrayEncoder))
-
--- The equality predicates fix these two values for every returned row.
--- Reuse them in the decoder instead of sending and decoding both texts
--- again for each result of a large reverse lookup.
-readStartingWithUserStatement :: Text -> Text -> Statement ReadParams [TupleRow]
-readStartingWithUserStatement objectType relation =
-  Statement.preparable
-    """
-    SELECT id, object_id, subject_type, subject_id, subject_relation,
-           caveat_name, caveat_payload, created_xid::text, deleted_xid::text
-    FROM relation_tuple
-    WHERE object_type = $2
-      AND relation = $3
-      AND id > $8
-      AND pg_visible_in_snapshot(created_xid, $1::pg_snapshot)
-      AND (deleted_xid IS NULL OR NOT pg_visible_in_snapshot(deleted_xid, $1::pg_snapshot))
-      AND (subject_type, hashtext(subject_id), subject_id, coalesce(subject_relation, '')) IN (
-        SELECT t, hashtext(i), i, r FROM unnest($4::text[], $5::text[], $6::text[]) AS keys(t, i, r)
+subjectPredicate subjects =
+  let (types, ids, relations) = unzip3 (subjectKeys subjects)
+      array values = const values >$< Encoders.param (Encoders.nonNullable textArrayEncoder)
+   in ( """
+        (subject_type, hashtext(subject_id), subject_id, coalesce(subject_relation, '')) IN (
+          SELECT t, hashtext(i), i, r FROM unnest($2::text[], $3::text[], $4::text[]) AS keys(t, i, r)
+        )
+        """,
+        array types <> array ids <> array relations
       )
-    ORDER BY id ASC
-    LIMIT $7
-    """
-    readStartingWithUserEncoder
-    (Decoders.rowList (tupleRowDecoderWith (pure objectType) (pure relation)))
 
-readStartingWithUserEncoder :: Encoders.Params ReadParams
-readStartingWithUserEncoder =
-  ((\params -> (params ^. #revision)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #objectType)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #relation)) >$< Encoders.param (Encoders.nonNullable Encoders.text))
-    <> ((\params -> (params ^. #subjectTypes)) >$< Encoders.param (Encoders.nonNullable textArrayEncoder))
-    <> ((\params -> (params ^. #subjectIds)) >$< Encoders.param (Encoders.nonNullable textArrayEncoder))
-    <> ((\params -> (params ^. #subjectRelations)) >$< Encoders.param (Encoders.nonNullable textArrayEncoder))
-    <> ((\params -> (params ^. #limit)) >$< Encoders.param (Encoders.nonNullable Encoders.int8))
-    <> ((\params -> (params ^. #cursor)) >$< Encoders.param (Encoders.nonNullable Encoders.int8))
+-- | A probe must return every matching caveat. There is no page limit.
+probeTuplesStatement :: Revision -> ObjectRef -> RelationName -> [Subject] -> Statement () [TupleRow]
+probeTuplesStatement revision object relation subjects =
+  Statement.preparable sql encoder (Decoders.rowList (objectRowDecoder object relation))
+  where
+    (predicate, subjectParams) = subjectPredicate subjects
+    sql =
+      """
+      SELECT id, subject_type, subject_id, subject_relation,
+             caveat_name, caveat_payload, created_xid::text, deleted_xid::text
+      FROM relation_tuple
+      WHERE object_type = $5
+        AND hashtext(object_id) = hashtext($6) AND object_id = $6
+        AND relation = $7
+        AND pg_visible_in_snapshot(created_xid, $1::pg_snapshot)
+        AND (deleted_xid IS NULL OR NOT pg_visible_in_snapshot(deleted_xid, $1::pg_snapshot))
+      """
+        <> " AND "
+        <> predicate
+        <> " ORDER BY id ASC"
+    encoder =
+      constTextParam (revision ^. #revisionEncoding)
+        <> subjectParams
+        <> constTextParam (unObjectType (object ^. #objectType))
+        <> constTextParam (object ^. #objectId)
+        <> constTextParam (unRelationName relation)
+
+readStartingWithUserStatement :: Revision -> UsersetQuery -> Int64 -> Int64 -> Statement () [TupleRow]
+readStartingWithUserStatement revision query limit cursor =
+  Statement.preparable sql encoder (Decoders.rowList (tupleRowDecoderWith (pure objectType) textColumn (pure relation)))
+  where
+    (predicate, subjectParams) = subjectPredicate (query ^. #querySubjects)
+    objectType = unObjectType (query ^. #queryType)
+    relation = unRelationName (query ^. #queryRelation)
+    sql =
+      """
+      SELECT id, object_id, subject_type, subject_id, subject_relation,
+             caveat_name, caveat_payload, created_xid::text, deleted_xid::text
+      FROM relation_tuple
+      WHERE object_type = $5
+        AND relation = $6
+        AND id > $8
+        AND pg_visible_in_snapshot(created_xid, $1::pg_snapshot)
+        AND (deleted_xid IS NULL OR NOT pg_visible_in_snapshot(deleted_xid, $1::pg_snapshot))
+      """
+        <> " AND "
+        <> predicate
+        <> " ORDER BY id ASC LIMIT $7"
+    encoder =
+      constTextParam (revision ^. #revisionEncoding)
+        <> subjectParams
+        <> constTextParam objectType
+        <> constTextParam relation
+        <> constInt8Param limit
+        <> constInt8Param cursor
 
 textArrayEncoder :: Encoders.Value [Text]
 textArrayEncoder =
@@ -1843,17 +1781,22 @@ nullableJsonbArrayEncoder =
   Encoders.foldableArray (Encoders.nullable Encoders.jsonbLazyBytes)
 
 tupleRowDecoder :: Decoders.Row TupleRow
-tupleRowDecoder = tupleRowDecoderWith textColumn textColumn
-  where
-    textColumn = Decoders.column (Decoders.nonNullable Decoders.text)
+tupleRowDecoder = tupleRowDecoderWith textColumn textColumn textColumn
 
-tupleRowDecoderWith :: Decoders.Row Text -> Decoders.Row Text -> Decoders.Row TupleRow
+textColumn :: Decoders.Row Text
+textColumn = Decoders.column (Decoders.nonNullable Decoders.text)
+
+objectRowDecoder :: ObjectRef -> RelationName -> Decoders.Row TupleRow
+objectRowDecoder object relation =
+  tupleRowDecoderWith (pure (unObjectType (object ^. #objectType))) (pure (object ^. #objectId)) (pure (unRelationName relation))
+
+tupleRowDecoderWith :: Decoders.Row Text -> Decoders.Row Text -> Decoders.Row Text -> Decoders.Row TupleRow
 {-# INLINE tupleRowDecoderWith #-}
-tupleRowDecoderWith objectType relation =
+tupleRowDecoderWith objectType objectId relation =
   rowFromColumns
     <$> Decoders.column (Decoders.nonNullable Decoders.int8)
     <*> objectType
-    <*> Decoders.column (Decoders.nonNullable Decoders.text)
+    <*> objectId
     <*> relation
     <*> Decoders.column (Decoders.nonNullable Decoders.text)
     <*> Decoders.column (Decoders.nonNullable Decoders.text)

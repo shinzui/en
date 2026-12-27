@@ -450,11 +450,15 @@ runProbeScenario connection = do
         ]
       memberTuple = grant member Nothing
       caveatedTuple = grant caveatedSubject (Just probeCaveat)
-      publicSpace = ObjectRef (ObjectType "space") "probe-public"
+      publicSpace = ObjectRef (ObjectType "probe_space") "probe-public"
       wildcardTuple = Tuple {object = publicSpace, relation = viewer, subject = SubjectWildcard (ObjectType "user"), caveat = Nothing}
       concreteTuple = Tuple {object = publicSpace, relation = viewer, subject = member, caveat = Nothing}
 
-  seedToken <- runPgOrFail connection config (TupleStore.writeTuples (memberTuple : caveatedTuple : wildcardTuple : concreteTuple : fillerTuples))
+      sameIdSet = SubjectSet (userRef "probe-member") (RelationName "member")
+      sameIdOtherType = SubjectId (ObjectRef (ObjectType "group") "probe-member")
+      extra = [Tuple publicSpace viewer s Nothing | s <- [sameIdSet, sameIdOtherType, absent]]
+
+  seedToken <- runPgOrFail connection config (TupleStore.writeTuples (memberTuple : caveatedTuple : wildcardTuple : concreteTuple : extra <> fillerTuples))
   TokenMetadata {revision = seedRevision} <- either (fail . show) pure (tokenMetadataFromPayload seedToken)
 
   presentRows <- runPgOrFail connection config (TupleStore.probeTuples seedRevision wideFolder viewer [member])
@@ -472,31 +476,72 @@ runProbeScenario connection = do
   wildcardRows <- runPgOrFail connection config (TupleStore.probeTuples seedRevision publicSpace viewer [member, SubjectWildcard (ObjectType "user")])
   assertEqual "probe matches a subject and its type wildcard in one call" (sort [concreteTuple, wildcardTuple]) (sort ((view (#tuple)) <$> wildcardRows))
 
+  let wildcard = SubjectWildcard (ObjectType "user")
+      candidates = [member, wildcard]
+      probe subjects = runPgOrFail connection config (TupleStore.probeTuples seedRevision publicSpace viewer subjects)
+      reverseRead subjects limit cursor =
+        runPgOrFail connection config $
+          TupleStore.readStartingWithUser seedRevision (UsersetQuery (publicSpace ^. #objectType) viewer subjects limit cursor)
+  -- Reversing the candidates selects the general array predicate. Compare all
+  -- row fields, including the original revisions, and the cursor, in both paths.
+  probe (reverse candidates) >>= assertEqual "direct probe matches general query" wildcardRows
+  mixed <- probe [member, SubjectWildcard (ObjectType "group")]
+  assertEqual "a different type's wildcard does not match" [concreteTuple] (view #tuple <$> mixed)
+  runPgOrFail connection config (TupleStore.probeTuples seedRevision wideFolder viewer [caveatedSubject, wildcard])
+    >>= assertEqual "direct predicate preserves caveats" caveatedRows
+  TuplePage {rows = directRows, state = directState} <- reverseRead candidates 1 Nothing
+  first <- reverseRead (reverse candidates) 1 Nothing
+  assertEqual "reverse page and cursor agree" first (TuplePage directRows directState)
+  resume <- case directState of
+    HasMore next -> pure next
+    _ -> fail "expected two matching grants"
+  rest <- reverseRead candidates 1 (Just resume)
+  reverseRead (reverse candidates) 1 (Just resume) >>= assertEqual "reverse resume agrees" rest
+  assertEqual "reverse read excludes sets and unrelated types and IDs" wildcardRows (directRows <> rest ^. #rows)
+  assertEqual "exactly two matching grants" Exhausted (rest ^. #state)
+  allGrants <- runPgOrFail connection config (TupleStore.readObjectRelation seedRevision publicSpace viewer 10 Nothing)
+  assertEqual "object read reconstructs the requested object and relation" (sort (concreteTuple : wildcardTuple : extra)) (sort (view #tuple <$> (allGrants ^. #rows)))
+
   deleteToken <- runPgOrFail connection config (TupleStore.deleteTuples [memberTuple])
   TokenMetadata {revision = deleteRevision} <- either (fail . show) pure (tokenMetadataFromPayload deleteToken)
   rowsBeforeDelete <- runPgOrFail connection config (TupleStore.probeTuples seedRevision wideFolder viewer [member])
   rowsAfterDelete <- runPgOrFail connection config (TupleStore.probeTuples deleteRevision wideFolder viewer [member])
   assertEqual "probe at the pre-delete revision still sees the grant" [memberTuple] ((view (#tuple)) <$> rowsBeforeDelete)
   assertEqual "probe at the post-delete revision hides the grant" [] ((view (#tuple)) <$> rowsAfterDelete)
+  runPgOrFail connection config (TupleStore.probeTuples seedRevision wideFolder viewer candidates)
+    >>= assertEqual "direct predicate sees a historical grant" rowsBeforeDelete
+  runPgOrFail connection config (TupleStore.probeTuples deleteRevision wideFolder viewer candidates)
+    >>= assertEqual "direct predicate respects a deletion" rowsAfterDelete
 
   runSessionOrFail connection (Session.script "ANALYZE relation_tuple")
-  planLines <- runSessionOrFail connection (Session.statement () explainProbeStatement)
-  let plan = Text.unlines planLines
-  assertBool ("probe is served by an index, not a sequential scan; plan was:\n" <> Text.unpack plan) (Text.isInfixOf "Index Scan" plan || Text.isInfixOf "Bitmap Index Scan" plan)
+  let checkIndex predicate = do
+        planLines <- runSessionOrFail connection (Session.statement () (explainProbeStatement predicate))
+        let plan = Text.unlines planLines
+        assertBool ("probe is served by an index, not a sequential scan; plan was:\n" <> Text.unpack plan) (Text.isInfixOf "Index Scan" plan || Text.isInfixOf "Bitmap Index Scan" plan)
+  checkIndex
+    """
+    (subject_type, hashtext(subject_id), subject_id, coalesce(subject_relation, '')) IN
+      (SELECT t, hashtext(i), i, r FROM unnest(ARRAY['user'], ARRAY['probe-member'], ARRAY['']) AS keys(t,i,r))
+    """
+  checkIndex
+    """
+    subject_type = 'user' AND coalesce(subject_relation, '') = ''
+      AND hashtext(subject_id) IN (hashtext('probe-member'), hashtext('*'))
+      AND subject_id IN ('probe-member', '*')
+    """
 
--- | Ask the planner how it would answer a probe. Mirrors 'probeTuplesStatement'
--- with literal parameters, since @EXPLAIN@ of a prepared statement would report a
--- generic plan rather than the one the probe's actual bindings produce.
-explainProbeStatement :: Statement () [Text]
-explainProbeStatement =
+-- | Mirror both probe shapes with literal bindings for the planner.
+explainProbeStatement :: Text -> Statement () [Text]
+explainProbeStatement predicate =
   Statement.preparable
-    """
-    EXPLAIN (COSTS OFF)
-    SELECT id FROM relation_tuple
-    WHERE object_type = 'folder' AND hashtext(object_id) = hashtext('probe-wide') AND object_id = 'probe-wide' AND relation = 'viewer'
-      AND (subject_type, hashtext(subject_id), subject_id, coalesce(subject_relation, '')) IN
-          (SELECT t, hashtext(i), i, r FROM unnest(ARRAY['user'], ARRAY['probe-member'], ARRAY['']) AS keys(t,i,r))
-    """
+    ( """
+      EXPLAIN (COSTS OFF)
+      SELECT id FROM relation_tuple
+      WHERE object_type = 'folder' AND hashtext(object_id) = hashtext('probe-wide') AND object_id = 'probe-wide' AND relation = 'viewer'
+      """
+        <> " AND "
+        <> predicate
+    )
     Encoders.noParams
     (Decoders.rowList (Decoders.column (Decoders.nonNullable Decoders.text)))
 
