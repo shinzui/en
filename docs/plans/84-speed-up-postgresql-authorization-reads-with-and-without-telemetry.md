@@ -43,6 +43,10 @@ should get the same answers, page cursors and traces at lower cost.
 
 ## Surprises & Discoveries
 
+The first short comparison improved direct checks by 4.25% with telemetry
+off and 3.16% with it on. Lookup gained 1.39% and 2.46%. Its largest group
+read returned repeated subject fields, prompting a second projection trial.
+
 
 ## Decision Log
 
@@ -73,7 +77,10 @@ sets the comparison design and tolerances below.
 ## Plan of Work
 
 Use scalar SQL parameters when the candidates are a concrete ID and its
-same-type wildcard. Keep array matching for other shapes. Preserve full ID
+same-type wildcard. For a single subject set such as group A's members, use exact scalar
+parameters. Keep array matching for other shapes. When every set has the
+same nonempty relation and type, read just the changing subject IDs. When
+there is one such set, the predicate already fixes the entire subject. Preserve full ID
 comparisons alongside indexed hashes, snapshot visibility, ordering, caveats
 and cursor boundaries. Reuse columns fixed by equality in the row decoder.
 In `en-postgres/integration-test/Main.hs`, compare complete rows against the
@@ -88,7 +95,7 @@ Use the original cached dependency selection for comparability.
 
 ```bash
 cabal build --offline --constraint=network==3.2.17.0 en-server:exe:en-server en-server:exe:en-server-loadbench
-cabal test --offline --constraint=network==3.2.17.0 en-postgres-revision-tests en-postgres-integration-tests en-core-conformance en-server-tenant-tests
+TASTY_NUM_THREADS=1 cabal test --offline --constraint=network==3.2.17.0 en-postgres-revision-tests en-postgres-integration-tests en-core-conformance en-server-tenant-tests
 nix fmt -- --fail-on-change
 ```
 

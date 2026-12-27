@@ -456,7 +456,9 @@ runProbeScenario connection = do
 
       sameIdSet = SubjectSet (userRef "probe-member") (RelationName "member")
       sameIdOtherType = SubjectId (ObjectRef (ObjectType "group") "probe-member")
-      extra = [Tuple publicSpace viewer s Nothing | s <- [sameIdSet, sameIdOtherType, absent]]
+      secondSet = SubjectSet (userRef "probe-second") (RelationName "member")
+      differentSet = SubjectSet (userRef "probe-second") (RelationName "owner")
+      extra = [Tuple publicSpace viewer s Nothing | s <- [sameIdSet, secondSet, differentSet, sameIdOtherType, absent]]
 
   seedToken <- runPgOrFail connection config (TupleStore.writeTuples (memberTuple : caveatedTuple : wildcardTuple : concreteTuple : extra <> fillerTuples))
   TokenMetadata {revision = seedRevision} <- either (fail . show) pure (tokenMetadataFromPayload seedToken)
@@ -501,6 +503,16 @@ runProbeScenario connection = do
   assertEqual "exactly two matching grants" Exhausted (rest ^. #state)
   allGrants <- runPgOrFail connection config (TupleStore.readObjectRelation seedRevision publicSpace viewer 10 Nothing)
   assertEqual "object read reconstructs the requested object and relation" (sort (concreteTuple : wildcardTuple : extra)) (sort (view #tuple <$> (allGrants ^. #rows)))
+
+  -- Compare each projected row with the complete row from the object scan.
+  let checkSets subjects = do
+        page <- reverseRead subjects 10 Nothing
+        let expected = filter (\row -> row ^. #tuple . #subject `elem` subjects) (allGrants ^. #rows)
+        assertEqual "reverse subjects preserve identity, order and revisions" (TuplePage expected Exhausted) page
+  checkSets [sameIdSet]
+  checkSets [sameIdSet, secondSet, sameIdSet]
+  checkSets [sameIdSet, differentSet]
+  checkSets [sameIdSet, member, wildcard]
 
   deleteToken <- runPgOrFail connection config (TupleStore.deleteTuples [memberTuple])
   TokenMetadata {revision = deleteRevision} <- either (fail . show) pure (tokenMetadataFromPayload deleteToken)

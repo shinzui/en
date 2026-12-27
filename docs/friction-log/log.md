@@ -2,6 +2,9 @@
 
 ## 2026-12-27
 
+* **Addition**: FRIC-13 records detour environment friction with mori://shinzui/en: Concurrent tenant tests can exhaust PostgreSQL shared memory IDs
+
+
 * **Update**: FRIC-12 accepted: Keep the comparison build reproducible with the recorded command-line constraint.
 
 * **Addition**: FRIC-12 records detour environment friction with mori://shinzui/en: Offline comparison build changed its dependency selection

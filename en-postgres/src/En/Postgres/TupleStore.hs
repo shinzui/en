@@ -1694,6 +1694,14 @@ subjectPredicate [SubjectId object, SubjectWildcard wildcard]
         """,
         constTextParam (unObjectType wildcard) <> constTextParam (object ^. #objectId) <> constTextParam "*"
       )
+subjectPredicate [SubjectSet object relation] =
+  ( """
+    subject_type = $2
+    AND hashtext(subject_id) = hashtext($3) AND subject_id = $3
+    AND coalesce(subject_relation, '') = $4
+    """,
+    constTextParam (unObjectType (object ^. #objectType)) <> constTextParam (object ^. #objectId) <> constTextParam (unRelationName relation)
+  )
 subjectPredicate subjects =
   let (types, ids, relations) = unzip3 (subjectKeys subjects)
       array values = const values >$< Encoders.param (Encoders.nonNullable textArrayEncoder)
@@ -1732,24 +1740,46 @@ probeTuplesStatement revision object relation subjects =
         <> constTextParam (object ^. #objectId)
         <> constTextParam (unRelationName relation)
 
+-- A reverse lookup through a relation often returns many grants to the
+-- same group or to several groups of the same type. Keep the SELECT list
+-- and its decoder together. An empty relation can also match SQL NULL
+-- through coalesce, so let the full decoder distinguish that case.
+reverseSubjectColumns :: [Subject] -> (Text, Decoders.Row Subject)
+reverseSubjectColumns (first@(SubjectSet object relation) : rest)
+  | not (Text.null (unRelationName relation)),
+    null rest =
+      ("", pure first)
+  | not (Text.null (unRelationName relation)),
+    all sameRelation rest =
+      ("subject_id, ", (\identifier -> SubjectSet (ObjectRef typ identifier) relation) <$> textColumn)
+  where
+    typ = object ^. #objectType
+    sameRelation (SubjectSet other name) = name == relation && other ^. #objectType == typ
+    sameRelation _ = False
+reverseSubjectColumns _ = ("subject_type, subject_id, subject_relation, ", subjectRowDecoder)
+
 readStartingWithUserStatement :: Revision -> UsersetQuery -> Int64 -> Int64 -> Statement () [TupleRow]
 readStartingWithUserStatement revision query limit cursor =
-  Statement.preparable sql encoder (Decoders.rowList (tupleRowDecoderWith (pure objectType) textColumn (pure relation)))
+  Statement.preparable sql encoder (Decoders.rowList decoder)
   where
-    (predicate, subjectParams) = subjectPredicate (query ^. #querySubjects)
+    subjects = query ^. #querySubjects
+    (predicate, subjectParams) = subjectPredicate subjects
+    (columns, decodeSubject) = reverseSubjectColumns subjects
+    decoder = tupleRowDecoderWith (ObjectRef (query ^. #queryType) <$> textColumn) (pure (query ^. #queryRelation)) decodeSubject
     objectType = unObjectType (query ^. #queryType)
     relation = unRelationName (query ^. #queryRelation)
     sql =
-      """
-      SELECT id, object_id, subject_type, subject_id, subject_relation,
-             caveat_name, caveat_payload, created_xid::text, deleted_xid::text
-      FROM relation_tuple
-      WHERE object_type = $5
-        AND relation = $6
-        AND id > $8
-        AND pg_visible_in_snapshot(created_xid, $1::pg_snapshot)
-        AND (deleted_xid IS NULL OR NOT pg_visible_in_snapshot(deleted_xid, $1::pg_snapshot))
-      """
+      "SELECT id, object_id, "
+        <> columns
+        <> """
+           caveat_name, caveat_payload, created_xid::text, deleted_xid::text
+           FROM relation_tuple
+           WHERE object_type = $5
+             AND relation = $6
+             AND id > $8
+             AND pg_visible_in_snapshot(created_xid, $1::pg_snapshot)
+             AND (deleted_xid IS NULL OR NOT pg_visible_in_snapshot(deleted_xid, $1::pg_snapshot))
+           """
         <> " AND "
         <> predicate
         <> " ORDER BY id ASC LIMIT $7"
@@ -1781,29 +1811,33 @@ nullableJsonbArrayEncoder =
   Encoders.foldableArray (Encoders.nullable Encoders.jsonbLazyBytes)
 
 tupleRowDecoder :: Decoders.Row TupleRow
-tupleRowDecoder = tupleRowDecoderWith textColumn textColumn textColumn
+tupleRowDecoder = tupleRowDecoderWith (ObjectRef <$> (ObjectType <$> textColumn) <*> textColumn) (RelationName <$> textColumn) subjectRowDecoder
 
 textColumn :: Decoders.Row Text
 textColumn = Decoders.column (Decoders.nonNullable Decoders.text)
 
-objectRowDecoder :: ObjectRef -> RelationName -> Decoders.Row TupleRow
-objectRowDecoder object relation =
-  tupleRowDecoderWith (pure (unObjectType (object ^. #objectType))) (pure (object ^. #objectId)) (pure (unRelationName relation))
+subjectRowDecoder :: Decoders.Row Subject
+subjectRowDecoder =
+  fromColumns <$> textColumn <*> textColumn <*> Decoders.column (Decoders.nullable Decoders.text)
+  where
+    fromColumns typ "*" Nothing = SubjectWildcard (ObjectType typ)
+    fromColumns typ identifier Nothing = SubjectId (ObjectRef (ObjectType typ) identifier)
+    fromColumns typ identifier (Just relation) = SubjectSet (ObjectRef (ObjectType typ) identifier) (RelationName relation)
 
-tupleRowDecoderWith :: Decoders.Row Text -> Decoders.Row Text -> Decoders.Row Text -> Decoders.Row TupleRow
+objectRowDecoder :: ObjectRef -> RelationName -> Decoders.Row TupleRow
+objectRowDecoder object relation = tupleRowDecoderWith (pure object) (pure relation) subjectRowDecoder
+
+tupleRowDecoderWith :: Decoders.Row ObjectRef -> Decoders.Row RelationName -> Decoders.Row Subject -> Decoders.Row TupleRow
 {-# INLINE tupleRowDecoderWith #-}
-tupleRowDecoderWith objectType objectId relation =
+tupleRowDecoderWith object relation subject =
   rowFromColumns
     <$> Decoders.column (Decoders.nonNullable Decoders.int8)
-    <*> objectType
-    <*> objectId
+    <*> object
     <*> relation
-    <*> Decoders.column (Decoders.nonNullable Decoders.text)
-    <*> Decoders.column (Decoders.nonNullable Decoders.text)
-    <*> Decoders.column (Decoders.nullable Decoders.text)
+    <*> subject
     <*> Decoders.column (Decoders.nullable Decoders.text)
     <*> Decoders.column (Decoders.nullable caveatPayloadDecoder)
-    <*> Decoders.column (Decoders.nonNullable Decoders.text)
+    <*> textColumn
     <*> Decoders.column (Decoders.nullable Decoders.text)
 
 -- | Decode @caveat_payload@ all the way to its typed form, failing the statement
@@ -1830,37 +1864,22 @@ caveatPayloadDecoder =
 
 rowFromColumns ::
   Int64 ->
-  Text ->
-  Text ->
-  Text ->
-  Text ->
-  Text ->
-  Maybe Text ->
+  ObjectRef ->
+  RelationName ->
+  Subject ->
   Maybe Text ->
   Maybe (Map.Map Text CaveatValue) ->
   Text ->
   Maybe Text ->
   TupleRow
-rowFromColumns idValue objectType objectId relation subjectType subjectId subjectRelation caveatName caveatPayload createdXid deletedXid =
+rowFromColumns idValue object relation subject caveatName caveatPayload createdXid deletedXid =
   TupleRow
     { pageKey = idValue,
       rowId = TupleRowId (Text.pack (show idValue)),
-      tuple =
-        Tuple
-          { object = ObjectRef {objectType = ObjectType objectType, objectId = objectId},
-            relation = RelationName relation,
-            subject =
-              case (subjectRelation, subjectId) of
-                (Nothing, "*") -> SubjectWildcard (ObjectType subjectType)
-                (Nothing, _) -> SubjectId subjectObject
-                (Just relationName, _) -> SubjectSet subjectObject (RelationName relationName),
-            caveat = decodeTupleCaveat caveatName caveatPayload
-          },
+      tuple = Tuple {object, relation, subject, caveat = decodeTupleCaveat caveatName caveatPayload},
       createdAt = Revision createdXid,
       deletedAt = Revision <$> deletedXid
     }
-  where
-    subjectObject = ObjectRef {objectType = ObjectType subjectType, objectId = subjectId}
 
 -- | Pair a caveat name with its payload.
 --
