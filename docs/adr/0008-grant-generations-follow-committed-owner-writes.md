@@ -4,6 +4,7 @@ status: accepted
 date: 2026-09-08
 authors: [shinzui]
 related:
+  - docs/plans/85-reduce-the-fixed-cost-of-authorization-requests.md
   - docs/plans/69-expose-stable-grant-generations-at-authorization-snapshots.md
   - mori://shinzui/koyomi/plans/5-expose-authorized-calendar-http-apis-and-typed-clients
 ---
@@ -107,6 +108,15 @@ retention defense. Run both actions under one engine invocation and one captured
 active schema. Token faults discovered only in metadata become retryable 503;
 initial client-token faults retain 400. Embedded hosts still explicitly omit the
 optional generation field.
+
+The standalone host can share the two sessions across concurrent checks
+in the same tenant stack with identical minted tokens, including the schema
+hash and expiry. All participating checks must have requested metadata
+before the shared read starts. A check arriving later waits for the next
+read, which can add a round of waiting behind a slow database. Never retain
+a completed result for reuse. Propagate validation errors to all participants.
+If the designated reader is interrupted, each waiter runs its own full read.
+This leaves revision resolution and each request's decision independent.
 
 The singleton is acquired by the deferred trigger and remains held through
 commit. Coordinated real transactions verify this lock lifetime, inverted XID

@@ -39,6 +39,7 @@ executable en-server
   main-is: Main.hs
   other-modules:
     Config
+    GenerationReads
     Maintenance
     Middleware
     Observability
@@ -62,6 +63,7 @@ executable en-server
     biscuit-haskell,
     bytestring,
     containers,
+    crypton,
     effectful,
     effectful-core,
     en-biscuit,
@@ -162,9 +164,11 @@ test-suite en-server-middleware-test
 
   build-depends:
     aeson,
+    async,
     base,
     bytestring,
     containers,
+    crypton,
     en-core,
     en-metrics,
     en-servant,
@@ -228,6 +232,8 @@ test-suite en-server-tenant-tests
 
   main-is: TenantSpec.hs
   other-modules:
+    GenerationReads
+    GenerationReadsSpec
     ServerHarness
     StoreSpan
     TraceEncoding
@@ -243,6 +249,7 @@ test-suite en-server-tenant-tests
   build-tool-depends: en-server:en-server
   build-depends:
     aeson,
+    async,
     base,
     bytestring,
     containers,
@@ -270,6 +277,7 @@ test-suite en-server-tenant-tests
     pg-migrate ^>=1.2.0.0,
     process,
     proto-lens,
+    stm,
     tasty,
     tasty-hunit,
     temporary,

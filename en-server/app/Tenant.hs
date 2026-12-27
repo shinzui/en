@@ -95,6 +95,7 @@ import En.Servant.OpenApi (appWithOpenApiProbes)
 import En.Servant.Probes (mkProbes)
 import En.Servant.Problem (problemResponse, specStoreError)
 import En.Servant.Seam (ActiveSchema (..), AppEffects, Env (..), MintEnv (..))
+import GenerationReads (newGenerationReads, readGeneration)
 import Hasql.Connection.Settings qualified as Settings
 import Hasql.Decoders qualified as Decoders
 import Hasql.Encoders qualified as Encoders
@@ -107,7 +108,7 @@ import Hasql.Statement qualified as Statement
 import Maintenance (runMaintenanceLoop)
 import Middleware (rateLimitMiddleware)
 import Network.Wai qualified as Wai
-import Observability (requestIdMiddleware, tenantSpanMiddleware)
+import Observability (newRequestIdMiddleware, tenantSpanMiddleware)
 import Servant.Health (ProbeCheck, ProbeVerdict (..))
 import Servant.Health.Check (boolCheck, newFailureTracker, safeCheck, withProbeTimeout)
 import System.Exit (exitFailure)
@@ -324,6 +325,7 @@ buildStack shared tracer metrics name tenantConfig = do
 newServingChain :: SharedConfig -> Wai.Middleware -> Metrics -> Wai.Middleware -> IO Wai.Middleware
 newServingChain shared logger metrics route = do
   rateLimit <- rateLimitMiddleware (shared ^. #rateLimit)
+  requestIdMiddleware <- newRequestIdMiddleware
   pure (rateLimit . requestIdMiddleware . logger . metricsMiddleware metrics . route)
 
 -- | Legacy mode's application: the one stack's servant application inside the serving
@@ -380,6 +382,7 @@ buildRuntime shared tracer metrics name tenantConfig loadedSchema pool config = 
           { enabled = decisionMaxEntries > 0,
             maxEntries = decisionMaxEntries
           }
+  generationReads <- newGenerationReads
   optimizedRevisionCache <- newOptimizedRevisionCache optimizedRevisionConfig getCurrentTime
   tupleReadCache <- newCache tupleReadConfig :: IO (Cache TupleReadKey TuplePage)
   decisionCache <- newCache decisionConfig :: IO (Cache SubproblemKey ResidualDecision)
@@ -460,7 +463,7 @@ buildRuntime shared tracer metrics name tenantConfig loadedSchema pool config = 
           { runPorts = runAppIO,
             readActiveSchema = readIORef activeSchemaRef,
             checkOperation,
-            grantGenerationOperation = GrantGeneration.grantGenerationForToken,
+            grantGenerationOperation = readGeneration generationReads GrantGeneration.grantGenerationForToken,
             lookupWithDeadlineOperation,
             lookupSubjectsWithDeadlineOperation,
             -- The feed reads the store and mints its own cursors; there is no

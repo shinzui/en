@@ -1,21 +1,25 @@
 module Main (main) where
 
+import Control.Concurrent.Async (mapConcurrently)
 import Control.Concurrent.MVar (newEmptyMVar, putMVar, takeMVar)
+import Data.ByteString qualified as BS
 import Data.ByteString.Builder (toLazyByteString)
 import Data.ByteString.Lazy qualified as LazyByteString
 import Data.ByteString.Lazy.Char8 qualified as LazyChar8
 import Data.IORef (modifyIORef', newIORef, readIORef)
 import Data.List (isInfixOf, isPrefixOf)
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
+import Data.UUID qualified as UUID
 import En.Cache (CacheStats (..))
 import En.Metrics
 import Middleware
 import Network.HTTP.Types (hAuthorization, hWWWAuthenticate, methodGet, methodPost, status200, status401, status403)
 import Network.Wai (Application, Request, Response, defaultRequest, pathInfo, rawPathInfo, requestHeaders, requestMethod, responseHeaders, responseLBS, responseStatus, responseToStream)
 import Network.Wai.Internal (ResponseReceived (..))
-import Observability (tenantSpanAttribute, tenantSpanMiddleware)
+import Observability (newRequestIdMiddleware, requestIdHeaderName, tenantSpanAttribute, tenantSpanMiddleware)
 import OpenTelemetry.Attributes (lookupAttribute, toAttribute)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Instrumentation.Wai (newOpenTelemetryWaiMiddleware', requestContext)
@@ -30,7 +34,26 @@ main =
   defaultMain $
     testGroup
       "en-server middleware"
-      [ credentialCarrierTests,
+      [ testCase "request IDs survive validation and remain unique UUIDv4s across concurrent refills" do
+          middleware <- newRequestIdMiddleware
+          let echo request respond = respond (responseLBS status200 (filter ((== requestIdHeaderName) . fst) (requestHeaders request)) "")
+              requestId values = do
+                response <- run (middleware echo) (defaultRequest {requestHeaders = [(requestIdHeaderName, v) | v <- values]})
+                case [value | (name, value) <- responseHeaders response, name == requestIdHeaderName] of
+                  [outbound, inbound] -> (inbound @?= outbound) >> pure inbound
+                  _ -> fail "expected the response header and exactly one forwarded request ID"
+          requestId ["proxy-key", "ignored"] >>= (@?= "proxy-key")
+          let invalid = [[], [""], ["has space"], [BS.replicate 129 65], ["bad\r\n"]]
+          ids <- mapConcurrently requestId (take 768 (cycle invalid))
+          Set.size (Set.fromList ids) @?= length ids
+          mapM_
+            ( \value -> do
+                assertBool "generated ID parses as a UUID" (UUID.fromASCIIBytes value /= Nothing)
+                BS.index value 14 @?= 52
+                assertBool "standard variant" (BS.index value 19 `BS.elem` "89ab")
+            )
+            ids,
+        credentialCarrierTests,
         testGroup
           "read-only route classification"
           [ testCase "query, watch, check and explanation pass with a read-only key" $

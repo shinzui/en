@@ -21,6 +21,7 @@ import Data.List (find, sort)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
+import GenerationReadsSpec (generationReadTests)
 import Network.HTTP.Client qualified as Http
 import Network.HTTP.Types (Header, statusCode)
 import ServerHarness
@@ -47,7 +48,8 @@ main = do
   defaultMain $
     testGroup
       "en-server tenancy"
-      [ upgradeTest,
+      [ generationReadTests,
+        upgradeTest,
         isolationTest,
         rateLimitTest,
         storageSeparationTest,

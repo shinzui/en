@@ -1,6 +1,6 @@
 -- | Request correlation and structured request logging for @en-server@.
 --
--- Two middlewares. 'requestIdMiddleware' gives every request an id, echoed to the client
+-- Two middlewares. 'newRequestIdMiddleware' gives every request an id, echoed to the client
 -- in @X-Request-Id@ as a client-facing diagnostic affordance. 'newRequestLogger' emits
 -- exactly one bounded JSON object per handled request and correlates it with the active
 -- server span when telemetry is enabled.
@@ -19,7 +19,7 @@
 -- (docs/plans/75-carry-the-tenant-through-logs-metrics-traces-and-readiness.md).
 module Observability
   ( requestIdHeaderName,
-    requestIdMiddleware,
+    newRequestIdMiddleware,
     newRequestLogger,
     tenantSpanMiddleware,
     tenantSpanAttribute,
@@ -28,8 +28,10 @@ where
 
 import Control.Concurrent.MVar (newMVar, withMVar)
 import Control.Exception (evaluate)
+import Crypto.Random.EntropyPool (EntropyPool, createEntropyPool, getEntropyFrom)
 import Data.Aeson ((.=))
 import Data.Aeson.Encoding (Series, encodingToLazyByteString, pairs)
+import Data.Bits ((.&.), (.|.))
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as ByteString
 import Data.ByteString.Char8 qualified as Char8
@@ -38,7 +40,6 @@ import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
 import Data.Time.Clock (UTCTime, getCurrentTime)
 import Data.UUID qualified as UUID
-import Data.UUID.V4 qualified as UUID.V4
 import Data.Word (Word64)
 import GHC.Clock (getMonotonicTimeNSec)
 import Network.HTTP.Types (HeaderName, Status (..), hUserAgent)
@@ -67,12 +68,32 @@ defaultRequestLogPredicate request =
 -- but only after 'sanitizeRequestId' vets it: the value is reflected in the response
 -- header, so control characters and unbounded input are not accepted. A rejected value
 -- is replaced, not an error — the request itself is fine.
-requestIdMiddleware :: Middleware
-requestIdMiddleware inner request respond = do
+newRequestIdMiddleware :: IO Middleware
+newRequestIdMiddleware = do
+  pool <- createEntropyPool
+  pure (requestIdMiddleware pool)
+
+-- Draw 16 fresh bytes per generated ID. The serving chain owns the pool,
+-- which amortizes OS entropy reads across requests and synchronizes refills.
+newRequestId :: EntropyPool -> IO ByteString
+newRequestId pool = do
+  bytes <- getEntropyFrom pool 16
+  case UUID.fromByteString (Lazy.fromStrict bytes) of
+    Nothing -> fail "expected 16 bytes for a request UUID"
+    Just raw ->
+      let (a, b, c, d) = UUID.toWords raw
+          -- The version occupies the first nibble of octet 6 and the
+          -- RFC variant occupies the two high bits of octet 8.
+          version = (b .&. 0xffff0fff) .|. 0x4000
+          variant = (c .&. 0x3fffffff) .|. 0x80000000
+       in pure (UUID.toASCIIBytes (UUID.fromWords a version variant d))
+
+requestIdMiddleware :: EntropyPool -> Middleware
+requestIdMiddleware pool inner request respond = do
   requestId <-
     case sanitizeRequestId =<< lookup requestIdHeaderName (requestHeaders request) of
       Just supplied -> pure supplied
-      Nothing -> UUID.toASCIIBytes <$> UUID.V4.nextRandom
+      Nothing -> newRequestId pool
   let tagged =
         request
           { requestHeaders =
