@@ -27,15 +27,16 @@ module Observability
 where
 
 import Control.Concurrent.MVar (newMVar, withMVar)
-import Data.Aeson (Value, encode, object, (.=))
-import Data.Aeson.Types (Pair)
+import Control.Exception (evaluate)
+import Data.Aeson ((.=))
+import Data.Aeson.Encoding (Series, encodingToLazyByteString, pairs)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as ByteString
-import Data.ByteString.Lazy.Char8 qualified as LazyChar8
+import Data.ByteString.Char8 qualified as Char8
+import Data.ByteString.Lazy qualified as Lazy
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
-import Data.Time.Clock (getCurrentTime)
-import Data.Time.Format.ISO8601 (iso8601Show)
+import Data.Time.Clock (UTCTime, getCurrentTime)
 import Data.UUID qualified as UUID
 import Data.UUID.V4 qualified as UUID.V4
 import Data.Word (Word64)
@@ -108,11 +109,10 @@ newRequestLogger = do
   lock <- newMVar ()
   pure \tenant ->
     let identity = case tenant of
-          Nothing -> const []
+          Nothing -> const mempty
           Just name -> \request ->
-            [ "tenant" .= name,
-              "caller" .= (Text.decodeUtf8Lenient <$> lookup callerHeaderName (requestHeaders request))
-            ]
+            "tenant" .= name
+              <> "caller" .= (Text.decodeUtf8Lenient <$> lookup callerHeaderName (requestHeaders request))
      in \inner request respond ->
           if defaultRequestLogPredicate request
             then do
@@ -124,13 +124,14 @@ newRequestLogger = do
                 correlation <- correlationFields request
                 let line =
                       logLine
-                        (Text.pack (iso8601Show now))
+                        now
                         request
                         (responseStatus response)
                         (end - start)
                         (identity request <> correlation)
-                withMVar lock \() ->
-                  LazyChar8.hPutStrLn stdout (encode line)
+                -- Keep JSON encoding and trace ID formatting out of the write lock.
+                encoded <- evaluate (Lazy.toStrict (encodingToLazyByteString (pairs line)))
+                withMVar lock \() -> Char8.hPutStrLn stdout encoded
                 pure received
             else inner request respond
 
@@ -139,17 +140,15 @@ callerHeaderName :: HeaderName
 callerHeaderName = "X-En-Caller"
 
 -- | The shape every en-server request log line takes.
-logLine :: Text.Text -> Request -> Status -> Word64 -> [Pair] -> Value
+logLine :: UTCTime -> Request -> Status -> Word64 -> Series -> Series
 logLine timestamp request status elapsedNs extra =
-  object $
-    [ "time" .= timestamp,
-      "method" .= decode (requestMethod request),
-      "path" .= decode (rawPathInfo request),
-      "status" .= statusCode status,
-      "duration_ms" .= (fromIntegral elapsedNs / 1e6 :: Double),
-      "user_agent" .= (decode <$> lookup hUserAgent (requestHeaders request))
-    ]
-      <> extra
+  "time" .= timestamp
+    <> "method" .= decode (requestMethod request)
+    <> "path" .= decode (rawPathInfo request)
+    <> "status" .= statusCode status
+    <> "duration_ms" .= (fromIntegral elapsedNs / 1e6 :: Double)
+    <> "user_agent" .= (decode <$> lookup hUserAgent (requestHeaders request))
+    <> extra
   where
     decode = Text.decodeUtf8Lenient
 
@@ -168,16 +167,15 @@ tenantSpanMiddleware tenant inner request respond = do
 
 -- | Correlate a log line only with a valid server span. Invalid contexts have all-zero
 -- identifiers and would look joinable while pointing to no exported trace.
-correlationFields :: Request -> IO [Pair]
+correlationFields :: Request -> IO Series
 correlationFields request =
   case requestContext request >>= OTel.Context.lookupSpan of
-    Nothing -> pure []
+    Nothing -> pure mempty
     Just span' -> do
       context <- OTel.getSpanContext span'
       pure
         if OTel.isValid context
           then
-            [ "trace_id" .= traceIdBaseEncodedText Base16 (OTel.traceId context),
-              "span_id" .= spanIdBaseEncodedText Base16 (OTel.spanId context)
-            ]
-          else []
+            "trace_id" .= traceIdBaseEncodedText Base16 (OTel.traceId context)
+              <> "span_id" .= spanIdBaseEncodedText Base16 (OTel.spanId context)
+          else mempty

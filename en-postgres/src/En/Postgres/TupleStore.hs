@@ -8,6 +8,7 @@ module En.Postgres.TupleStore
   ( runTupleStorePostgres,
     runTupleStorePostgresWithOptimizedRevisionCache,
     runTupleStorePostgresWithOptimizedRevisionCacheHandle,
+    runTupleStorePostgresObserved,
     reapDeletedTuplesSession,
     reapDeletedTuplesBatchSession,
     pruneTransactionsBatchSession,
@@ -136,47 +137,68 @@ interpretTupleStorePostgres ::
   Eff (TupleStore : es) a ->
   Eff es a
 interpretTupleStorePostgres config readOptimizedRevision =
-  interpret_ \case
-    ReadObjectRelation revision object relation limit cursor -> do
-      cursorId <- resolveCursor cursor
-      orThrow =<< runSession (readObjectRelationSession revision object relation limit cursorId)
-    ReadStartingWithUser revision query -> do
-      cursorId <- resolveCursor (query ^. #queryCursor)
-      orThrow =<< runSession (readStartingWithUserSession revision query cursorId)
-    ReadAllTuples revision limit cursor -> do
-      cursorId <- resolveCursor cursor
-      orThrow =<< runSession (readAllTuplesSession revision limit cursorId)
-    ProbeTuples revision object relation subjects ->
-      orThrow =<< runSession (probeTuplesSession revision object relation subjects)
-    ReadRelationships revision relationshipFilter limit cursor -> do
-      cursorId <- resolveCursor cursor
-      orThrow =<< runSession (readRelationshipsSession revision relationshipFilter limit cursorId)
-    ReadRelationshipPage revision token relationshipFilter pageRequest ->
-      orThrow =<< runSession (relationshipPageSession revision token relationshipFilter pageRequest)
-    CountRelationships revision relationshipFilter ->
-      orThrow =<< runSession (countRelationshipsSession revision relationshipFilter)
-    DeleteRelationships relationshipFilter -> do
-      (count, anchor) <- orThrow =<< runSession (deleteRelationshipsSession config relationshipFilter)
-      token <- mintToken config anchor
-      pure (count, token)
-    ReadChanges start end relationshipFilter limit cursor -> do
-      cursorId <- resolveCursor cursor
-      startXmin <- either throwError pure (windowStartXmin start)
-      orThrow =<< runSession (readChangesSession start end startXmin relationshipFilter limit cursorId)
-    ApplyTupleWrites request -> do
-      outcome <- orThrow =<< runSession (applyTupleWritesSession config request)
-      anchor <- either (throwError . WritePreconditionFailed) pure outcome
-      mintToken config anchor
-    HeadRevision ->
-      orThrow =<< runSession headRevisionSession
-    OptimizedRevision ->
-      readOptimizedRevision
-    OldestRetainedXid ->
-      orThrow =<< runSession (oldestRetainedXidSession (config ^. #gcWindow))
-    AdvanceGcHorizon ->
-      orThrow =<< runSession (advanceGcHorizonSession (config ^. #gcWindow))
-    ReapDeletedTuples horizon ->
-      orThrow =<< runSession (reapDeletedTuplesSession horizon)
+  interpret_ (handleTupleStoreOperation config readOptimizedRevision)
+
+-- | Supply a host observer for operations that reach the interpreter.
+-- The ordinary interpreter dispatches directly without an observer.
+runTupleStorePostgresObserved ::
+  (Database :> es, IOE :> es, Error EnError :> es) =>
+  ConsistencyConfig ->
+  Maybe OptimizedRevisionCache ->
+  (forall localEs result. TupleStore (Eff localEs) result -> Eff es result -> Eff es result) ->
+  Eff (TupleStore : es) a ->
+  Eff es a
+runTupleStorePostgresObserved config cache observe =
+  let readOptimizedRevision = maybe uncachedOptimizedRevision cachedOptimizedRevision cache
+   in interpret_ \operation -> observe operation (handleTupleStoreOperation config readOptimizedRevision operation)
+
+handleTupleStoreOperation ::
+  (Database :> es, Error EnError :> es) =>
+  ConsistencyConfig ->
+  Eff es Revision ->
+  TupleStore (Eff localEs) a ->
+  Eff es a
+handleTupleStoreOperation config readOptimizedRevision = \case
+  ReadObjectRelation revision object relation limit cursor -> do
+    cursorId <- resolveCursor cursor
+    orThrow =<< runSession (readObjectRelationSession revision object relation limit cursorId)
+  ReadStartingWithUser revision query -> do
+    cursorId <- resolveCursor (query ^. #queryCursor)
+    orThrow =<< runSession (readStartingWithUserSession revision query cursorId)
+  ReadAllTuples revision limit cursor -> do
+    cursorId <- resolveCursor cursor
+    orThrow =<< runSession (readAllTuplesSession revision limit cursorId)
+  ProbeTuples revision object relation subjects ->
+    orThrow =<< runSession (probeTuplesSession revision object relation subjects)
+  ReadRelationships revision relationshipFilter limit cursor -> do
+    cursorId <- resolveCursor cursor
+    orThrow =<< runSession (readRelationshipsSession revision relationshipFilter limit cursorId)
+  ReadRelationshipPage revision token relationshipFilter pageRequest ->
+    orThrow =<< runSession (relationshipPageSession revision token relationshipFilter pageRequest)
+  CountRelationships revision relationshipFilter ->
+    orThrow =<< runSession (countRelationshipsSession revision relationshipFilter)
+  DeleteRelationships relationshipFilter -> do
+    (count, anchor) <- orThrow =<< runSession (deleteRelationshipsSession config relationshipFilter)
+    token <- mintToken config anchor
+    pure (count, token)
+  ReadChanges start end relationshipFilter limit cursor -> do
+    cursorId <- resolveCursor cursor
+    startXmin <- either throwError pure (windowStartXmin start)
+    orThrow =<< runSession (readChangesSession start end startXmin relationshipFilter limit cursorId)
+  ApplyTupleWrites request -> do
+    outcome <- orThrow =<< runSession (applyTupleWritesSession config request)
+    anchor <- either (throwError . WritePreconditionFailed) pure outcome
+    mintToken config anchor
+  HeadRevision ->
+    orThrow =<< runSession headRevisionSession
+  OptimizedRevision ->
+    readOptimizedRevision
+  OldestRetainedXid ->
+    orThrow =<< runSession (oldestRetainedXidSession (config ^. #gcWindow))
+  AdvanceGcHorizon ->
+    orThrow =<< runSession (advanceGcHorizonSession (config ^. #gcWindow))
+  ReapDeletedTuples horizon ->
+    orThrow =<< runSession (reapDeletedTuplesSession horizon)
   where
     orThrow =
       either (throwError . sessionErrorToEnError) pure

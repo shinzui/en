@@ -17,6 +17,7 @@
 module Config
   ( ServerConfig (..),
     SharedConfig (..),
+    TelemetryConfig (..),
     Tenancy (..),
     TenantName (..),
     TenantConfig (..),
@@ -65,8 +66,13 @@ import Hasql.Statement qualified as Statement
 import Maintenance (MaintenanceConfig (..))
 import Middleware (ApiKey (..), AuthConfig (..), KeyRole (..), RateLimitConfig (..))
 import System.Environment (getEnvironment, lookupEnv)
-import Telemetry (TelemetryConfig (..))
 import Text.Read (readMaybe)
+
+-- | Whether the standalone server owns an OpenTelemetry SDK lifecycle.
+data TelemetryConfig
+  = TelemetryDisabled
+  | TelemetryEnabled
+  deriving stock (Generic, Eq, Show)
 
 data PoolConfig = PoolConfig
   { size :: !Int,
