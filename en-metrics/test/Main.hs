@@ -141,6 +141,18 @@ testEngine = do
   unwrapped <- exercise world active id
   wrapped <- exercise world active (instrumentEnv a)
   wrapped @?= unwrapped
+  observations <- newIORef []
+  observedMetrics <- newMetrics
+  let observe objectType permission result = modifyIORef' observations ((objectType, permission, result) :)
+  observed <- exercise world active (instrumentEnvWith observe observedMetrics)
+  observed @?= unwrapped
+  labels <- reverse <$> readIORef observations
+  labels
+    @?= replicate 2 ("document", "view", "allowed")
+      <> replicate 2 ("document", "view", "ok")
+      <> replicate 2 ("document", "view", "error")
+      <> replicate 2048 ("unknown", "unknown", "error")
+      <> [("document", "new_access", "allowed")]
   let (counts, _, _, _, _, _) = wrapped
   let (_, probeReads, checkCalls) = counts
   probeReads @?= 1

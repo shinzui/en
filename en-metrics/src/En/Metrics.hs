@@ -7,6 +7,7 @@ module En.Metrics
     metricsMiddleware,
     metricsMiddlewareWith,
     instrumentEnv,
+    instrumentEnvWith,
     metricsRoute,
     Source (..),
     scrapeRoute,
@@ -70,7 +71,9 @@ metricsMiddlewareWith (Metrics ref _) classify inner request respond = do
   inner request \response -> do
     received <- respond response
     end <- getMonotonicTimeNSec
-    let key = (fromMaybe (pathGroup request) (classify request), statusClass (responseStatus response))
+    let !path = fromMaybe (pathGroup request) (classify request)
+        !status = statusClass (responseStatus response)
+        key = (path, status)
         observe = Just . Histogram.observe (end - start) . fromMaybe Histogram.empty
     atomicModifyIORef' ref \stats ->
       (Map.alter observe key stats, ())
@@ -79,10 +82,16 @@ metricsMiddlewareWith (Metrics ref _) classify inner request respond = do
 -- | Measure one operation invocation, including a decision-cache hit. The
 -- supplied schema snapshot bounds the object type and permission labels.
 instrumentEnv :: (IOE :> es) => Metrics -> Env es -> Env es
-instrumentEnv (Metrics _ ref) env@Env {checkOperation, lookupWithDeadlineOperation, lookupSubjectsWithDeadlineOperation} =
+instrumentEnv = instrumentEnvWith (\_ _ _ -> pure ())
+
+-- | Notify the host after the observation is recorded, using the exact labels
+-- and result supplied to the registry, including errors.
+instrumentEnvWith :: (IOE :> es) => (Text -> Text -> Text -> IO ()) -> Metrics -> Env es -> Env es
+instrumentEnvWith notify (Metrics _ ref) env@Env {checkOperation, lookupWithDeadlineOperation, lookupSubjectsWithDeadlineOperation} =
   env
     { checkOperation = \graph consistency context subject permission object ->
         observeOperation
+          notify
           ref
           "check"
           graph
@@ -92,6 +101,7 @@ instrumentEnv (Metrics _ ref) env@Env {checkOperation, lookupWithDeadlineOperati
           (checkOperation graph consistency context subject permission object),
       lookupWithDeadlineOperation = \deadline graph consistency (request :: LookupRequest) ->
         observeOperation
+          notify
           ref
           "lookup"
           graph
@@ -101,6 +111,7 @@ instrumentEnv (Metrics _ ref) env@Env {checkOperation, lookupWithDeadlineOperati
           (lookupWithDeadlineOperation deadline graph consistency request),
       lookupSubjectsWithDeadlineOperation = \deadline graph consistency (request :: LookupSubjectsRequest) ->
         observeOperation
+          notify
           ref
           "lookup_subjects"
           graph
@@ -110,6 +121,7 @@ instrumentEnv (Metrics _ ref) env@Env {checkOperation, lookupWithDeadlineOperati
           (lookupSubjectsWithDeadlineOperation deadline graph consistency request)
     }
 
+-- | The result label shared by check metrics and trace attributes.
 checkResult :: CheckOutcome -> Text
 checkResult outcome =
   case outcome ^. #decision of
@@ -119,6 +131,7 @@ checkResult outcome =
 
 observeOperation ::
   (IOE :> es) =>
+  (Text -> Text -> Text -> IO ()) ->
   IORef (Map EngineKey EngineStats) ->
   Text ->
   ReachabilityGraph ->
@@ -127,22 +140,30 @@ observeOperation ::
   (a -> Text) ->
   Eff es a ->
   Eff es a
-observeOperation ref operation graph objectType@(ObjectType typeName) relation@(RelationName permission) resultLabel action = do
+observeOperation notify ref operation graph objectType permission resultLabel action = do
   start <- liftIO getMonotonicTimeNSec
   let record result = liftIO do
         end <- getMonotonicTimeNSec
-        atomicModifyIORef' ref \stats ->
+        -- Resolve the schema lookup before installing a new map in the
+        -- shared registry. The next writer may need that map immediately.
+        let !(!typeLabel, !permissionLabel) = operationLabels graph objectType permission
+            key = (operation, typeLabel, permissionLabel)
+        result `seq` atomicModifyIORef' ref \stats ->
           (Map.alter (update (end - start) result) key stats, ())
+        notify typeLabel permissionLabel result
   result <- action `onException` record "error"
   record (resultLabel result)
   pure result
   where
-    key
-      | Map.member RelationRef {objectType, relation} (graph ^. #relations) = (operation, typeName, permission)
-      | otherwise = (operation, "unknown", "unknown")
     update nanos result entry =
       let EngineStats durations counts = fromMaybe (EngineStats Histogram.empty Map.empty) entry
        in Just (EngineStats (Histogram.observe nanos durations) (Map.insertWith (+) result 1 counts))
+
+-- | Use only type and permission names from the operation's schema snapshot.
+operationLabels :: ReachabilityGraph -> ObjectType -> RelationName -> (Text, Text)
+operationLabels graph objectType@(ObjectType typeName) relation@(RelationName permission)
+  | Map.member RelationRef {objectType, relation} (graph ^. #relations) = (typeName, permission)
+  | otherwise = ("unknown", "unknown")
 
 -- | Serve @GET \/metrics@ for a single unlabelled registry. Cache counters are
 -- read live from their original sources.

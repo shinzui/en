@@ -204,6 +204,19 @@ runTupleStoreScenario connection = do
   TuplePage {rows = rowsAtWrite, state = stateAtWrite} <- runPgOrFail connection config (TupleStore.readStartingWithUser writeRevision query)
   assertEqual "write token read sees tuple count" 2 (length rowsAtWrite)
   assertEqual "write token read is exhausted" Exhausted stateAtWrite
+  let reversePage limit cursor =
+        runPgOrFail connection config $
+          TupleStore.readStartingWithUser writeRevision (query & #queryLimit .~ limit & #queryCursor .~ cursor)
+  TuplePage {rows = firstRows, state = firstState} <- reversePage 1 Nothing
+  next <- case firstState of
+    HasMore cursor -> pure cursor
+    _ -> fail "expected a cursor after the first reverse row"
+  TuplePage {rows = secondRows, state = secondState} <- reversePage 1 (Just next)
+  assertEqual "the reverse cursor resumes after the returned row" rowsAtWrite (firstRows <> secondRows)
+  assertEqual "a full final page is exhausted" Exhausted secondState
+  TuplePage {rows = emptyRows, state = emptyState} <- reversePage 0 (Just next)
+  assertEqual "zero limit emits no rows" [] emptyRows
+  assertEqual "zero limit keeps the incoming cursor" (HasMore next) emptyState
   runSnapshotOracleScenario connection
   runRetainedHistoryOracleScenario connection
   {- A minted token survives the round trip through the real PostgreSQL codec and

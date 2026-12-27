@@ -45,6 +45,7 @@ import Data.Generics.Labels ()
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import Data.List (nub, sort)
 import Data.Text qualified as Text
+import Data.Text.Read qualified as TextRead
 import Data.Time (NominalDiffTime, diffUTCTime)
 import Data.Time.Format.ISO8601 (iso8601ParseM, iso8601Show)
 import Data.Word (Word64)
@@ -557,6 +558,12 @@ parseExpiry text =
 parseWord :: Text -> Text -> Either Text Word64
 parseWord fieldName textValue
   | Text.null textValue = Left (fieldName <> " is empty")
+  -- Up to 19 decimal digits always fit. Keep the existing conversion for
+  -- longer fields, including the top of the Word64 range.
+  | Text.length textValue <= 19 =
+      case TextRead.decimal textValue of
+        Right (value, "") -> Right value
+        _ -> Left (fieldName <> " is not decimal")
   | Text.any (not . isDigit) textValue = Left (fieldName <> " is not decimal")
   | otherwise =
       case readDec (Text.unpack textValue) of
@@ -569,25 +576,29 @@ parseWord fieldName textValue
 -- this module's token codec does: both split on @.@, so a field holding one would otherwise
 -- be read as two.
 escapeText :: Text -> Text
-escapeText =
-  Text.concatMap
-    ( \char ->
-        if isTokenChar char
-          then Text.singleton char
-          else Text.pack ('%' : pad2 (showHex (ord char) ""))
-    )
+escapeText = Text.concat . chunks
+  where
+    -- Copy ordinary runs as slices. Most fields contain only a few separators.
+    chunks text =
+      let (plain, rest) = Text.span isTokenChar text
+       in plain : case Text.uncons rest of
+            Nothing -> []
+            Just (char, more) -> Text.pack ('%' : pad2 (showHex (ord char) "")) : chunks more
 
 unescapeText :: Text -> Either TokenDecodeError Text
-unescapeText text =
-  Text.pack <$> go (Text.unpack text)
+unescapeText text = Text.concat <$> chunks text
   where
-    go [] = Right []
-    go ('%' : a : b : rest)
-      | isHex a && isHex b =
-          let value = digitToInt a * 16 + digitToInt b
-           in (toEnum value :) <$> go rest
-    go ('%' : rest) = Left (TokenBadEscape (Text.pack ('%' : rest)))
-    go (char : rest) = (char :) <$> go rest
+    chunks input =
+      let (plain, rest) = Text.break (== '%') input
+       in case Text.uncons rest of
+            Nothing -> Right [plain]
+            Just (_, encoded)
+              | Just (a, afterA) <- Text.uncons encoded,
+                Just (b, more) <- Text.uncons afterA,
+                isHex a && isHex b ->
+                  let value = digitToInt a * 16 + digitToInt b
+                   in (plain :) . (Text.singleton (toEnum value) :) <$> chunks more
+              | otherwise -> Left (TokenBadEscape rest)
 
 isTokenChar :: Char -> Bool
 isTokenChar char =

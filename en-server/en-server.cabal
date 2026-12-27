@@ -8,6 +8,7 @@ description:
   (the library form is en-core embedded directly).
 
 license: MIT
+extra-source-files: LICENSE-OTLP
 author: Nadeem Bitar
 maintainer: nadeem@gmail.com
 category: Security, Authorization
@@ -41,8 +42,13 @@ executable en-server
     Maintenance
     Middleware
     Observability
+    TraceEncoding
+    TraceTransport
+    StorePublisher
+    StoreSpan
     Telemetry
     Tenant
+    Tracing
 
   ghc-options:
     -threaded
@@ -70,19 +76,30 @@ executable en-server
     hs-opentelemetry-exporter-otlp >=1.0 && <1.1,
     hs-opentelemetry-instrumentation-servant >=1.0 && <1.1,
     hs-opentelemetry-instrumentation-wai >=1.0 && <1.1,
+    hs-opentelemetry-otlp >=1.0 && <1.1,
+    hs-opentelemetry-propagator-w3c >=1.0 && <1.1,
     hs-opentelemetry-sdk >=1.0 && <1.1,
+    http-client,
+    http-conduit,
     http-types,
+    microlens,
+    proto-lens,
     ram,
     relay-pagination-servant >=0.1 && <0.2,
     servant,
     servant-health ^>=0.1,
+    stm,
     text,
+    thread-utils-context,
     time,
     unix,
+    unordered-containers,
     uuid,
+    vector,
     wai,
     warp,
     warp-tls,
+    zlib,
 
 -- Drives a real en-server process over HTTP against ephemeral PostgreSQL and reports
 -- throughput and latency, compares two binaries (`ab`), and previews in-process
@@ -177,7 +194,6 @@ test-suite en-server-config-tests
     Config
     Maintenance
     Middleware
-    Telemetry
 
   build-depends:
     base,
@@ -191,9 +207,6 @@ test-suite en-server-config-tests
     en-servant,
     generic-lens,
     hasql,
-    hs-opentelemetry-api >=1.0 && <1.1,
-    hs-opentelemetry-instrumentation-wai >=1.0 && <1.1,
-    hs-opentelemetry-sdk >=1.0 && <1.1,
     http-types,
     ram,
     servant-health,
@@ -211,9 +224,16 @@ test-suite en-server-tenant-tests
   hs-source-dirs:
     test
     test-support
+    app
 
   main-is: TenantSpec.hs
-  other-modules: ServerHarness
+  other-modules:
+    TraceEncoding
+    StoreSpan
+    ServerHarness
+    Tracing
+    TracingSpec
+
   -- How many cases run at once is set in TenantSpec's main (TASTY_NUM_THREADS).
   ghc-options:
     -threaded
@@ -227,17 +247,35 @@ test-suite en-server-tenant-tests
     bytestring,
     containers,
     directory,
+    effectful,
+    en-core,
+    en-metrics,
     en-migrations,
+    en-postgres,
+    en-servant,
     ephemeral-pg >=0.3.1 && <0.4,
     filepath,
+    generic-lens,
     hasql,
+    hs-opentelemetry-api >=1.0 && <1.1,
+    hs-opentelemetry-exporter-otlp >=1.0 && <1.1,
+    hs-opentelemetry-instrumentation-wai >=1.0 && <1.1,
+    hs-opentelemetry-otlp >=1.0 && <1.1,
+    hs-opentelemetry-propagator-w3c >=1.0 && <1.1,
+    hs-opentelemetry-sdk >=1.0 && <1.1,
     http-client >=0.7 && <0.8,
     http-types,
+    microlens,
     network >=3.1 && <3.3,
     pg-migrate ^>=1.2.0.0,
     process,
+    proto-lens,
     tasty,
     tasty-hunit,
     temporary,
     text,
+    thread-utils-context,
     unix,
+    unordered-containers,
+    vector,
+    wai,
