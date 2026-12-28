@@ -38,7 +38,8 @@ request logging, metrics, spans and freshness guarantees intact.
 
 - [x] (2026-12-27 23:14Z) Profile cached checks and compare isolated changes in both modes.
 - [x] (2026-12-27 23:19Z) Pass all nine test suites and seven smoke workloads with the frozen candidate.
-- [ ] Compare fixed executables in single-store and two-tenant modes and report the results.
+- [x] (2026-12-28 02:38Z) Verify all six paired gates and three sequential schema reads.
+- [x] (2026-12-28 04:51Z) Compare both topologies sequentially on four cores and report the target shortfall.
 
 
 ## Surprises & Discoveries
@@ -49,6 +50,12 @@ Omitting request IDs saved about 45 and 47 microseconds. In the short
 disabled comparison the combined candidate gained 0.21%, 43.17% and 7.50%
 in throughput. CPU and throughput measure different things. Keep the
 three-round full runs as the test of the throughput target.
+
+The default sequential comparison changes the server core budget too.
+[FRIC-14](../friction-log/14-paired-cached-check-gains-vary-sharply-with-telemetry-off.md)
+records the additional four-core comparisons. With telemetry off and both
+servers running separately, the cached gains exceeded 93% even on four
+cores. The cause of the much smaller simultaneous gains remains unknown.
 
 
 ## Decision Log
@@ -69,8 +76,27 @@ v4 and variant bits, forwarding, logging and response headers unchanged.
 Exercise 768 concurrent requests across multiple refills. Keep all freshness,
 telemetry and logging settings at their normal values for the gate.
 
+Retain the paired target and the ADR 11 thresholds. Report sequential
+four-core measurements separately. Keep the candidate for the broad
+throughput and CPU improvements across both modes. A miss on the cached
+improvement goal still needs to be visible alongside the regression verdict.
+
 
 ## Outcomes & Retrospective
+
+[Results and raw data](../../en-server/loadbench/results/fixed85-performance.md)
+cover candidate `03f1f28`. All 39 governing rows passed with no request
+errors or p99 rechecks. All nine test suites passed, including 28 tenant
+tests and 33 middleware tests. Formatting and all seven smoke workloads
+passed. The production server and load driver have no profiling switches.
+
+The 10% cached goal was partially met. With telemetry on, single-store and
+two-tenant gains were 16.39% and 15.07%. With telemetry off they were
+9.17% and 0.46%. Nested checks gained at least 21% across those four runs.
+The four-core sequential controls showed a schema-read p50 flag with
+telemetry off and two tenants. FRIC-14 was accepted with the matched-core
+diagnostic documented below. Neither that diagnostic nor the larger
+uncached gains substitute for reaching the paired cached goal.
 
 
 ## Context and Orientation
@@ -133,6 +159,11 @@ refusals. Repeat the disabled run against `09a7d6b`, adding
 ```bash
 settings=(--server-env EN_TELEMETRY_ENABLED=true --server-env OTEL_SERVICE_NAME=en --server-env OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 --server-env OTEL_SEMCONV_STABILITY_OPT_IN=http)
 ```
+
+For the four additional diagnostics, use `334727e` and current indexes.
+Run the sequential command above with `--server-cores 4`, then add
+`--candidate-tenants 2`. Use distinct output paths for each command and
+repeat under both telemetry settings.
 
 
 ## Validation and Acceptance

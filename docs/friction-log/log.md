@@ -1,5 +1,11 @@
 # Bundle Update Log
 
+## 2026-12-28
+
+* **Update**: FRIC-14 accepted: Record the four-core diagnostic and preserve the original paired verdicts.
+
+* **Addition**: FRIC-14 records detour tooling friction with mori://shinzui/en: Paired cached-check gains vary sharply with telemetry off
+
 ## 2026-12-27
 
 * **Update**: FRIC-13 accepted: Document serial execution for the local performance validation.

@@ -1,0 +1,2534 @@
+{
+  "candidateRevision": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+  "collectorVersion": "0.155.0",
+  "collectorConfiguration": "receivers:\n  otlp:\n    protocols:\n      http:\n        endpoint: 127.0.0.1:4318\nexporters:\n  debug:\n    verbosity: basic\nservice:\n  pipelines:\n    traces:\n      receivers: [otlp]\n      exporters: [debug]\n    metrics:\n      receivers: [otlp]\n      exporters: [debug]\n",
+  "runs": {
+    "fixed85-legacy-paired": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--json",
+        "en-server/loadbench/results/fixed85-legacy-paired.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-28T01:32:20.943109+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-28T01:48:46.972833+00:00"
+    },
+    "fixed85-legacy-tenants": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/fixed85-legacy-tenants.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-28T01:48:48.103604+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-28T02:05:15.197287+00:00"
+    },
+    "fixed85-legacy-sequential": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/en-server-baseline",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--legacy-tuple-indexes",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/fixed85-legacy-sequential.json"
+      ],
+      "reference": "09a7d6b831478e805fd2c8b26f825c0b0e0a161c",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "f94601709d49d94b0ef50064e379b35dbb43a0108c61f7fc17c0537cf8f61862",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-28T02:05:16.375408+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-28T02:38:04.516000+00:00"
+    },
+    "fixed85-before-off-paired": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--json",
+        "en-server/loadbench/results/fixed85-before-off-paired.json"
+      ],
+      "reference": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T23:18:40.778131+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T23:35:07.727357+00:00"
+    },
+    "fixed85-before-off-tenants": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/fixed85-before-off-tenants.json"
+      ],
+      "reference": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T23:35:09.037538+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-27T23:51:39.146797+00:00"
+    },
+    "fixed85-before-off-sequential": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/fixed85-before-off-sequential.json"
+      ],
+      "reference": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-27T23:51:40.431003+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-28T00:24:28.416793+00:00"
+    },
+    "fixed85-before-on-paired": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--json",
+        "en-server/loadbench/results/fixed85-before-on-paired.json"
+      ],
+      "reference": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-28T00:24:29.648871+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 18887376,
+        "receiver_refused": 0,
+        "exporter_sent": 18887376
+      },
+      "completedAt": "2026-12-28T00:41:36.130439+00:00"
+    },
+    "fixed85-before-on-tenants": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--candidate-tenants",
+        "2",
+        "--json",
+        "en-server/loadbench/results/fixed85-before-on-tenants.json"
+      ],
+      "reference": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-28T00:41:37.328062+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 19317075,
+        "receiver_refused": 0,
+        "exporter_sent": 19317075
+      },
+      "completedAt": "2026-12-28T00:58:51.364562+00:00"
+    },
+    "fixed85-before-on-sequential": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--sequential",
+        "--json",
+        "en-server/loadbench/results/fixed85-before-on-sequential.json"
+      ],
+      "reference": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-28T00:58:52.570366+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 36990036,
+        "receiver_refused": 0,
+        "exporter_sent": 36990036
+      },
+      "completedAt": "2026-12-28T01:32:19.766529+00:00"
+    }
+  },
+  "diagnostics": {
+    "settings": {
+      "threads": 32,
+      "serverCores": 4,
+      "warmupSeconds": 3,
+      "measureSeconds": 6,
+      "trials": 3,
+      "workload": "check-cached"
+    },
+    "binarySha256": {
+      "profile-en-server": "daa07e13614e5c923d536485c612614277223757abb137164283db4994671e24",
+      "profile-en-server-loadbench": "f896dc9543c0c392ec289ebdbf55a7e0e0438f0c0b823b502288729199fac695",
+      "first/en-server": "8a06b9cdf3e696b6909b8b72c71b39c3356c9d4f490612213a97c0de9a77e47a",
+      "pooled/en-server": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9"
+    },
+    "referenceSha256": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+    "probes": {
+      "profile-false": {
+        "telemetryEnabled": false,
+        "measurements": [
+          {
+            "case": "control-metadata",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.31097653869591707,
+            "cpuSeconds": 16.33,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 2.59,
+              "p95Ms": 6.267,
+              "p99Ms": 7.527,
+              "requests": 52512,
+              "requestsPerSecond": 8752,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.5636553329231427,
+            "cpuSeconds": 21.07,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.277,
+              "p95Ms": 6.847,
+              "p99Ms": 7.922,
+              "requests": 37381,
+              "requestsPerSecond": 6230.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-generation",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.3491772017797868,
+            "cpuSeconds": 24.720000000000002,
+            "pairCollectorAccepted": 1,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 2.499,
+              "p95Ms": 4.351,
+              "p99Ms": 5.893,
+              "requests": 70795,
+              "requestsPerSecond": 11799.166666666666,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.5676694337179456,
+            "cpuSeconds": 24.549999999999997,
+            "pairCollectorAccepted": 1,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.699,
+              "p95Ms": 6.436,
+              "p99Ms": 8.227,
+              "requests": 43247,
+              "requestsPerSecond": 7207.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-revision",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.42781557067271353,
+            "cpuSeconds": 22.64,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 3.201,
+              "p95Ms": 6.052,
+              "p99Ms": 7.442,
+              "requests": 52920,
+              "requestsPerSecond": 8820,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.5917527374388446,
+            "cpuSeconds": 22.860000000000003,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.17,
+              "p95Ms": 6.8,
+              "p99Ms": 8.36,
+              "requests": 38631,
+              "requestsPerSecond": 6438.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-log",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.5254586239744339,
+            "cpuSeconds": 17.1,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.743,
+              "p95Ms": 7.382,
+              "p99Ms": 8.312,
+              "requests": 32543,
+              "requestsPerSecond": 5423.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.5758888786454012,
+            "cpuSeconds": 18.74,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.746,
+              "p95Ms": 7.373,
+              "p99Ms": 8.294,
+              "requests": 32541,
+              "requestsPerSecond": 5423.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-id",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.5098366022798299,
+            "cpuSeconds": 17.130000000000003,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.655,
+              "p95Ms": 7.165,
+              "p99Ms": 8.018,
+              "requests": 33599,
+              "requestsPerSecond": 5599.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.5544512709312132,
+            "cpuSeconds": 18.41,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.666,
+              "p95Ms": 7.186,
+              "p99Ms": 8.017,
+              "requests": 33204,
+              "requestsPerSecond": 5534,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.6126977083267299,
+            "cpuSeconds": 19.33,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.942,
+              "p95Ms": 7.496,
+              "p99Ms": 8.67,
+              "requests": 31549,
+              "requestsPerSecond": 5258.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-id",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.5260660508667595,
+            "cpuSeconds": 16.63,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.942,
+              "p95Ms": 7.469,
+              "p99Ms": 8.695,
+              "requests": 31612,
+              "requestsPerSecond": 5268.666666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.575290789060044,
+            "cpuSeconds": 23.79,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.768,
+              "p95Ms": 6.787,
+              "p99Ms": 8.315,
+              "requests": 41353,
+              "requestsPerSecond": 6892.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-log",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.6165870603560574,
+            "cpuSeconds": 24.14,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.827,
+              "p95Ms": 6.906,
+              "p99Ms": 8.449,
+              "requests": 39151,
+              "requestsPerSecond": 6525.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.6056302467966924,
+            "cpuSeconds": 19.189999999999998,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.887,
+              "p95Ms": 7.543,
+              "p99Ms": 8.562,
+              "requests": 31686,
+              "requestsPerSecond": 5281,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-revision",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.5095742000503906,
+            "cpuSeconds": 16.18,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.888,
+              "p95Ms": 7.525,
+              "p99Ms": 8.485,
+              "requests": 31752,
+              "requestsPerSecond": 5292,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.5941594317284925,
+            "cpuSeconds": 18.82,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.802,
+              "p95Ms": 7.635,
+              "p99Ms": 9.309,
+              "requests": 31675,
+              "requestsPerSecond": 5279.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-generation",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.4659518488131949,
+            "cpuSeconds": 16.47,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.6,
+              "p95Ms": 7.505,
+              "p99Ms": 8.808,
+              "requests": 35347,
+              "requestsPerSecond": 5891.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.5678423713235295,
+            "cpuSeconds": 19.770000000000003,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.363,
+              "p95Ms": 6.993,
+              "p99Ms": 7.831,
+              "requests": 34816,
+              "requestsPerSecond": 5802.666666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-metadata",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.389967359560213,
+            "cpuSeconds": 13.62,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.363,
+              "p95Ms": 6.903,
+              "p99Ms": 7.691,
+              "requests": 34926,
+              "requestsPerSecond": 5821,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-metadata",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.3756134925813498,
+            "cpuSeconds": 13.239999999999998,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.317,
+              "p95Ms": 6.813,
+              "p99Ms": 7.62,
+              "requests": 35249,
+              "requestsPerSecond": 5874.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-normal",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.5300011385631332,
+            "cpuSeconds": 18.619999999999997,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.318,
+              "p95Ms": 6.851,
+              "p99Ms": 7.757,
+              "requests": 35132,
+              "requestsPerSecond": 5855.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-generation",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.48314381605971046,
+            "cpuSeconds": 19.29,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.511,
+              "p95Ms": 6.828,
+              "p99Ms": 7.95,
+              "requests": 39926,
+              "requestsPerSecond": 6654.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-normal",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.586642859199954,
+            "cpuSeconds": 20.37,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.632,
+              "p95Ms": 7.159,
+              "p99Ms": 8.108,
+              "requests": 34723,
+              "requestsPerSecond": 5787.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-revision",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.5181046589729499,
+            "cpuSeconds": 16.97,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.711,
+              "p95Ms": 7.321,
+              "p99Ms": 8.525,
+              "requests": 32754,
+              "requestsPerSecond": 5459,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-normal",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.6005646596697969,
+            "cpuSeconds": 19.57,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.72,
+              "p95Ms": 7.374,
+              "p99Ms": 8.61,
+              "requests": 32586,
+              "requestsPerSecond": 5431,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-log",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.5684651134160229,
+            "cpuSeconds": 18.47,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.687,
+              "p95Ms": 7.413,
+              "p99Ms": 9.038,
+              "requests": 32491,
+              "requestsPerSecond": 5415.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-normal",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.6169950738916257,
+            "cpuSeconds": 20.04,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.691,
+              "p95Ms": 7.42,
+              "p99Ms": 8.926,
+              "requests": 32480,
+              "requestsPerSecond": 5413.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-id",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.5957808029679001,
+            "cpuSeconds": 18.95,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.859,
+              "p95Ms": 7.412,
+              "p99Ms": 8.613,
+              "requests": 31807,
+              "requestsPerSecond": 5301.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-normal",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.6207330501809029,
+            "cpuSeconds": 19.729999999999997,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.862,
+              "p95Ms": 7.451,
+              "p99Ms": 8.673,
+              "requests": 31785,
+              "requestsPerSecond": 5297.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          }
+        ],
+        "comparisons": {
+          "generation:normal": {
+            "medianThroughputDelta": 0.14984304351582511,
+            "medianCpuMicrosDelta": -128.2075829152976
+          },
+          "id:normal": {
+            "medianThroughputDelta": 0.001996893720878523,
+            "medianCpuMicrosDelta": -44.614668651383305
+          },
+          "log:normal": {
+            "medianThroughputDelta": 6.14609262161725e-05,
+            "medianCpuMicrosDelta": -48.52996047560276
+          },
+          "metadata:normal": {
+            "medianThroughputDelta": 0.0033302971649777913,
+            "medianCpuMicrosDelta": -177.87501176331654
+          },
+          "revision:normal": {
+            "medianThroughputDelta": 0.005155588289449398,
+            "medianCpuMicrosDelta": -96.05604674630186
+          }
+        }
+      },
+      "profile-true": {
+        "telemetryEnabled": true,
+        "measurements": [
+          {
+            "case": "control-metadata",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.3422825970692053,
+            "cpuSeconds": 16,
+            "pairCollectorAccepted": 86536,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 3.661,
+              "p95Ms": 8.214,
+              "p99Ms": 10.626,
+              "requests": 46745,
+              "requestsPerSecond": 7790.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.47725210628645504,
+            "cpuSeconds": 18.410000000000004,
+            "pairCollectorAccepted": 86536,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.571,
+              "p95Ms": 8.844,
+              "p99Ms": 11.672,
+              "requests": 38575,
+              "requestsPerSecond": 6429.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-generation",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.43367091146094455,
+            "cpuSeconds": 17.3,
+            "pairCollectorAccepted": 77304,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.4,
+              "p95Ms": 8.77,
+              "p99Ms": 10.949,
+              "requests": 39892,
+              "requestsPerSecond": 6648.666666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.5002864235249188,
+            "cpuSeconds": 18.34,
+            "pairCollectorAccepted": 77304,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.848,
+              "p95Ms": 9.204,
+              "p99Ms": 10.891,
+              "requests": 36659,
+              "requestsPerSecond": 6109.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-revision",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.4353799270619973,
+            "cpuSeconds": 17.43,
+            "pairCollectorAccepted": 78346,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.444,
+              "p95Ms": 8.524,
+              "p99Ms": 10.65,
+              "requests": 40034,
+              "requestsPerSecond": 6672.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.497353360023645,
+            "cpuSeconds": 18.509999999999998,
+            "pairCollectorAccepted": 78346,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.82,
+              "p95Ms": 8.866,
+              "p99Ms": 11.127,
+              "requests": 37217,
+              "requestsPerSecond": 6202.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-log",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.4852640250870338,
+            "cpuSeconds": 18.259999999999998,
+            "pairCollectorAccepted": 74755,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.737,
+              "p95Ms": 8.933,
+              "p99Ms": 11.282,
+              "requests": 37629,
+              "requestsPerSecond": 6271.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.5158235733864939,
+            "cpuSeconds": 18.63,
+            "pairCollectorAccepted": 74755,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.95,
+              "p95Ms": 9.171,
+              "p99Ms": 11.43,
+              "requests": 36117,
+              "requestsPerSecond": 6019.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-id",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.48221259863439525,
+            "cpuSeconds": 18.150000000000002,
+            "pairCollectorAccepted": 73731,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.71,
+              "p95Ms": 8.985,
+              "p99Ms": 11.011,
+              "requests": 37639,
+              "requestsPerSecond": 6273.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.5301708105633601,
+            "cpuSeconds": 18.53,
+            "pairCollectorAccepted": 73731,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.102,
+              "p95Ms": 9.322,
+              "p99Ms": 11.342,
+              "requests": 34951,
+              "requestsPerSecond": 5825.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.5187101127386207,
+            "cpuSeconds": 18.45,
+            "pairCollectorAccepted": 75256,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.019,
+              "p95Ms": 9.112,
+              "p99Ms": 11.381,
+              "requests": 35569,
+              "requestsPerSecond": 5928.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-id",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.4712191820051548,
+            "cpuSeconds": 18.1,
+            "pairCollectorAccepted": 75256,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.617,
+              "p95Ms": 8.804,
+              "p99Ms": 10.403,
+              "requests": 38411,
+              "requestsPerSecond": 6401.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.5189884076683414,
+            "cpuSeconds": 18.49,
+            "pairCollectorAccepted": 73727,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.024,
+              "p95Ms": 9.207,
+              "p99Ms": 11.114,
+              "requests": 35627,
+              "requestsPerSecond": 5937.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-log",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.487490258256967,
+            "cpuSeconds": 18.14,
+            "pairCollectorAccepted": 73727,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.789,
+              "p95Ms": 8.957,
+              "p99Ms": 11.805,
+              "requests": 37211,
+              "requestsPerSecond": 6201.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.5539674420004211,
+            "cpuSeconds": 18.409999999999997,
+            "pairCollectorAccepted": 70654,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.41,
+              "p95Ms": 9.66,
+              "p99Ms": 12.167,
+              "requests": 33233,
+              "requestsPerSecond": 5538.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-revision",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.4782740306557694,
+            "cpuSeconds": 17.380000000000003,
+            "pairCollectorAccepted": 70654,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.939,
+              "p95Ms": 8.935,
+              "p99Ms": 11.474,
+              "requests": 36339,
+              "requestsPerSecond": 6056.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.4922028567684445,
+            "cpuSeconds": 18.78,
+            "pairCollectorAccepted": 80828,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.696,
+              "p95Ms": 8.666,
+              "p99Ms": 10.999,
+              "requests": 38155,
+              "requestsPerSecond": 6359.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-generation",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.4269972451790633,
+            "cpuSeconds": 17.669999999999998,
+            "pairCollectorAccepted": 80828,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.275,
+              "p95Ms": 8.459,
+              "p99Ms": 10.873,
+              "requests": 41382,
+              "requestsPerSecond": 6897,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.4799178750160401,
+            "cpuSeconds": 18.700000000000003,
+            "pairCollectorAccepted": 87537,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.587,
+              "p95Ms": 8.612,
+              "p99Ms": 10.796,
+              "requests": 38965,
+              "requestsPerSecond": 6494.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-metadata",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.34219248063161006,
+            "cpuSeconds": 16.21,
+            "pairCollectorAccepted": 87537,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 3.675,
+              "p95Ms": 7.993,
+              "p99Ms": 10.677,
+              "requests": 47371,
+              "requestsPerSecond": 7895.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-metadata",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.3468469438284496,
+            "cpuSeconds": 16.11,
+            "pairCollectorAccepted": 85517,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 3.722,
+              "p95Ms": 8.226,
+              "p99Ms": 10.6,
+              "requests": 46447,
+              "requestsPerSecond": 7741.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-normal",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.4818870666389869,
+            "cpuSeconds": 18.57,
+            "pairCollectorAccepted": 85517,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.633,
+              "p95Ms": 8.7,
+              "p99Ms": 10.872,
+              "requests": 38536,
+              "requestsPerSecond": 6422.666666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-generation",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.4232918955382095,
+            "cpuSeconds": 17.57,
+            "pairCollectorAccepted": 80900,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.26,
+              "p95Ms": 8.503,
+              "p99Ms": 11.044,
+              "requests": 41508,
+              "requestsPerSecond": 6918,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-normal",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.4903036955726307,
+            "cpuSeconds": 18.759999999999998,
+            "pairCollectorAccepted": 80900,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.675,
+              "p95Ms": 8.613,
+              "p99Ms": 11.006,
+              "requests": 38262,
+              "requestsPerSecond": 6377,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-revision",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.4573154714998687,
+            "cpuSeconds": 17.41,
+            "pairCollectorAccepted": 73725,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.652,
+              "p95Ms": 8.881,
+              "p99Ms": 11.81,
+              "requests": 38070,
+              "requestsPerSecond": 6345,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-normal",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.5294134453301335,
+            "cpuSeconds": 18.53,
+            "pairCollectorAccepted": 73725,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.126,
+              "p95Ms": 9.07,
+              "p99Ms": 11.852,
+              "requests": 35001,
+              "requestsPerSecond": 5833.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-log",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.4698520171321587,
+            "cpuSeconds": 18.32,
+            "pairCollectorAccepted": 77327,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.582,
+              "p95Ms": 8.533,
+              "p99Ms": 11.181,
+              "requests": 38991,
+              "requestsPerSecond": 6498.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-normal",
+            "comparison": "log:normal",
+            "cpuMillisPerRequest": 0.5000268976276292,
+            "cpuSeconds": 18.59,
+            "pairCollectorAccepted": 77327,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.814,
+              "p95Ms": 9.109,
+              "p99Ms": 11.501,
+              "requests": 37178,
+              "requestsPerSecond": 6196.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-id",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.5166513646607128,
+            "cpuSeconds": 18.57,
+            "pairCollectorAccepted": 75263,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.968,
+              "p95Ms": 9.324,
+              "p99Ms": 11.077,
+              "requests": 35943,
+              "requestsPerSecond": 5990.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-normal",
+            "comparison": "id:normal",
+            "cpuMillisPerRequest": 0.5632132799762858,
+            "cpuSeconds": 19,
+            "pairCollectorAccepted": 75263,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.339,
+              "p95Ms": 9.472,
+              "p99Ms": 11.846,
+              "requests": 33735,
+              "requestsPerSecond": 5622.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          }
+        ],
+        "comparisons": {
+          "generation:normal": {
+            "medianThroughputDelta": 0.08483612984161826,
+            "medianCpuMicrosDelta": -66.61551206397426
+          },
+          "id:normal": {
+            "medianThroughputDelta": 0.0769076707390346,
+            "medianCpuMicrosDelta": -47.49093073346589
+          },
+          "log:normal": {
+            "medianThroughputDelta": 0.04446066185758002,
+            "medianCpuMicrosDelta": -30.55954829946006
+          },
+          "metadata:normal": {
+            "medianThroughputDelta": 0.21179520414776398,
+            "medianCpuMicrosDelta": -135.0401228105373
+          },
+          "revision:normal": {
+            "medianThroughputDelta": 0.08768320905116989,
+            "medianCpuMicrosDelta": -72.09797383026478
+          }
+        }
+      },
+      "first-probe-false": {
+        "telemetryEnabled": false,
+        "measurements": [
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.38181021842210494,
+            "cpuSeconds": 20.049999999999997,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 2.656,
+              "p95Ms": 6.33,
+              "p99Ms": 7.62,
+              "requests": 52513,
+              "requestsPerSecond": 8752.166666666666,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.5812375249500998,
+            "cpuSeconds": 21.84,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.426,
+              "p95Ms": 6.989,
+              "p99Ms": 8.28,
+              "requests": 37575,
+              "requestsPerSecond": 6262.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.6065376917945297,
+            "cpuSeconds": 22.73,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.434,
+              "p95Ms": 6.871,
+              "p99Ms": 8.146,
+              "requests": 37475,
+              "requestsPerSecond": 6245.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.3819923160352212,
+            "cpuSeconds": 20.78,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 2.573,
+              "p95Ms": 6.374,
+              "p99Ms": 7.8,
+              "requests": 54399,
+              "requestsPerSecond": 9066.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.450546590317543,
+            "cpuSeconds": 17.310000000000002,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.506,
+              "p95Ms": 6.713,
+              "p99Ms": 7.906,
+              "requests": 38420,
+              "requestsPerSecond": 6403.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.5531939504352101,
+            "cpuSeconds": 19.13,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.567,
+              "p95Ms": 7.019,
+              "p99Ms": 8.052,
+              "requests": 34581,
+              "requestsPerSecond": 5763.5,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          }
+        ],
+        "comparisons": {
+          "normal:reference": {
+            "medianThroughputDelta": 0.3975515635395874,
+            "medianCpuMicrosDelta": -199.4273065279949
+          }
+        }
+      },
+      "first-probe-true": {
+        "telemetryEnabled": true,
+        "measurements": [
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.43506603249716325,
+            "cpuSeconds": 18.020000000000003,
+            "pairCollectorAccepted": 80918,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.305,
+              "p95Ms": 8.341,
+              "p99Ms": 10.297,
+              "requests": 41419,
+              "requestsPerSecond": 6903.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.49188442800198007,
+            "cpuSeconds": 18.88,
+            "pairCollectorAccepted": 80918,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.66,
+              "p95Ms": 8.884,
+              "p99Ms": 10.94,
+              "requests": 38383,
+              "requestsPerSecond": 6397.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.5096007810804947,
+            "cpuSeconds": 18.79,
+            "pairCollectorAccepted": 77346,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.81,
+              "p95Ms": 8.927,
+              "p99Ms": 11.451,
+              "requests": 36872,
+              "requestsPerSecond": 6145.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.45123467756262214,
+            "cpuSeconds": 17.78,
+            "pairCollectorAccepted": 77346,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.455,
+              "p95Ms": 8.912,
+              "p99Ms": 11.233,
+              "requests": 39403,
+              "requestsPerSecond": 6567.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.44327084324080795,
+            "cpuSeconds": 17.71,
+            "pairCollectorAccepted": 77831,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.425,
+              "p95Ms": 8.76,
+              "p99Ms": 11.015,
+              "requests": 39953,
+              "requestsPerSecond": 6658.833333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.5024078783615605,
+            "cpuSeconds": 18.57,
+            "pairCollectorAccepted": 77831,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.817,
+              "p95Ms": 9.203,
+              "p99Ms": 11.09,
+              "requests": 36962,
+              "requestsPerSecond": 6160.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          }
+        ],
+        "comparisons": {
+          "normal:reference": {
+            "medianThroughputDelta": 0.07909751712997948,
+            "medianCpuMicrosDelta": -58.366103517872524
+          }
+        }
+      },
+      "pooled-probe-false": {
+        "telemetryEnabled": false,
+        "measurements": [
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.4465341850011828,
+            "cpuSeconds": 15.099999999999998,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.55,
+              "p95Ms": 7.069,
+              "p99Ms": 7.702,
+              "requests": 33816,
+              "requestsPerSecond": 5636,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.570454882204771,
+            "cpuSeconds": 19.25,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.55,
+              "p95Ms": 7.102,
+              "p99Ms": 7.766,
+              "requests": 33745,
+              "requestsPerSecond": 5624.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.5789591619517114,
+            "cpuSeconds": 20.67,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.442,
+              "p95Ms": 7.067,
+              "p99Ms": 8.065,
+              "requests": 35702,
+              "requestsPerSecond": 5950.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.3447196462808624,
+            "cpuSeconds": 17.62,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 2.741,
+              "p95Ms": 6.225,
+              "p99Ms": 7.514,
+              "requests": 51114,
+              "requestsPerSecond": 8519,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.42776979587410874,
+            "cpuSeconds": 15.779999999999998,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.467,
+              "p95Ms": 6.716,
+              "p99Ms": 7.728,
+              "requests": 36889,
+              "requestsPerSecond": 6148.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.5583401328826203,
+            "cpuSeconds": 19.16,
+            "pairCollectorAccepted": 0,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 5.508,
+              "p95Ms": 6.996,
+              "p99Ms": 7.857,
+              "requests": 34316,
+              "requestsPerSecond": 5719.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          }
+        ],
+        "comparisons": {
+          "normal:reference": {
+            "medianThroughputDelta": 0.0749796013521391,
+            "medianCpuMicrosDelta": -130.57033700851156
+          }
+        }
+      },
+      "pooled-probe-true": {
+        "telemetryEnabled": true,
+        "measurements": [
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.41043362999431926,
+            "cpuSeconds": 17.34,
+            "pairCollectorAccepted": 79900,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.122,
+              "p95Ms": 8.449,
+              "p99Ms": 11.316,
+              "requests": 42248,
+              "requestsPerSecond": 7041.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.519562243502052,
+            "cpuSeconds": 18.990000000000002,
+            "pairCollectorAccepted": 79900,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.847,
+              "p95Ms": 9.196,
+              "p99Ms": 11.702,
+              "requests": 36550,
+              "requestsPerSecond": 6091.666666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.5028457903780069,
+            "cpuSeconds": 18.73,
+            "pairCollectorAccepted": 81953,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.805,
+              "p95Ms": 9.138,
+              "p99Ms": 11.32,
+              "requests": 37248,
+              "requestsPerSecond": 6208,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.39883739706119814,
+            "cpuSeconds": 17.29,
+            "pairCollectorAccepted": 81953,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.075,
+              "p95Ms": 8.265,
+              "p99Ms": 10.409,
+              "requests": 43351,
+              "requestsPerSecond": 7225.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 2
+          },
+          {
+            "case": "control-normal",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.39821379246846517,
+            "cpuSeconds": 17.3,
+            "pairCollectorAccepted": 81948,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.079,
+              "p95Ms": 8.178,
+              "p99Ms": 10.516,
+              "requests": 43444,
+              "requestsPerSecond": 7240.666666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          },
+          {
+            "case": "control-reference",
+            "comparison": "normal:reference",
+            "cpuMillisPerRequest": 0.5021775364266896,
+            "cpuSeconds": 18.68,
+            "pairCollectorAccepted": 81948,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.813,
+              "p95Ms": 8.933,
+              "p99Ms": 10.842,
+              "requests": 37198,
+              "requestsPerSecond": 6199.666666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 3
+          }
+        ],
+        "comparisons": {
+          "normal:reference": {
+            "medianThroughputDelta": 0.1638477233676976,
+            "medianCpuMicrosDelta": -104.00839331680878
+          }
+        }
+      },
+      "partial-profile-true": {
+        "telemetryEnabled": true,
+        "measurements": [
+          {
+            "case": "control-metadata",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.34406964091403697,
+            "cpuSeconds": 15.809999999999999,
+            "pairCollectorAccepted": 84495,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 3.719,
+              "p95Ms": 8.365,
+              "p99Ms": 11.352,
+              "requests": 45950,
+              "requestsPerSecond": 7658.333333333333,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "metadata:normal",
+            "cpuMillisPerRequest": 0.47783550011866766,
+            "cpuSeconds": 18.119999999999997,
+            "pairCollectorAccepted": 84495,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.635,
+              "p95Ms": 8.96,
+              "p99Ms": 11.557,
+              "requests": 37921,
+              "requestsPerSecond": 6320.166666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-generation",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.416994299194024,
+            "cpuSeconds": 16.97,
+            "pairCollectorAccepted": 79879,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.317,
+              "p95Ms": 8.903,
+              "p99Ms": 10.961,
+              "requests": 40696,
+              "requestsPerSecond": 6782.666666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "generation:normal",
+            "cpuMillisPerRequest": 0.4824421812009335,
+            "cpuSeconds": 18.189999999999998,
+            "pairCollectorAccepted": 79879,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.729,
+              "p95Ms": 8.853,
+              "p99Ms": 12.165,
+              "requests": 37704,
+              "requestsPerSecond": 6284,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-revision",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.42733369230016155,
+            "cpuSeconds": 17.46,
+            "pairCollectorAccepted": 78871,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.314,
+              "p95Ms": 8.54,
+              "p99Ms": 11.193,
+              "requests": 40858,
+              "requestsPerSecond": 6809.666666666667,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          },
+          {
+            "case": "control-normal",
+            "comparison": "revision:normal",
+            "cpuMillisPerRequest": 0.4917989417989417,
+            "cpuSeconds": 18.589999999999996,
+            "pairCollectorAccepted": 78871,
+            "pairCollectorRefused": 0,
+            "paired": true,
+            "result": {
+              "errors": 0,
+              "firstError": null,
+              "p50Ms": 4.705,
+              "p95Ms": 8.962,
+              "p99Ms": 10.861,
+              "requests": 37800,
+              "requestsPerSecond": 6300,
+              "seconds": 6,
+              "workload": "check-cached"
+            },
+            "sampled": false,
+            "trial": 1
+          }
+        ],
+        "comparisons": {},
+        "note": "An incomplete diagnostic pass stopped during server startup. Excluded from summaries. The complete enabled set was run afresh."
+      }
+    }
+  },
+  "fourCoreSequential": {
+    "fixed85-solo4-before-off-single": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--sequential",
+        "--server-cores",
+        "4",
+        "--json",
+        "en-server/loadbench/results/fixed85-solo4-before-off-single.json"
+      ],
+      "reference": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-28T02:38:13.036762+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-28T03:11:01.299622+00:00"
+    },
+    "fixed85-solo4-before-off-tenants": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=false",
+        "--candidate-tenants",
+        "2",
+        "--sequential",
+        "--server-cores",
+        "4",
+        "--json",
+        "en-server/loadbench/results/fixed85-solo4-before-off-tenants.json"
+      ],
+      "reference": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-28T03:11:02.481340+00:00",
+      "exitCode": 0,
+      "completedAt": "2026-12-28T03:43:50.404719+00:00"
+    },
+    "fixed85-solo4-before-on-single": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--sequential",
+        "--server-cores",
+        "4",
+        "--json",
+        "en-server/loadbench/results/fixed85-solo4-before-on-single.json"
+      ],
+      "reference": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-28T03:43:51.600729+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 27271020,
+        "receiver_refused": 0,
+        "exporter_sent": 27271020
+      },
+      "completedAt": "2026-12-28T04:17:21.255144+00:00"
+    },
+    "fixed85-solo4-before-on-tenants": {
+      "argv": [
+        ".dev/loadbench/fixed85/checked/en-server-loadbench",
+        "ab",
+        "--baseline",
+        ".dev/loadbench/reads84/groups/en-server",
+        "--candidate",
+        ".dev/loadbench/fixed85/checked/en-server",
+        "--rounds",
+        "3",
+        "--server-env",
+        "EN_TELEMETRY_ENABLED=true",
+        "--server-env",
+        "OTEL_SERVICE_NAME=en",
+        "--server-env",
+        "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318",
+        "--server-env",
+        "OTEL_SEMCONV_STABILITY_OPT_IN=http",
+        "--candidate-tenants",
+        "2",
+        "--sequential",
+        "--server-cores",
+        "4",
+        "--json",
+        "en-server/loadbench/results/fixed85-solo4-before-on-tenants.json"
+      ],
+      "reference": "334727ebd9a1f51d6e27dc21cc7f17750a4a29f9",
+      "candidate": "03f1f28c31a277b3020e1bed8a96f8b60b33dc64",
+      "binarySha256": {
+        "reference": "2e0397059a5053ac8ba16fe40b7fba4bef0e9210e156bdda7aa4076af5f365a6",
+        "candidate": "605bb8bfc39c772fdca5a0a2e863678dc114bbf0944ac8a8e1a8dfb989a7aba9",
+        "driver": "720d636bdf2ec1d03e3ef63c68836e40386c68a6c30d004d724b027cbb09d46e"
+      },
+      "startedAt": "2026-12-28T04:17:22.474842+00:00",
+      "exitCode": 0,
+      "collector": {
+        "receiver_accepted": 27162539,
+        "receiver_refused": 0,
+        "exporter_sent": 27162539
+      },
+      "completedAt": "2026-12-28T04:50:57.721155+00:00"
+    }
+  }
+}
